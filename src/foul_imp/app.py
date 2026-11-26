@@ -26,7 +26,7 @@ from .theme import GlassButton,PortraitButton,BG,PANEL,PHOSPHOR,TEXT,DIM,PURPLE,
 from .calendar_sync import FeedSecret,fetch_calendar,parse_calendar
 from .sfx import SoundEffects
 from . import __version__
-from .behaviors import BehaviorScheduler
+from .behaviors import BehaviorScheduler,mood_label,mood_expression
 from .minigames import make_game,record_result,GAME_NAMES
 from .arcade_ui import ArcadeWindow
 from .pet_ui import HazardPrompt,SoundCabinet
@@ -222,6 +222,8 @@ class App:
         self.voice_preset=tk.StringVar(value=s.voice_preset)
         ttk.Combobox(row,textvariable=self.voice_preset,values=['A','B','C'],state='readonly',width=5).pack(side='left')
         self.label(b,'A: Smug   ·   B: Gremlin   ·   C: Deadpan',10,MINT).pack(anchor='w')
+        self.tv_voice=tk.BooleanVar(value=s.tv_voice)
+        ttk.Checkbutton(b,text='CRT speaker coloration (bundled / eSpeak)',variable=self.tv_voice,command=self.apply_settings).pack(anchor='w')
         self.label(b,'Bundled eSpeak NG works offline with no voice installation.\nA: smug, B: shrill gremlin, C: deadpan. Windows is optional.',9,DIM,justify='left').pack(anchor='w',pady=5)
         self.espeak_path=tk.StringVar(value=s.espeak_path)
         ttk.Entry(b,textvariable=self.espeak_path).pack(fill='x',pady=5)
@@ -255,6 +257,8 @@ class App:
         scale=tk.Scale(row,from_=128,to=768,resolution=8,orient='horizontal',variable=self.sprite_size,bg=BG,fg=MINT,troughcolor='#4c3748',highlightthickness=0,length=250,command=self.preview_size)
         scale.pack(side='left');scale.bind('<ButtonRelease-1>',lambda e:self.apply_settings())
         self.pet_behaviors=tk.BooleanVar(value=s.pet_behaviors);self.arcade_invites=tk.BooleanVar(value=s.arcade_invites)
+        self.idle_chatter=tk.BooleanVar(value=s.idle_chatter)
+        ttk.Checkbutton(a,text='Occasional idle chatter (every 3–6 minutes)',variable=self.idle_chatter,command=self.apply_settings).pack(anchor='w')
         ttk.Checkbutton(a,text='Idle gestures, dozing and wake-up reactions',variable=self.pet_behaviors,command=self.apply_settings).pack(anchor='w',pady=(16,0))
         ttk.Checkbutton(a,text='Let the Imp invite me to ASCII minigames',variable=self.arcade_invites,command=self.apply_settings).pack(anchor='w')
         row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=6)
@@ -326,14 +330,14 @@ class App:
 
     def pet_tick(self,mono,now,local,awake):
         settings=self.state.settings
-        busy=(self.voice.is_speaking or self.arcade_window is not None or mono<self.manual_until or
+        busy=(self.voice.priority>=0 or self.arcade_window is not None or self.tutorial is not None or self.pet_layer.pressed or mono<self.manual_until or
               (self.reactions.current is not None and mono<self.reactions.current.expires))
         self.runtime_resting=not awake or self.engine.paused(now) or not settings.active_hours(local)
         preview_awake=mono<max(self.manual_until,self.audio_preview_until) and not self.engine.paused(now)
         self.pet_layer.set_resting(self.runtime_resting and settings.pet_behaviors and not preview_awake)
         events=self.behaviors.tick(mono,awake=awake,paused=self.engine.paused(now),rest_hours=not settings.active_hours(local),
             focus=self.state.focus_task is not None,obligations=bool(self.engine.obligations(now)),leisure=self.engine.leisure(now),busy=busy,
-            enabled=settings.pet_behaviors,invites=settings.arcade_invites,interval=settings.challenge_interval_minutes)
+            enabled=settings.pet_behaviors,invites=settings.arcade_invites,interval=settings.challenge_interval_minutes,chatter=settings.idle_chatter)
         for event in events:
             if event.kind=='challenge':
                 self.pending_challenge=self.behaviors.rng.choice(['rps','snake','casket'])
@@ -345,6 +349,8 @@ class App:
                     from dataclasses import replace
                     self.reactions.current=replace(self.reactions.current,expires=self.challenge_until)
                 self.pet_layer.play_gesture('tippy',20)
+            elif event.kind=='chatter':
+                self.react('idle_proud' if self.state.satisfaction>=70 else 'idle_peeved' if self.state.satisfaction>=40 else 'idle_furious')
             elif event.kind in {'wake','preen','inspect'}:
                 self.behavior_expression=event.expression;self.behavior_until=mono+4
                 self.pet_layer.play_gesture('boast' if event.kind=='preen' else 'inspect')
@@ -554,8 +560,8 @@ class App:
         def apply():
             s=self.state.settings
             changes=dict(enabled=self.enabled.get(),preview_only=self.preview.get(),mode=self.mode.get(),active_start=int(self.hours_start.get()),active_end=int(self.hours_end.get()),warn_below=int(self.threshold_vars[0].get()),restrict_below=int(self.threshold_vars[1].get()),release_at=int(self.threshold_vars[2].get()),sound=self.sound.get(),voice_preset=self.voice_preset.get(),voice_engine=self.voice_engine.get(),espeak_path=self.espeak_path.get().strip(),volume=self.volume.get(),topmost=self.topmost.get(),sprite_size=int(self.sprite_size.get()),reduce_motion=self.reduced.get())
-            changes.update(sfx_enabled=self.sfx_enabled.get(),sfx_volume=self.sfx_volume.get(),cartoon_sfx=self.cartoon_sfx.get())
-            changes.update(pet_behaviors=self.pet_behaviors.get(),arcade_invites=self.arcade_invites.get(),challenge_interval_minutes=int(self.challenge_interval.get()))
+            changes.update(sfx_enabled=self.sfx_enabled.get(),sfx_volume=self.sfx_volume.get(),cartoon_sfx=self.cartoon_sfx.get(),tv_voice=self.tv_voice.get())
+            changes.update(pet_behaviors=self.pet_behaviors.get(),arcade_invites=self.arcade_invites.get(),idle_chatter=self.idle_chatter.get(),challenge_interval_minutes=int(self.challenge_interval.get()))
             raw=self.state.to_dict();raw['settings'].update(changes);State.from_dict(raw)
             old_size=s.sprite_size
             old_interval=s.challenge_interval_minutes
@@ -701,10 +707,8 @@ class App:
 
     def present(self):
         now=time.monotonic();s=self.state.settings
-        baseline='neutral'
+        baseline='neutral' if self.runtime_resting else mood_expression(self.state.satisfaction)
         if now<self.behavior_until and self.behavior_expression:baseline=self.behavior_expression
-        if self.engine.obligations(utcnow()) and not self.engine.paused(utcnow()) and s.active_hours(datetime.now().astimezone()):
-            baseline='smug' if self.state.satisfaction>=40 else 'peeved'
         if now<self.manual_until:key,line=self.manual_expression,self.manual_line
         else:key,line=self.reactions.presentation(now,baseline)
         self.expression=key
@@ -717,6 +721,8 @@ class App:
         self.home_image.configure(image=self.panel_images[key])
         self.subtitle.configure(text=line or self.state.imp.name+': small television, enormous ego.')
         if line:
+            alpha=s.pet_opacity/100*(.65 if self.pet_layer.resting else 1.)
+            self.bubble_window.attributes('-alpha',alpha)
             self.bubble.configure(text=line)
             x=s.pet_x or 0;y=max(0,(s.pet_y or 0)-70)
             self.bubble_window.geometry(f'+{max(0,x)}+{y}')
@@ -824,6 +830,7 @@ class App:
         self.challenge_until=0.;self.pending_challenge=None;self.behavior_until=0.
         self.pet_layer.gesture_until=0.;self.pet_layer.release_at=None;self.pet_layer.set_talking(False)
         self.behaviors.next_gesture=time.monotonic()+60
+        self.behaviors.next_chatter=time.monotonic()+self.behaviors.rng.uniform(180,360)
         self.behaviors.defer_challenge(time.monotonic(),self.state.settings.challenge_interval_minutes)
         self.arcade_offer_label.configure(text='Performance cancelled. Challenge him again whenever you like.')
         if self.arcade_window is not None:self.arcade_window.close()
@@ -871,6 +878,7 @@ class App:
         menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=MINT)
         self.quick_menu=menu
         menu.add_command(label=self.state.imp.name.upper()+' / YOUR DESK TYRANT',state='disabled')
+        menu.add_command(label='Mood: '+mood_label(self.state.satisfaction),state='disabled')
         menu.add_command(label='Give him a task…',command=lambda:self.guard(self.quick_task))
         active=self.state.focus_task
         if active:

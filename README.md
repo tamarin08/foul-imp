@@ -1,4 +1,12 @@
-# Foul Imp 0.6.1
+# Foul Imp 0.7.0
+
+The whole dark-brown right-hand control panel (speaker, buttons, dial and interior) now opens the quick menu. Resize corners retain their own zones. Corner dragging changes his face immediately, including when you reverse direction; release-time lines remain. Dialogue bubbles share the pet opacity, including the resting dim.
+
+Occasional idle chatter is now implemented: every 3–6 minutes at an eligible moment, with separate pleased/irritable/furious line pools and recent-line avoidance. It waits during focus (except earned leisure), sleep/idle, pause, rest hours, another reaction, speech preparation, games, tutorials and pointer interaction. Flames cancel chatter and defer the next line; Settings has an independent chatter toggle.
+
+Bundled presets now use distinct eSpeak variants and optional CRT speaker coloration (band-limiting, gentle saturation and a restrained tremolo). Timing is preserved and peaks are not boosted. Settings can disable coloration. The voice remains intentionally synthetic; no cloud voice service is used. The dialogue bank now has 226 lines.
+
+Mood is currently task-driven satisfaction, not a hunger/energy/bond simulation. Satisfaction begins at 70, completed tasks add 10/20/30, eligible active work decays by 2 per 15 minutes, and an overdue penalty is applied once. Presentation bands are 70+ pleased, 40–69 irritable, and below 40 furious. Idle faces, chatter and squish temperament use those bands. Games, resizing and flame cancellation do not change satisfaction. Temporary event expressions override the baseline; policy and mood presentation remain separate.
 
 Speech and effects default to **on** for new profiles. Right-click offers **Mute speech and sounds**, **Unmute speech and sounds**, and transparency. Mute stops both channels immediately and persists. Unmute restores audible levels when a slider was zero; other volume levels are preserved. Saved mute choices survive restart.
 
@@ -24,7 +32,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.6.1/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.7.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 

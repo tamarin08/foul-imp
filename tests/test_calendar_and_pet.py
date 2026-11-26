@@ -82,9 +82,10 @@ class Calendar(unittest.TestCase):
 
 
 class PetInteraction(unittest.TestCase):
-    def test_only_dial_hotspot_opens(self):
+    def test_whole_control_panel_opens_menu(self):
         self.assertTrue(in_dial(.87,.82))
-        for point in [(.5,.6),(.6,.8),(.85,.5),(.2,.2),(1.1,.8)]:self.assertFalse(in_dial(*point))
+        self.assertTrue(in_dial(.85,.5))
+        for point in [(.5,.6),(.6,.8),(.2,.2),(1.1,.8)]:self.assertFalse(in_dial(*point))
     def test_squish_spring_recovers(self):
         self.assertLess(spring(0)[1],1);self.assertGreater(spring(0)[0],1)
         self.assertEqual(spring(1),(1.,1.))

@@ -12,6 +12,7 @@ from foul_imp.behaviors import gesture_pose
 class Performances(TestCase):
     def test_flame_cancel_does_not_change_persisted_mood_or_tasks(self):
         app=Mock();app.state=State();before=app.state.to_dict();app.arcade_window=None
+        app.behaviors.rng.uniform.return_value=240
         App.cancel_performance(app)
         self.assertEqual(app.state.to_dict(),before);self.assertEqual(app.challenge_until,0)
         self.assertIsNone(app.reactions.current);app.stop_audio.assert_called_once()

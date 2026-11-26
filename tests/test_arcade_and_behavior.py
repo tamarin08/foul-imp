@@ -100,7 +100,7 @@ class PetBehaviors(unittest.TestCase):
         events=self.events(10000,awake=True)
         self.assertIn('wake',[x.kind for x in events]);self.assertNotIn('challenge',[x.kind for x in events])
     def test_opt_out_is_respected(self):
-        self.assertEqual(self.events(1000,enabled=False,invites=False),[])
+        self.assertEqual(self.events(1000,enabled=False,invites=False,chatter=False),[])
     def test_animation_is_small_bounded_and_variable(self):
         poses=[talk_pose(i/60) for i in range(120)]
         self.assertGreater(len(set(poses)),50)

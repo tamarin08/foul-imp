@@ -7,15 +7,40 @@ import threading
 import time
 import io
 import wave
+from array import array
+import math
 
 PRESETS={'A':(65,155,1,0),'B':(78,205,0,3),'C':(48,165,2,-1)}
+VARIANTS={'A':'en-us+m3','B':'en-us+croak','C':'en-us+klatt'}
 AUDITION=["Look what I made you do!", "HAHA! I'M INVINCIBLE!", "WHAT?! Already?!", "I did that on purpose.", "TIME'S UP!"]
 
 def bundled_command(root,preset='A',volume=35):
     directory=Path(root)/'vendor/espeak-ng';path=directory/'espeak-ng.exe'
     if not path.is_file() or not (directory/'espeak-ng-data/phontab').is_file():raise ValueError('Bundled voice files are missing')
     pitch,speed,gap,_=PRESETS[preset]
-    return [str(path),'--path='+str(directory),'--stdin','--stdout','-v','en-us','-p',str(pitch),'-s',str(speed),'-g',str(gap),'-a',str(max(0,min(100,volume)))]
+    return [str(path),'--path='+str(directory),'--stdin','--stdout','-v',VARIANTS[preset],'-p',str(pitch),'-s',str(speed),'-g',str(gap),'-a',str(max(0,min(100,volume)))]
+
+def colour_voice(raw,preset='A'):
+    """Restrained CRT speaker bandwidth/grit; preserves timing and never boosts peaks."""
+    fixed=normalise_wav(raw)
+    with wave.open(io.BytesIO(fixed),'rb') as source:
+        rate=source.getframerate();channels=source.getnchannels();pcm=array('h',source.readframes(source.getnframes()))
+    last=[0.]*channels;high=[0.]*channels;low=[0.]*channels
+    cutoff=1-math.exp(-2*math.pi*3300/rate);decay=math.exp(-2*math.pi*110/rate)
+    result=array('h');grit={'A':1.7,'B':2.2,'C':1.3}[preset]
+    for index,sample in enumerate(pcm):
+        channel=index%channels;value=sample/32768
+        high[channel]=decay*(high[channel]+value-last[channel]);last[channel]=value
+        low[channel]+=cutoff*(high[channel]-low[channel])
+        tremolo=.97+.03*math.sin(2*math.pi*31*(index//channels)/rate)
+        result.append(round(32767*math.tanh(low[channel]*grit)/grit*tremolo))
+    peak=max((abs(x) for x in result),default=0);original=max((abs(x) for x in pcm),default=0)
+    gain=min(1,min(original,27852)/max(1,peak))
+    result=array('h',(round(x*gain) for x in result))
+    output=io.BytesIO()
+    with wave.open(output,'wb') as target:
+        target.setnchannels(channels);target.setsampwidth(2);target.setframerate(rate);target.writeframes(result.tobytes())
+    return output.getvalue()
 
 def normalise_wav(raw):
     """Replace eSpeak's streaming length placeholders with actual PCM lengths."""
@@ -97,7 +122,7 @@ class Voice:
                     # Async playback permits immediate stop without holding the lock.
                     # SND_MEMORY cannot be asynchronous: own a bounded temporary WAV.
                     import tempfile
-                    out=normalise_wav(out)
+                    out=colour_voice(out,s.voice_preset) if s.tv_voice else normalise_wav(out)
                     fd,name=tempfile.mkstemp(prefix='foul-imp-',suffix='.wav')
                     with os.fdopen(fd,'wb') as f:f.write(out)
                     self.status='Bundled eSpeak NG — '+s.voice_preset if s.voice_engine=='bundled' else 'External eSpeak NG'

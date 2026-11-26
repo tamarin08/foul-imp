@@ -3,6 +3,12 @@ from dataclasses import dataclass
 import math
 import random
 
+def mood_label(satisfaction):
+    return 'insufferably pleased' if satisfaction>=70 else 'irritable' if satisfaction>=40 else 'furious'
+
+def mood_expression(satisfaction):
+    return 'smug' if satisfaction>=70 else 'peeved' if satisfaction>=40 else 'frustrated'
+
 
 def talk_pose(elapsed,expression='neutral'):
     # Speaker-like flutter, not a flashing effect or a fabricated mouth sprite.
@@ -49,14 +55,15 @@ class BehaviorScheduler:
         self.rng=rng or random.Random();self.resting=False
         self.next_gesture=now+self.rng.uniform(60,120)
         self.next_challenge=now+interval*60
+        self.next_chatter=now+self.rng.uniform(180,360)
 
     def defer_challenge(self,now,minutes):self.next_challenge=now+minutes*60
 
-    def tick(self,now,*,awake,paused,rest_hours,focus,obligations,leisure,busy,enabled=True,invites=True,interval=30):
+    def tick(self,now,*,awake,paused,rest_hours,focus,obligations,leisure,busy,enabled=True,invites=True,interval=30,chatter=True):
         events=[];resting=not awake or paused or rest_hours
         if resting!=self.resting:
             self.resting=resting
-            if not resting:self.defer_challenge(now,interval)
+            if not resting:self.defer_challenge(now,interval);self.next_chatter=now+self.rng.uniform(180,360)
             if enabled:events.append(PetEvent('doze' if resting else 'wake','neutral' if resting else 'questioning'))
         if resting:
             self.next_gesture=max(self.next_gesture,now+30)
@@ -68,4 +75,6 @@ class BehaviorScheduler:
         # The Imp does not propose distractions during an unfinished focus obligation.
         if invites and now>=self.next_challenge and (not focus or leisure) and (not obligations or leisure):
             events.append(PetEvent('challenge','smug'));self.defer_challenge(now,interval)
+        elif chatter and now>=self.next_chatter and (not focus or leisure):
+            events.append(PetEvent('chatter'));self.next_chatter=now+self.rng.uniform(180,360)
         return events

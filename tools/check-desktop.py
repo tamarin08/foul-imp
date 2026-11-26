@@ -30,6 +30,17 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         before_lesson=(app.state.satisfaction,app.state.credits,len(app.state.tasks))
         app.cancel_performance();assert app.tutorial is None and app.state.imp.tutorial_step==5
         assert before_lesson==(app.state.satisfaction,app.state.credits,len(app.state.tasks))
+        app.reactions.current=None;app.manual_until=0
+        app.behaviors.next_chatter=0;app.behaviors.next_gesture=1e15;app.behaviors.next_challenge=1e15
+        app.state.settings.active_start=app.state.settings.active_end=0
+        app.pet_tick(__import__('time').monotonic(),utcnow(),__import__('datetime').datetime.now().astimezone(),True)
+        assert app.reactions.current.line_id.startswith('idle_proud.')
+        app.reactions.current=None
+        for opacity in (20,50,100):
+            app.state.settings.pet_opacity=opacity
+            app.manual_until=__import__('time').monotonic()+2;app.manual_expression='smug';app.manual_line='Transparency check'
+            app.present();assert abs(float(app.bubble_window.attributes('-alpha'))-opacity/100)<.01
+        app.manual_until=0;app.present()
         quick=app.quick_add_task('Disposable pet-side task','daily',True)
         assert app.state.focus_task==quick.id and quick.repeat=='daily'
         app.quick_complete();assert quick.status=='completed'
@@ -58,7 +69,9 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
             pet.pointer_down(px,py,100,100);assert pet.resizing==corner
             pet.pointer_move(100+(-45 if 'w' in corner else 45),100+(-30 if 'n' in corner else 30))
             grown=pet.size;assert grown>256
+            assert pet.expression in {'smug','jovial','gloating'},'Growth must change the face before release'
             app.present();assert pet.size==grown,'Periodic presentation must not reset an active resize'
+            assert pet.expression in {'smug','jovial','gloating'},'Presentation must preserve live resize faces'
             pet.pointer_up();event=app.commands.get_nowait();assert event[0]=='pet_resize'
             app.commit_pet_resize(*event[1:]);assert app.state.settings.sprite_size==grown and app.sprite_size.get()==grown
         task=app.engine.add_task('Disposable controller smoke task','medium')

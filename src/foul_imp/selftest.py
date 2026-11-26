@@ -28,12 +28,13 @@ def run(report_path):
             app.cancel_performance();assert app.tutorial is None and app.state.imp.tutorial_step==5
             assert app.state.imp.name=='Grimwick' and app.state.imp.adopted
             report['checks'].append('Pet adoption, generated identity and five event-driven tutorial steps persist without task rewards')
-            from .voice import bundled_command,normalise_wav
+            from .voice import bundled_command,normalise_wav,colour_voice
             import subprocess,io,wave,os
             voice_env=dict(os.environ);voice_env['PATH']=str(Path(os.environ['WINDIR'])/'System32')
             result=subprocess.run(bundled_command(ROOT),input=b'I am Grimwick. Your tiny domestic tyrant.',capture_output=True,timeout=20,env=voice_env,creationflags=subprocess.CREATE_NO_WINDOW)
             assert result.returncode==0
             with wave.open(io.BytesIO(normalise_wav(result.stdout))) as audio:assert audio.getnframes()>1000
+            with wave.open(io.BytesIO(colour_voice(result.stdout))) as audio:assert audio.getnframes()>1000
             report['checks'].append('Bundled eSpeak NG synthesizes a real PCM voice offline with only Windows on PATH; no audio played')
             assert len(app.images)==10 and len(app.sfx.manifest)==62
             assert sum(len(x['lines']) for x in app.reactions.rules.values())>=202
@@ -47,6 +48,16 @@ def run(report_path):
             app.pet_layer.set_talking(True);assert app.pet_layer.animation_id is not None
             app.pet_layer.set_resting(True);assert app.pet_layer.animation_id is None
             app.pet_layer.set_resting(False);app.pet_layer.set_talking(False)
+            app.reactions.current=None;app.manual_until=0
+            app.behaviors.next_chatter=0;app.behaviors.next_gesture=1e15;app.behaviors.next_challenge=1e15
+            app.state.settings.active_start=app.state.settings.active_end=0
+            from datetime import datetime
+            import time
+            app.pet_tick(time.monotonic(),utcnow(),datetime.now().astimezone(),True)
+            assert app.reactions.current.line_id.startswith('idle_proud.')
+            app.reactions.current=None;app.manual_until=time.monotonic()+2;app.manual_expression='smug';app.manual_line='Transparency check'
+            app.state.settings.pet_opacity=50;app.present();assert abs(float(app.bubble_window.attributes('-alpha'))-.5)<.01
+            app.manual_until=0;app.present()
             report['checks'].append('Native alpha window and arbitrary-size squish rendering')
             report['checks'].append('Talking animation starts and dozing stops its timer')
             assert activate_existing(activation_name(profile))
@@ -55,10 +66,13 @@ def run(report_path):
             pet=app.pet_layer;pet.render();left,top,width,height=pet.draw_rect;cx,cy=TV_CORNERS['se']
             pet.pointer_down(round(left+cx*width),round(top+cy*height),100,100);assert pet.resizing=='se'
             pet.pointer_move(150,140);grown=pet.size;assert grown>200
+            assert pet.expression in {'smug','gloating','jovial'}
             app.present();assert pet.size==grown
+            assert pet.expression in {'smug','gloating','jovial'}
             pet.pointer_up();event=app.commands.get_nowait();assert event[0]=='pet_resize'
             app.commit_pet_resize(*event[1:]);assert app.sprite_size.get()==grown
             report['checks'].append('Native corner drag resizes, survives presentation ticks, and saves the size')
+            report['checks'].append('Idle chatter reaches dialogue routing; bubble alpha matches pet; resize faces change before release')
             task=app.engine.add_task('Isolated packaged runtime check',repeat='daily')
             app.refresh();app.tree.selection_set(task.id);app.complete();app.complete()
             assert app.state.credits==15 and len(app.state.tasks)==2

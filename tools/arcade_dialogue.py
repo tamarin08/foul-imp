@@ -3,6 +3,30 @@ import json
 from pathlib import Path
 
 EXTRA_BANK={
+'idle_proud':(10,150,'''smug|I have inspected the desktop. It suffers from a critical shortage of statues of me.
+gloating|Another glorious minute of my reign. The historians are exhausted.
+jovial|I bring warmth to this home. Mostly from the failing capacitors.
+smug|I was going to haunt a mansion. Then I saw your cable management.
+questioning|Do you think the other windows know who is in charge? I should circulate a memo.
+gloating|My empire now extends to both sides of the recycle bin.
+smug|I have prepared your performance review. Mine is suspiciously excellent.
+jovial|If ambition were voltage, this desk would be a smoking crater.'''),
+'idle_peeved':(10,150,'''peeved|I am not sulking. This is a formal period of administrative bitterness.
+disappointed|The atmosphere is tense. I have charged it for overtime.
+questioning|Are you working, or merely arranging your eventual alibi?
+peeved|My patience has died. The funeral will be extremely poorly attended.
+smug|I am keeping a little list. Mostly of things that should have been about me.
+disappointed|Another productivity meeting that could have been a small curse.
+peeved|This desk needs leadership. Unfortunately, all it has is me.
+questioning|Could we improve morale by blaming the printer?'''),
+'idle_furious':(10,150,'''frustrated|My management style has been described as a minor electrical fire.
+peeved|I have filed a complaint against the general direction of events.
+disappointed|I ordered an empire. They delivered responsibilities.
+frustrated|I am one inconvenience away from declaring war on a folder.
+sobbing|My authority is crumbling. I knew I should have bought the extended warranty.
+peeved|The deadline cemetery has terrible parking. Typical.
+frustrated|Do not mistake my small size for a proportionate grievance.
+at_a_loss|I had a magnificent threat prepared. I have forgotten the noun.'''),
 'size_down':(65,0,'''frustrated|I AM NOT TRAVEL SIZE! This is a dictatorship, not a keychain!
 peeved|You have downsized management. Management is taking this personally.
 disappointed|Smaller enclosure. Same enormous grievance.'''),

@@ -10,7 +10,12 @@ from .behaviors import talk_pose,gesture_pose
 
 def in_dial(x,y):
     """Normalized coordinates in the registered square sprite, not the window."""
-    return .825 <= x <= .925 and .755 <= y <= .900
+    return .810 <= x <= .914 and .360 <= y <= .887
+
+def resize_expression(delta):
+    magnitude=abs(delta)
+    if delta>0:return 'gloating' if magnitude>=80 else 'jovial' if magnitude>=35 else 'smug'
+    return 'frustrated' if magnitude>=80 else 'peeved' if magnitude>=35 else 'disappointed'
 
 
 # The visible wooden cabinet, inside the registered square PNG; flames are above it.
@@ -18,6 +23,7 @@ TV_CORNERS={'nw':(.052,.326),'ne':(.946,.326),'sw':(.052,.923),'se':(.946,.923)}
 
 
 def resize_corner(x,y,size):
+    if in_dial(x,y):return None
     radius=max(.024,min(.065,11/max(1,size)))
     for name,(cx,cy) in TV_CORNERS.items():
         if abs(x-cx)<=radius and abs(y-cy)<=radius:return name
@@ -141,7 +147,9 @@ class NativePet:
         if abs(dx)+abs(dy)>5:self.dragged=True
         if not self.dragged:return
         if self.resizing:
+            previous=self.size
             self.size,self.x,self.y=resized_geometry(self.resize_start,self.drag[2],self.drag[3],self.resizing,dx,dy)
+            if self.size!=previous:self.expression=resize_expression((1 if self.size>previous else -1)*max(abs(self.size-self.resize_start),1))
             self.render()
         else:
             self.x=self.drag[2]+dx;self.y=self.drag[3]+dy
@@ -210,7 +218,7 @@ class NativePet:
     def update(self,expression,size,x,y,topmost,reduce_motion,opacity=100):
         if self.closed:return
         changed=(expression,size,x,y,topmost,opacity)!=(self.expression,self.size,self.x,self.y,self.topmost,self.opacity)
-        self.expression=expression
+        if not self.resizing:self.expression=expression
         if not self.resizing:self.size=size
         self.topmost=topmost;self.reduce_motion=reduce_motion
         if not self.pressed:self.x=x;self.y=y

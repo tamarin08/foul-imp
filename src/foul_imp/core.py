@@ -90,6 +90,7 @@ class Settings:
     sound_overrides: dict[str,str] = field(default_factory=dict)
     voice_preset: str = 'A'
     voice_engine: str = 'bundled'
+    tv_voice: bool = True
     espeak_path: str = ''
     volume: int = 35
     reduce_motion: bool = False
@@ -103,6 +104,7 @@ class Settings:
     canvas_base_url: str = ''
     pet_opacity: int = 100
     pet_behaviors: bool = True
+    idle_chatter: bool = True
     arcade_invites: bool = True
     challenge_interval_minutes: int = 30
 
@@ -161,7 +163,7 @@ class State:
         for key, low, high in [('satisfaction', 0, 100), ('credits', 0, 120), ('completed_count', 0, 10000000)]:
             if type(getattr(s, key)) is not int or not low <= getattr(s, key) <= high:
                 raise ValueError(f'Invalid {key}')
-        for name in ['enabled', 'preview_only', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites']:
+        for name in ['enabled', 'preview_only', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites','idle_chatter','tv_voice']:
             if type(getattr(settings, name)) is not bool:
                 raise ValueError('Invalid settings boolean')
         for name, lo, hi in [('active_start',0,23),('active_end',0,23),('volume',0,100),('sfx_volume',0,100),

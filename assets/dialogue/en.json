@@ -1336,5 +1336,167 @@
         "weight": 1
       }
     ]
+  },
+  "idle_proud": {
+    "priority": 10,
+    "cooldown": 150,
+    "lines": [
+      {
+        "id": "idle_proud.001",
+        "expression": "smug",
+        "text": "I have inspected the desktop. It suffers from a critical shortage of statues of me.",
+        "weight": 1
+      },
+      {
+        "id": "idle_proud.002",
+        "expression": "gloating",
+        "text": "Another glorious minute of my reign. The historians are exhausted.",
+        "weight": 1
+      },
+      {
+        "id": "idle_proud.003",
+        "expression": "jovial",
+        "text": "I bring warmth to this home. Mostly from the failing capacitors.",
+        "weight": 1
+      },
+      {
+        "id": "idle_proud.004",
+        "expression": "smug",
+        "text": "I was going to haunt a mansion. Then I saw your cable management.",
+        "weight": 1
+      },
+      {
+        "id": "idle_proud.005",
+        "expression": "questioning",
+        "text": "Do you think the other windows know who is in charge? I should circulate a memo.",
+        "weight": 1
+      },
+      {
+        "id": "idle_proud.006",
+        "expression": "gloating",
+        "text": "My empire now extends to both sides of the recycle bin.",
+        "weight": 1
+      },
+      {
+        "id": "idle_proud.007",
+        "expression": "smug",
+        "text": "I have prepared your performance review. Mine is suspiciously excellent.",
+        "weight": 1
+      },
+      {
+        "id": "idle_proud.008",
+        "expression": "jovial",
+        "text": "If ambition were voltage, this desk would be a smoking crater.",
+        "weight": 1
+      }
+    ]
+  },
+  "idle_peeved": {
+    "priority": 10,
+    "cooldown": 150,
+    "lines": [
+      {
+        "id": "idle_peeved.001",
+        "expression": "peeved",
+        "text": "I am not sulking. This is a formal period of administrative bitterness.",
+        "weight": 1
+      },
+      {
+        "id": "idle_peeved.002",
+        "expression": "disappointed",
+        "text": "The atmosphere is tense. I have charged it for overtime.",
+        "weight": 1
+      },
+      {
+        "id": "idle_peeved.003",
+        "expression": "questioning",
+        "text": "Are you working, or merely arranging your eventual alibi?",
+        "weight": 1
+      },
+      {
+        "id": "idle_peeved.004",
+        "expression": "peeved",
+        "text": "My patience has died. The funeral will be extremely poorly attended.",
+        "weight": 1
+      },
+      {
+        "id": "idle_peeved.005",
+        "expression": "smug",
+        "text": "I am keeping a little list. Mostly of things that should have been about me.",
+        "weight": 1
+      },
+      {
+        "id": "idle_peeved.006",
+        "expression": "disappointed",
+        "text": "Another productivity meeting that could have been a small curse.",
+        "weight": 1
+      },
+      {
+        "id": "idle_peeved.007",
+        "expression": "peeved",
+        "text": "This desk needs leadership. Unfortunately, all it has is me.",
+        "weight": 1
+      },
+      {
+        "id": "idle_peeved.008",
+        "expression": "questioning",
+        "text": "Could we improve morale by blaming the printer?",
+        "weight": 1
+      }
+    ]
+  },
+  "idle_furious": {
+    "priority": 10,
+    "cooldown": 150,
+    "lines": [
+      {
+        "id": "idle_furious.001",
+        "expression": "frustrated",
+        "text": "My management style has been described as a minor electrical fire.",
+        "weight": 1
+      },
+      {
+        "id": "idle_furious.002",
+        "expression": "peeved",
+        "text": "I have filed a complaint against the general direction of events.",
+        "weight": 1
+      },
+      {
+        "id": "idle_furious.003",
+        "expression": "disappointed",
+        "text": "I ordered an empire. They delivered responsibilities.",
+        "weight": 1
+      },
+      {
+        "id": "idle_furious.004",
+        "expression": "frustrated",
+        "text": "I am one inconvenience away from declaring war on a folder.",
+        "weight": 1
+      },
+      {
+        "id": "idle_furious.005",
+        "expression": "sobbing",
+        "text": "My authority is crumbling. I knew I should have bought the extended warranty.",
+        "weight": 1
+      },
+      {
+        "id": "idle_furious.006",
+        "expression": "peeved",
+        "text": "The deadline cemetery has terrible parking. Typical.",
+        "weight": 1
+      },
+      {
+        "id": "idle_furious.007",
+        "expression": "frustrated",
+        "text": "Do not mistake my small size for a proportionate grievance.",
+        "weight": 1
+      },
+      {
+        "id": "idle_furious.008",
+        "expression": "at_a_loss",
+        "text": "I had a magnificent threat prepared. I have forgotten the noun.",
+        "weight": 1
+      }
+    ]
   }
 }

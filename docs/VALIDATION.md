@@ -66,3 +66,9 @@ These results describe a working first prototype, not completion of the full ref
 The actual 0.6.1 EXE passed the clean-environment runtime checks, including native rendering of all ten speaking transforms and mute/unmute. The installed hash and both shortcut targets were verified in the normal Windows account. The owner's existing profile was explicitly updated to speech/effects on with the bundled engine, without starting the pet; no Foul Imp processes remained after installation.
 
 The owner requested shutdown. The running 0.4.1 copy did not respond to its graceful WM_CLOSE request; only the processes with that exact verified installed path were closed. The new release is left stopped.
+
+## Version 0.7
+
+145 tests passed. Added checks cover every part of the widened menu rectangle, menu priority over corner zones at small sizes, immediate resize expression direction/strength, jittered idle chatter, focus/rest/busy/opt-out gates, no offline catch-up, settings migration, and colored PCM duration/peak bounds. Controller checks verify a real idle reaction, bubble alpha at 20/50/100%, and native resize faces before release and through app refresh. All three voice variants synthesize offline. A local voice preview was generated without playing audio. The source self-test passed with colored speech, idle routing, matched alpha and live resize checks. No screenshot capture was used.
+
+The actual 0.7.0 EXE passed the clean-environment runtime checks. The installed EXE hash and both shortcut targets were verified in the normal Windows account. No personal profile values were overwritten and the app was not automatically launched. The perceived voice timbre remains a listening choice; programmatic checks establish actual synthesis, valid PCM, bounded peaks and preserved timing.
