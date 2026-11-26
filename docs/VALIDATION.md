@@ -1,0 +1,58 @@
+# Validation — 2026-11-25
+
+Host: Windows, Python 3.14.9 (Anaconda), Tk 9.0, Eastern Standard Time. No .NET SDK was available. The original artwork and PDN were not edited.
+
+## Version 0.6 checks
+
+130 unit tests passed. Added checks cover varied valid generated names, independent identities, persisted adoption/progress, migration without mood/task changes, malformed identity rejection, matching bundled source/notices and actual A/B/C eSpeak synthesis with only Windows on PATH. Speech is synthesized in memory without playback; streaming WAV header sizes are verified after normalization.
+
+The source desktop check adopts Doctor Grub, advances lessons using interaction events, cancels the final lesson through flames, uses pet-side quick task creation/focus/completion, and reloads the saved name/tutorial progress. The source self-test independently exercises adoption and real bundled-engine synthesis. The control room is hidden at startup. These are programmatic controller checks, without screenshots or physical pointer injection; perceived tutorial layout and voice timbre still benefit from owner use.
+
+## Version 0.5 checks
+
+123 unit tests passed. New sound-routing checks cover override precedence, exact-file audition, silent events, restoring either pack default, long-clip fallback, profile migration/round-trip and malformed mapping rejection. Source controller and self-test checks passed: the real sound cabinet saves a chosen clip and rejects long clips for reactions; flame input dismisses a real nonmodal hazard invitation; accepting that dismissed instance has no effect. The saved mapping survived profile reload. No screenshot capture or actual audio playback was used. Visual appearance and sound choices still benefit from owner audition.
+
+The 0.5.0 standalone EXE also passed the clean-environment package check, including the new cabinet/invitation checks, all four arcade controllers, native corner resizing and profile reload. Its per-user installation was refreshed; both Desktop and Start Menu shortcut targets and the installed EXE hash were verified. The installation record is `.runtime/installed-app.json` and the runtime report is `.runtime/packaged-self-test.json`.
+
+## Version 0.4.1 checks
+
+117 unit tests passed, including all nine RPS outcomes, precommitted AI throws, Snake simultaneous collisions, tail movement, length/time results, draw migration, all four resize anchors and size bounds, non-mutating flame cancellation, hazard invitation acceptance/decline, size-expression groups, tiptoe transforms, and all 50 cartoon WAV formats/levels. The desktop controller check exercised all four games, native corner drags surviving refresh, slider synchronization, Snake pause on lost focus, timer cleanup on close and saved draws. The supplied archive is unchanged; source hashes and attribution accompany the runtime copies. No screen capture or audio playback was used for these checks.
+
+## Automated domain and adapter checks
+
+`python -m unittest discover -s tests -v` — **95 tests passed**. Coverage includes deterministic rewards, duplicate completion, satisfaction/credit bounds, overdue-once penalties, active-time decay, pause/idle/resume exclusions, unscheduled/future tasks, strict/gentle/balanced policy ordering, hysteresis, protected/exact targets, foreground identity races, last-boundary policy changes, adapter debounce, corruption recovery, stable reactions and priorities, recurring occurrences, weekday scheduling, calendar parsing/deduplication/redirect constraints, the dial hotspot, spring recovery, the 188-line bank, all twelve sound masters, gain attenuation, mute, queued-effect cancellation, cue-to-speech waiting, delayed-speech cancellation, preview/live-event isolation and bounded profile-specific Windows activation. New checks cover Casket Stack strategy/winnability, repeated-digit code scoring, invalid-input handling, cosmetic/idempotent game results, older-profile migration, challenge timing and work/rest gates, bounded animation transforms and per-user installation-copy behavior.
+
+`python -m compileall -q src run.py tools tests` — passed.
+
+`python tools/check-desktop.py` — passed using a disposable profile. The real Tk/controller routes loaded all ten expressions, completed a task once, redeemed leisure, paused, disabled enforcement, validated saves, and reloaded the state. Native GDI+ rendering successfully drew 128/200/384/768 px sizes and a squish transform. Surface bytes contain valid premultiplied soft alpha edges, without chroma-key compositing. No idle header was visible. Repeated previews retained recent-line history and stable IDs without changing gameplay; zero-volume controls cancelled their audio channels immediately.
+
+The 0.3 controller check also starts/stops the talking timer, verifies dozing cancels animation, plays both ASCII games through their real UI controllers, checks repeated result callbacks do not award another win, preserves task satisfaction/credits and reloads the saved arcade record. No screen capture or physical input injection was used. Actual perceived motion, sound and game-window comfort remain owner audition items.
+
+`python tools/verify-assets.py` — verifies original expression hashes, the common crop and all 40 RGBA runtime variants. The source icon remains in `assets/original`; the PDN remains at the owner's supplied Pictures path and was not opened.
+
+## Observed Windows checks
+
+The control room was launched and visually inspected at the machine's 150% scaling. Initial clipping was fixed by DPI-aware initial sizing. The revised mahogany/phosphor/smoky-purple control room and blank Canvas/calendar settings were inspected. The task editor opened. Latest minor border/spinbox style changes have controller smoke coverage.
+
+`python tools/check-windows.py` in a normal, approved Windows process confirmed notification-area icon creation/removal and offline Windows speech synthesis into a nonempty 22,050 Hz mono WAV without playing audio. Idle/session and monitor-work-area probes succeeded. Foreground identity resolved in an earlier normal-session probe; a later probe returned unavailable as the foreground changed, which the adapter treats as allow. The sandbox itself denies notification-area creation (Windows error 5) and speech access; these are host sandbox limitations, not a requirement to change Windows security settings. The app displays adapter/tray status and falls back to text. The command also tests synthetic user-scoped DPAPI credential round-trip without using any real feed or network.
+
+## Remaining manual checks
+
+- Physically click the native pet's dial at several sizes; press/drag the body; confirm spring behavior and right-click transparency across monitors/DPI levels. Automated checks cover the normalized hotspot and native rendering, not the entire pointer interaction path.
+- Audition A/B/C and stop/mute during playback. Windows synthesis was verified, but the intended voice timbre has not been listening-approved. Bundled eSpeak NG now has actual synthesis coverage for all three presets; listening approval remains pending.
+- Explicitly opt in a disposable game/test executable, start Preview mode, then verify a real minimize-only intervention. Actual Steam/game minimization, fullscreen/elevated app limitations and repeated target attempts have not been exercised against the owner's apps.
+- Lock/unlock and sleep/wake with focus/voice active; display/monitor removal while dragging; Explorer restart and tray recreation; high-contrast/screen-reader access.
+- Connect a school-permitted Canvas feed or import a real `.ics` file, check the institution's coverage, refreshes and changed deadlines. No FIU connection or API authentication was performed. Feed parsing/credential protection have isolated coverage; live school/network behavior is unverified.
+- Browser enforcement, a registered installer/uninstaller, startup registration, speech coloration, full task-template/calendar recurrence expansion and work statistics are not shipped. Per-user app copying and Desktop / Start Menu shortcuts are supported; arcade results persist.
+
+## Windows application packaging
+
+`dist/0.3.0/Foul Imp.exe` is a self-contained x64 Windows GUI build using PyInstaller 6.22.3. It includes Python/Tk, native pet resources, the sound bank, dialogue, timezone data, the shortcut helper and runtime notices. The PE is verified as Windows GUI subsystem 2 (no console), with Foul Imp product/version/icon resources, an `asInvoker` manifest and PerMonitorV2 awareness. It needs no externally installed Python. Versioned output avoids overwriting an EXE that Windows has locked while running; `latest.json` identifies the release and build metadata records its hash.
+
+`tools/check-package.py` ran the real EXE with Python/Conda variables removed, PATH restricted to Windows directories, and a separate working directory. Its disposable-profile checks loaded the bundled resources, rendered the native alpha pet, exercised talk/doze animation and both ASCII games, acknowledged the profile-specific reopen message without broadcasting to other windows, exercised idempotent rewards/recurrence/transparency/pause, reloaded state, and round-tripped a synthetic DPAPI credential. No screenshots, real Canvas requests or audio playback were involved. The report is `.runtime/packaged-self-test.json` and build details are in `dist/build-info.json`.
+
+The user reported a yellow display border after visual inspection. The Node computer-use session was reset to end the capture session. The user then confirmed the yellow border was gone. No Windows privacy/security setting was changed, and subsequent checks did not use screen capture.
+
+Version 0.3 was installed for the current Windows account into `%LOCALAPPDATA%\Programs\Foul Imp\0.3.0-56049300\Foul Imp.exe`. The installed EXE's SHA-256 matches the verified build (`56049300426599e3284c8579ca8d523996a4e04b5f5fc9198311da00ed54ad78`). Both the redirected OneDrive Desktop shortcut and Start Menu / Programs / Foul Imp shortcut were reread through Windows Script Host: files and targets exist, targets point at this installed EXE, and arguments are empty. The installation result is `.runtime/installed-app.json`. No administrator installation, automatic startup or registry change was added.
+
+These results describe a working first prototype, not completion of the full reference master specification.

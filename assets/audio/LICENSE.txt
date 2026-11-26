@@ -1,0 +1,19 @@
+Foul Imp original sound-effect set — CC0 1.0 Universal
+
+Only the twelve .wav files directly under sfx/ were created by the project's original procedural
+synthesizer, tools/make-sfx.py. No third-party recordings, game sounds, music,
+voice clips or purchased sample libraries were used.
+
+To the extent copyright or related rights exist in these original sound-effect
+assets, those rights are waived under CC0 1.0 Universal. You may use, modify,
+redistribute and commercially use these sound effects without royalties or
+attribution. This dedication applies to the sound effects, not the owner's
+character artwork, app code or installed third-party speech voices.
+
+CC0 legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+Human-readable deed: https://creativecommons.org/publicdomain/zero/1.0/
+
+The separate sfx/cartoon/ pack is NOT covered by this CC0 dedication.
+See its ATTRIBUTION.txt and SOURCE-Read.txt for its provenance and terms.
+
+The effects are provided as-is without warranty. No endorsement is implied.

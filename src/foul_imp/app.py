@@ -1,0 +1,1022 @@
+from __future__ import annotations
+
+import argparse
+import ctypes
+from datetime import datetime,timedelta
+import json
+import logging
+import os
+from pathlib import Path
+import queue
+import sys
+import time
+import tkinter as tk
+from tkinter import ttk,filedialog,messagebox
+import uuid
+import threading
+
+from .core import Engine,State,REWARDS,utcnow,stamp,instant,protected,exact_path
+from .storage import StateStore
+from .reactions import Reactions
+from .windows import WindowsAdapter,SingleInstance,activate_existing
+from .tray import Tray
+from .voice import Voice,AUDITION
+from .pet_window import NativePet
+from .theme import GlassButton,PortraitButton,BG,PANEL,PHOSPHOR,TEXT,DIM,PURPLE,MAHOGANY
+from .calendar_sync import FeedSecret,fetch_calendar,parse_calendar
+from .sfx import SoundEffects
+from . import __version__
+from .behaviors import BehaviorScheduler
+from .minigames import make_game,record_result,GAME_NAMES
+from .arcade_ui import ArcadeWindow
+from .pet_ui import HazardPrompt,SoundCabinet
+from .adoption_ui import AdoptionGuide
+from .identity import validate_name
+
+ROOT=Path(sys._MEIPASS) if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[2]
+MINT=PHOSPHOR
+
+
+class App:
+    def __init__(self,profile:Path):
+        self.store=StateStore(profile);self.state=self.store.load();self.engine=Engine(self.state)
+        self.adapter=WindowsAdapter();self.commands=queue.Queue();self.tray=Tray(ROOT/'assets/icon/foul-imp.ico',self.commands)
+        self.voice=Voice(ROOT,self.state.settings)
+        self.sfx=SoundEffects(ROOT,self.state.settings);self.audio_preview_until=0.
+        self.reactions=Reactions(ROOT/'assets/dialogue/en.json')
+        self.preview_reactions=Reactions(ROOT/'assets/dialogue/en.json');self.preview_reaction=None;self.preview_kind=None
+        self.audio_save_id=None
+        self.behaviors=BehaviorScheduler(time.monotonic(),interval=self.state.settings.challenge_interval_minutes);self.behavior_expression=None;self.behavior_until=0.
+        self.arcade_window=None;self.pending_challenge=None;self.recorded_games=set();self.runtime_resting=False
+        self.challenge_until=0.
+        self.challenge_prompt=None;self.sound_cabinet=None
+        self.tutorial=None;self.quick_window=None;self.welcome_job=None;self.quick_menu=None
+        self.feed_secret=FeedSecret(profile/'calendar-feed.dpapi');self.sync_items=[];self.sync_busy=False;self.next_sync=0;self.sync_generation=0
+        self.root=tk.Tk();self.root.title('Foul Imp — desktop pet');self.root.withdraw()
+        self.root.configure(bg=BG)
+        self.root.iconbitmap(str(ROOT/'assets/icon/foul-imp.ico'))
+        self.images={};self.thumbs={};self.expression='neutral';self.manual_until=0
+        self.load_images()
+        self.bubble_window=tk.Toplevel(self.root);self.bubble_window.withdraw();self.bubble_window.overrideredirect(True)
+        self.bubble_window.configure(bg=BG);self.bubble_window.attributes('-topmost',True)
+        self.bubble=tk.Label(self.bubble_window,bg=PANEL,fg=MINT,font=('Segoe UI',10),wraplength=280,padx=12,pady=8,highlightthickness=1,highlightbackground=PURPLE)
+        self.bubble.pack(fill='x',padx=8)
+        self.pet_layer=NativePet(self.root,ROOT/'assets/sprites',self.commands,activation_name(profile))
+        self.menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=TEXT)
+        self.opacity=tk.IntVar(value=self.state.settings.pet_opacity)
+        self.menu.add_command(label='PET TRANSPARENCY',state='disabled')
+        for value,label in [(100,'Solid'),(85,'15% transparent'),(70,'30% transparent'),(50,'50% transparent'),(35,'65% transparent'),(20,'80% transparent')]:
+            self.menu.add_radiobutton(label=label,value=value,variable=self.opacity,command=self.apply_opacity)
+        self.panel=tk.Toplevel(self.root);self.panel.title('Foul Imp — Control Room');self.panel.configure(bg=BG)
+        dpi_scale=max(1.0,self.root.winfo_fpixels('1i')/96)
+        width=min(int(1060*dpi_scale),self.root.winfo_screenwidth()-80)
+        height=min(int(770*dpi_scale),self.root.winfo_screenheight()-120)
+        self.panel.geometry(f'{width}x{height}')
+        self.panel.minsize(min(int(920*dpi_scale),width),min(int(700*dpi_scale),height))
+        self.panel.protocol('WM_DELETE_WINDOW',self.hide_panel)
+        self.panel.iconbitmap(str(ROOT/'assets/icon/foul-imp.ico'))
+        self.panel.withdraw()
+        self.root.bind_all('<Escape>',lambda e:self.pause())
+        self.root.bind_all('<Control-q>',lambda e:self.quit())
+        self.configure_style();self.build_panel()
+        self.pending_denial=None;self.last_tick=time.monotonic();self.last_save=self.last_tick
+        self.status_text=self.store.status;self.last_policy=None;self.shutting_down=False
+        self.place_pet()
+        self.react('startup');self.refresh();self.root.after(500,self.tick)
+        self.persist()
+        if not self.state.imp.adopted:self.welcome_job=self.root.after(1200,self.open_tutorial)
+
+    def configure_style(self):
+        style=ttk.Style(self.root);style.theme_use('clam')
+        style.configure('.',background=BG,foreground=TEXT,font=('Segoe UI',10))
+        style.configure('TFrame',background=BG)
+        style.configure('Card.TFrame',background=PANEL)
+        style.configure('TLabel',background=BG,foreground=TEXT)
+        style.configure('TButton',background=MAHOGANY,foreground=MINT,borderwidth=0,padding=(12,8))
+        style.map('TButton',background=[('active','#475440'),('disabled','#272b25')],foreground=[('disabled','#777c72')])
+        style.configure('TEntry',fieldbackground='#322b34',foreground=TEXT,insertcolor=MINT,padding=7)
+        style.configure('TSpinbox',fieldbackground='#322b34',foreground=TEXT,background=MAHOGANY,arrowcolor=MINT,insertcolor=MINT,padding=5,bordercolor='#77637c',lightcolor='#77637c',darkcolor='#21191f')
+        style.configure('TCombobox',fieldbackground='#322b34',background=MAHOGANY,foreground=TEXT,padding=5)
+        style.map('TCombobox',fieldbackground=[('readonly','#322b34')],foreground=[('readonly',TEXT)])
+        style.configure('TCheckbutton',background=BG,foreground=TEXT,padding=5)
+        style.map('TCheckbutton',background=[('active',BG)])
+        style.configure('TNotebook',background=BG,borderwidth=0,bordercolor='#65556d',lightcolor='#65556d',darkcolor='#21191f')
+        style.configure('TNotebook.Tab',background=PANEL,foreground=DIM,padding=(20,10))
+        style.map('TNotebook.Tab',background=[('selected',MAHOGANY)],foreground=[('selected',MINT)])
+        style.configure('Treeview',background=PANEL,fieldbackground=PANEL,foreground=TEXT,rowheight=37,borderwidth=0,bordercolor='#65556d',lightcolor='#65556d',darkcolor='#21191f')
+        style.configure('Treeview.Heading',background='#40333e',foreground=PURPLE,padding=8)
+        style.map('Treeview',background=[('selected','#533c50')],foreground=[('selected',MINT)])
+        style.configure('Horizontal.TProgressbar',background=MINT,troughcolor='#383d32',borderwidth=0)
+
+    def label(self,parent,text,size=10,color=TEXT,**kw):
+        background=parent.cget('background') if 'background' in parent.keys() else BG
+        return tk.Label(parent,text=text,bg=background,fg=color,font=('Segoe UI',size),**kw)
+
+    def button(self,parent,text,command,**kw):
+        return GlassButton(parent,text,lambda:self.guard(command),**kw)
+
+    def build_panel(self):
+        header=tk.Frame(self.panel,bg=MAHOGANY,padx=26,pady=16,highlightthickness=1,highlightbackground='#8a7187');header.pack(fill='x',padx=12,pady=(12,4))
+        self.brand_label=self.label(header,self.state.imp.name[:18].upper(),25,MINT);self.brand_label.pack(side='left')
+        self.label(header,'CONTROL ROOM  /  v'+__version__,9,PURPLE,padx=20).pack(side='left')
+        self.button(header,'Quit',self.quit).pack(side='right',padx=(8,0))
+        self.button(header,'Disable enforcement',self.disable).pack(side='right',padx=8)
+        self.button(header,'Pause 15 min',self.pause).pack(side='right')
+        self.button(header,'Mute all',self.mute_all).pack(side='right',padx=8)
+        self.notebook=ttk.Notebook(self.panel);self.notebook.pack(fill='both',expand=True,padx=24)
+        self.home=ttk.Frame(self.notebook);self.settings_page=ttk.Frame(self.notebook);self.preview_page=ttk.Frame(self.notebook)
+        self.calendar_page=ttk.Frame(self.notebook)
+        self.arcade_page=ttk.Frame(self.notebook)
+        self.notebook.add(self.home,text='Today');self.notebook.add(self.settings_page,text='Settings & voice');self.notebook.add(self.preview_page,text='Character lab');self.notebook.add(self.arcade_page,text='ASCII Arcade');self.notebook.add(self.calendar_page,text='Canvas & calendar')
+        self.build_home();self.build_settings();self.build_preview();self.build_arcade();self.build_calendar()
+        self.footer=self.label(self.panel,'',9,DIM,anchor='w',padx=26,pady=10,wraplength=1000)
+        self.footer.pack(fill='x')
+
+    def build_home(self):
+        summary=tk.Frame(self.home,bg=BG);summary.pack(fill='x',pady=14)
+        self.cards={}
+        for key,title in [('satisfaction','SATISFACTION'),('credits','LEISURE BANK'),('focus','FOCUS REMAINING')]:
+            card=tk.Frame(summary,bg=PANEL,padx=18,pady=12);card.pack(side='left',fill='both',expand=True,padx=(0,12))
+            self.label(card,title,9,DIM,anchor='w').pack(fill='x')
+            self.cards[key]=self.label(card,'—',24,MINT,anchor='w');self.cards[key].pack(fill='x')
+        policy=tk.Frame(self.home,bg=PANEL,padx=18,pady=10);policy.pack(fill='x')
+        self.policy_label=self.label(policy,'',11,MINT,anchor='w');self.policy_label.pack(fill='x')
+        self.coverage_label=self.label(policy,'',9,DIM,anchor='w');self.coverage_label.pack(fill='x',pady=(3,0))
+        content=tk.Frame(self.home,bg=BG);content.pack(fill='both',expand=True,pady=14)
+        left=tk.Frame(content,bg=BG);left.pack(side='left',fill='both',expand=True,padx=(0,18))
+        row=tk.Frame(left,bg=BG);row.pack(fill='x',pady=(0,10))
+        self.label(row,"TODAY'S OBLIGATIONS",11,PURPLE).pack(side='left')
+        self.button(row,'+ Add task',lambda:self.task_dialog()).pack(side='right')
+        self.tree=ttk.Treeview(left,columns=('title','difficulty','status'),show='headings',selectmode='browse',height=6)
+        for col,title,width in [('title','Task',260),('difficulty','Size',70),('status','Status',120)]:
+            self.tree.heading(col,text=title);self.tree.column(col,width=width,minwidth=60,stretch=col=='title')
+        self.tree.pack(fill='both',expand=True)
+        self.tree.bind('<Double-1>',lambda e:self.guard(lambda:self.task_dialog(self.selected())))
+        self.empty_label=self.label(left,'Add your first task. Unscheduled backlog never blocks access.',10,DIM,wraplength=510)
+        self.empty_label.pack(fill='x',pady=8)
+        buttons=tk.Frame(left,bg=BG);buttons.pack(fill='x',pady=(5,0))
+        for label,command in [('Complete',self.complete),('Edit',lambda:self.task_dialog(self.selected())),('Defer 1 hr',self.defer),('Skip',self.skip)]:
+            self.button(buttons,label,command).pack(side='left',padx=(0,6))
+        right=tk.Frame(content,bg=PANEL,width=280,padx=12,pady=10);right.pack(side='right',fill='y');right.pack_propagate(False)
+        self.home_image=tk.Label(right,image=self.images['neutral'],bg=PANEL);self.home_image.pack()
+        self.subtitle=self.label(right,'I HAVE ARRIVED.',12,MINT,wraplength=250,justify='center');self.subtitle.pack(pady=8)
+        self.label(right,'Dial: quick actions. Flames: hush.\nPress to squish. Corners resize.',9,DIM,wraplength=250,justify='center').pack(side='bottom',pady=8)
+        bottom=tk.Frame(self.home,bg=PANEL,padx=16,pady=12);bottom.pack(fill='x',pady=(0,14))
+        self.label(bottom,'FOCUS',9,PURPLE).grid(row=0,column=0,sticky='w')
+        self.focus_minutes=tk.StringVar(value='25');ttk.Spinbox(bottom,from_=1,to=480,textvariable=self.focus_minutes,width=5).grid(row=1,column=0,padx=(0,8))
+        self.button(bottom,'Start selected task',self.focus).grid(row=1,column=1,padx=5)
+        self.button(bottom,'Stop timer',self.stop_focus).grid(row=1,column=2,padx=5)
+        self.label(bottom,'EARNED LEISURE',9,PURPLE).grid(row=0,column=3,sticky='w',padx=(30,0))
+        self.redeem_minutes=tk.StringVar(value='5');ttk.Spinbox(bottom,from_=5,to=30,textvariable=self.redeem_minutes,width=5).grid(row=1,column=3,padx=(30,8))
+        self.button(bottom,'Redeem minutes',self.redeem).grid(row=1,column=4,padx=5)
+        self.break_label=self.label(bottom,'',9,DIM);self.break_label.grid(row=2,column=0,columnspan=5,sticky='w',pady=(8,0))
+
+    def build_settings(self):
+        # Scroll settings so every recovery control remains reachable at high DPI.
+        canvas=tk.Canvas(self.settings_page,bg=BG,highlightthickness=0)
+        scrollbar=ttk.Scrollbar(self.settings_page,orient='vertical',command=canvas.yview)
+        scrollbar.pack(side='right',fill='y');canvas.pack(side='left',fill='both',expand=True);canvas.configure(yscrollcommand=scrollbar.set)
+        body=tk.Frame(canvas,bg=BG,padx=8,pady=14);item=canvas.create_window(0,0,window=body,anchor='nw')
+        body.bind('<Configure>',lambda e:canvas.configure(scrollregion=canvas.bbox('all')))
+        canvas.bind('<Configure>',lambda e:canvas.itemconfigure(item,width=e.width))
+        body.columnconfigure(0,weight=1);body.columnconfigure(1,weight=1)
+        a=tk.Frame(body,bg=BG);a.grid(row=0,column=0,sticky='new',padx=(0,24))
+        b=tk.Frame(body,bg=BG);b.grid(row=0,column=1,sticky='new')
+        s=self.state.settings
+        self.label(a,'VOLUNTARY FOCUS CONTROLS',12,PURPLE).pack(anchor='w',pady=(0,8))
+        self.enabled=tk.BooleanVar(value=s.enabled);self.preview=tk.BooleanVar(value=s.preview_only)
+        ttk.Checkbutton(a,text='Enable enforcement for my selected apps',variable=self.enabled,command=self.apply_settings).pack(anchor='w')
+        ttk.Checkbutton(a,text='Preview only (detect, never minimize)',variable=self.preview,command=self.apply_settings).pack(anchor='w')
+        row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=8)
+        self.label(row,'Mode').pack(side='left',padx=(0,12));self.mode=tk.StringVar(value=s.mode)
+        ttk.Combobox(row,textvariable=self.mode,values=['gentle','balanced','strict'],state='readonly',width=14).pack(side='left')
+        self.label(a,'Strict: restrict selected apps during a started focus session.\nBalanced: restrict below the satisfaction threshold.',9,DIM,justify='left').pack(anchor='w')
+        row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=10)
+        self.label(row,'Active hours (Windows local time)').pack(side='left')
+        self.hours_start=tk.StringVar(value=str(s.active_start));self.hours_end=tk.StringVar(value=str(s.active_end))
+        ttk.Spinbox(row,from_=0,to=23,textvariable=self.hours_start,width=3).pack(side='left',padx=8)
+        self.label(row,'to').pack(side='left');ttk.Spinbox(row,from_=0,to=23,textvariable=self.hours_end,width=3).pack(side='left',padx=8)
+        self.label(a,'Equal hours = all day. Overnight ranges are supported.',9,DIM).pack(anchor='w')
+        row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=8)
+        self.threshold_vars=[]
+        for label,value in [('Warn',s.warn_below),('Restrict',s.restrict_below),('Release',s.release_at)]:
+            self.label(row,label).pack(side='left',padx=(0,5));var=tk.StringVar(value=str(value));self.threshold_vars.append(var)
+            ttk.Spinbox(row,from_=0,to=100,textvariable=var,width=3).pack(side='left',padx=(0,10))
+        self.label(a,'EXACT EXECUTABLE TARGETS',10,PURPLE).pack(anchor='w',pady=(14,8))
+        self.targets=tk.Listbox(a,height=5,bg=PANEL,fg=TEXT,selectbackground='#40513d',borderwidth=0,highlightthickness=1,highlightbackground='#41463b',font=('Segoe UI',9))
+        self.targets.pack(fill='x')
+        for p in s.targets:self.targets.insert('end',p)
+        row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=8)
+        self.button(row,'Choose .exe…',self.add_target).pack(side='left',padx=(0,8))
+        self.button(row,'Remove selected',self.remove_target).pack(side='left')
+        self.label(a,'Browsers, system tools, and accessibility apps are protected.\nWebsite enforcement is not included in this prototype.',9,DIM,justify='left',wraplength=440).pack(anchor='w')
+        self.label(b,'OFFLINE VOICE AUDITION',12,PURPLE).pack(anchor='w',pady=(0,8))
+        self.sound=tk.BooleanVar(value=s.sound)
+        ttk.Checkbutton(b,text='Enable character speech',variable=self.sound,command=self.apply_settings).pack(anchor='w')
+        row=tk.Frame(b,bg=BG);row.pack(fill='x',pady=8)
+        self.voice_engine=tk.StringVar(value=s.voice_engine)
+        ttk.Combobox(row,textvariable=self.voice_engine,values=['bundled','windows','espeak'],state='readonly',width=12).pack(side='left',padx=(0,10))
+        self.voice_preset=tk.StringVar(value=s.voice_preset)
+        ttk.Combobox(row,textvariable=self.voice_preset,values=['A','B','C'],state='readonly',width=5).pack(side='left')
+        self.label(b,'A: Smug   ·   B: Gremlin   ·   C: Deadpan',10,MINT).pack(anchor='w')
+        self.label(b,'Bundled eSpeak NG works offline with no voice installation.\nA: smug, B: shrill gremlin, C: deadpan. Windows is optional.',9,DIM,justify='left').pack(anchor='w',pady=5)
+        self.espeak_path=tk.StringVar(value=s.espeak_path)
+        ttk.Entry(b,textvariable=self.espeak_path).pack(fill='x',pady=5)
+        self.button(b,'Choose installed eSpeak NG…',self.choose_espeak).pack(anchor='w')
+        self.volume=tk.IntVar(value=s.volume)
+        self.label(b,'Voice volume (0–100)').pack(anchor='w',pady=(10,0))
+        tk.Scale(b,from_=0,to=100,orient='horizontal',variable=self.volume,bg=BG,fg=TEXT,troughcolor=PANEL,highlightthickness=0,activebackground=MINT,command=lambda value:self.change_volume('voice',value)).pack(fill='x')
+        self.audition_line=tk.StringVar(value=AUDITION[0])
+        ttk.Combobox(b,textvariable=self.audition_line,values=AUDITION,state='readonly',width=40).pack(fill='x',pady=6)
+        row=tk.Frame(b,bg=BG);row.pack(fill='x',pady=5)
+        self.button(row,'Audition preset',self.audition).pack(side='left',padx=(0,8))
+        self.button(row,'Stop audio',self.stop_audio).pack(side='left')
+        self.voice_label=self.label(b,'',9,DIM,wraplength=440,justify='left');self.voice_label.pack(anchor='w',pady=8)
+        self.label(b,'CRT / CARTOON SOUND EFFECTS',10,PURPLE).pack(anchor='w',pady=(10,4))
+        self.sfx_enabled=tk.BooleanVar(value=s.sfx_enabled)
+        ttk.Checkbutton(b,text='Enable sound effects',variable=self.sfx_enabled,command=self.apply_settings).pack(anchor='w')
+        self.cartoon_sfx=tk.BooleanVar(value=s.cartoon_sfx)
+        ttk.Checkbutton(b,text='Use supplied cartoon clips for reactions',variable=self.cartoon_sfx,command=self.apply_settings).pack(anchor='w')
+        self.sfx_volume=tk.IntVar(value=s.sfx_volume)
+        self.label(b,'Effects volume (independent of speech)').pack(anchor='w')
+        tk.Scale(b,from_=0,to=100,orient='horizontal',variable=self.sfx_volume,bg=BG,fg=TEXT,troughcolor=PANEL,highlightthickness=0,activebackground=MINT,command=lambda value:self.change_volume('effects',value)).pack(fill='x')
+        self.sfx_choice=tk.StringVar(value='squish')
+        self.button(b,'Open sound cabinet',self.open_sound_cabinet).pack(anchor='w',pady=6)
+        self.label(b,'Preview clips and assign sounds to individual reactions.',9,DIM).pack(anchor='w')
+        self.label(b,'DESKTOP PRESENTATION',10,PURPLE).pack(anchor='w',pady=(12,4))
+        self.topmost=tk.BooleanVar(value=s.topmost);self.reduced=tk.BooleanVar(value=s.reduce_motion)
+        ttk.Checkbutton(b,text='Keep the pet on top',variable=self.topmost,command=self.apply_settings).pack(anchor='w')
+        ttk.Checkbutton(b,text='Reduce motion (no spring animation)',variable=self.reduced,command=self.apply_settings).pack(anchor='w')
+        row=tk.Frame(b,bg=BG);row.pack(fill='x',pady=5)
+        self.label(row,'Pet size').pack(side='left',padx=(0,10));self.sprite_size=tk.IntVar(value=s.sprite_size)
+        scale=tk.Scale(row,from_=128,to=768,resolution=8,orient='horizontal',variable=self.sprite_size,bg=BG,fg=MINT,troughcolor='#4c3748',highlightthickness=0,length=250,command=self.preview_size)
+        scale.pack(side='left');scale.bind('<ButtonRelease-1>',lambda e:self.apply_settings())
+        self.pet_behaviors=tk.BooleanVar(value=s.pet_behaviors);self.arcade_invites=tk.BooleanVar(value=s.arcade_invites)
+        ttk.Checkbutton(a,text='Idle gestures, dozing and wake-up reactions',variable=self.pet_behaviors,command=self.apply_settings).pack(anchor='w',pady=(16,0))
+        ttk.Checkbutton(a,text='Let the Imp invite me to ASCII minigames',variable=self.arcade_invites,command=self.apply_settings).pack(anchor='w')
+        row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=6)
+        self.label(row,'Challenge interval (minutes)').pack(side='left',padx=(0,8))
+        self.challenge_interval=tk.StringVar(value=str(s.challenge_interval_minutes))
+        ttk.Spinbox(row,from_=10,to=120,textvariable=self.challenge_interval,width=5).pack(side='left')
+        self.label(a,'Invitations wait for free time or earned leisure.\nThey never open a game window by themselves.',9,DIM,justify='left').pack(anchor='w')
+        row=tk.Frame(body,bg=BG);row.grid(row=1,column=0,columnspan=2,sticky='w',pady=18)
+        self.button(row,'Save settings',self.apply_settings).pack(side='left',padx=(0,10))
+        self.button(row,'Export local data…',self.export).pack(side='left',padx=(0,10))
+        self.button(row,'Return pet to screen',lambda:self.place_pet(reset=True)).pack(side='left')
+        self.button(row,'Add app shortcuts',self.install_shortcuts).pack(side='left',padx=(10,0))
+
+    def build_arcade(self):
+        body=tk.Frame(self.arcade_page,bg=BG,padx=18,pady=18);body.pack(fill='both',expand=True)
+        self.label(body,'THE IMP CHALLENGES YOU',18,MINT).pack(anchor='w')
+        self.label(body,'ASCII games. Real grudges. The prize is permanent bragging rights.',11,PURPLE).pack(anchor='w',pady=8)
+        self.arcade_offer_label=self.label(body,'Challenge him whenever you like, or wait for an invitation.',10,TEXT,wraplength=850,justify='left')
+        self.arcade_offer_label.pack(anchor='w',pady=(4,16))
+        games=tk.Frame(body,bg=BG);games.pack(fill='x')
+        descriptions={'rps':'You versus the Imp. First to three wins. His throw is locked before yours. R / P / S or buttons.',
+            'snake':'Two snakes, one arena. Eat stars, dodge each other. Arrows / WASD steer; Space pauses. Basic food-chasing AI.',
+            'casket':'Take 1–3 caskets against a strategic Imp. Whoever takes the last one wins.',
+            'signal':'Crack a three-digit channel using exact / misplaced clues. Digits 1–6, repeats allowed, six guesses.'}
+        for index,(kind,name) in enumerate(GAME_NAMES.items()):
+            card=tk.Frame(games,bg=BG,padx=8,pady=8);card.grid(row=index//2,column=index%2,sticky='nw')
+            self.label(card,name.upper(),12,PURPLE).pack(anchor='w')
+            self.label(card,descriptions[kind],10,DIM,justify='left',wraplength=380).pack(anchor='w',pady=6)
+            self.button(card,'Play '+name,lambda k=kind:self.start_arcade(k)).pack(anchor='w',pady=(0,10))
+        games.columnconfigure(0,weight=1);games.columnconfigure(1,weight=1)
+        row=tk.Frame(body,bg=BG);row.pack(fill='x',pady=8)
+        self.button(row,'Accept his invitation',self.accept_challenge).pack(side='left',padx=(0,10))
+        self.button(row,'Tell him to wait',self.defer_challenge).pack(side='left')
+        self.arcade_stats_label=self.label(body,'',12,MINT,justify='left');self.arcade_stats_label.pack(anchor='w',pady=18)
+        self.label(body,'Games live in their own window. Buttons and keyboard controls both work.\nClosing a game is always allowed. Arcade results do not change task satisfaction or leisure credits.',9,DIM,justify='left').pack(anchor='w',pady=6)
+        self.refresh_arcade_stats()
+
+    def refresh_arcade_stats(self):
+        stats=self.state.arcade
+        best=f'{stats.best_signal_guesses} guesses' if stats.best_signal_guesses else 'not yet cracked'
+        self.arcade_stats_label.configure(text=f'YOUR VICTORIES: {stats.wins}    HIS VICTORIES: {stats.losses}    DRAWS: {stats.draws}\nBest Haunted Signal: {best}')
+
+    def start_arcade(self,kind):
+        self.close_challenge_prompt()
+        self.challenge_until=0.;self.pet_layer.gesture_until=0.
+        if self.arcade_window is not None:self.arcade_window.close()
+        self.pending_challenge=None;self.behaviors.defer_challenge(time.monotonic(),self.state.settings.challenge_interval_minutes)
+        game=make_game(kind)
+        self.arcade_window=ArcadeWindow(self.panel,game,self.arcade_finished,self.arcade_closed,lambda:self.start_arcade(kind),ROOT/'assets/icon/foul-imp.ico')
+        self.arcade_offer_label.configure(text='Challenge accepted. The Imp has begun drafting his victory speech.')
+        self.react('game_start')
+
+    def arcade_closed(self,window):
+        if self.arcade_window is window:
+            self.arcade_window=None;self.behaviors.defer_challenge(time.monotonic(),self.state.settings.challenge_interval_minutes)
+
+    def arcade_finished(self,game):
+        if not record_result(self.state.arcade,game,self.recorded_games):return
+        if len(self.recorded_games)>128:self.recorded_games={game.id}
+        self.refresh_arcade_stats();self.persist();self.react({'won':'game_user_win','lost':'game_imp_win','draw':'game_draw'}[game.status])
+
+    def accept_challenge(self):self.start_arcade(self.pending_challenge or 'rps')
+
+    def defer_challenge(self):
+        self.close_challenge_prompt()
+        self.challenge_until=0.;self.pet_layer.gesture_until=0.
+        self.pending_challenge=None;self.behaviors.defer_challenge(time.monotonic(),self.state.settings.challenge_interval_minutes)
+        self.arcade_offer_label.configure(text='Invitation dismissed. He will survive the indignity. You can still challenge him anytime.')
+
+    def pet_tick(self,mono,now,local,awake):
+        settings=self.state.settings
+        busy=(self.voice.is_speaking or self.arcade_window is not None or mono<self.manual_until or
+              (self.reactions.current is not None and mono<self.reactions.current.expires))
+        self.runtime_resting=not awake or self.engine.paused(now) or not settings.active_hours(local)
+        preview_awake=mono<max(self.manual_until,self.audio_preview_until) and not self.engine.paused(now)
+        self.pet_layer.set_resting(self.runtime_resting and settings.pet_behaviors and not preview_awake)
+        events=self.behaviors.tick(mono,awake=awake,paused=self.engine.paused(now),rest_hours=not settings.active_hours(local),
+            focus=self.state.focus_task is not None,obligations=bool(self.engine.obligations(now)),leisure=self.engine.leisure(now),busy=busy,
+            enabled=settings.pet_behaviors,invites=settings.arcade_invites,interval=settings.challenge_interval_minutes)
+        for event in events:
+            if event.kind=='challenge':
+                self.pending_challenge=self.behaviors.rng.choice(['rps','snake','casket'])
+                name=GAME_NAMES[self.pending_challenge]
+                self.arcade_offer_label.configure(text=f'The Imp challenges you to {name}. Accept here, or tell him to wait.')
+                self.react('game_offer')
+                self.challenge_until=mono+20
+                if self.reactions.current:
+                    from dataclasses import replace
+                    self.reactions.current=replace(self.reactions.current,expires=self.challenge_until)
+                self.pet_layer.play_gesture('tippy',20)
+            elif event.kind in {'wake','preen','inspect'}:
+                self.behavior_expression=event.expression;self.behavior_until=mono+4
+                self.pet_layer.play_gesture('boast' if event.kind=='preen' else 'inspect')
+
+    def install_shortcuts(self):
+        if not getattr(sys,'frozen',False):
+            raise ValueError('Use the standalone Foul Imp.exe to add Desktop and Start menu shortcuts.')
+        from .install import install_application
+        result=install_application(Path(sys.executable),ROOT)
+        self.status_text='App installed for your Windows account. Desktop and Start menu shortcuts are ready.'
+        self.refresh()
+
+    def build_preview(self):
+        self.label(self.preview_page,'CHARACTER LAB',14,PURPLE).pack(anchor='w',pady=(16,4))
+        self.label(self.preview_page,'Preview art and reactions. These buttons never change satisfaction, credits, or access.',10,DIM).pack(anchor='w',pady=(0,14))
+        grid=tk.Frame(self.preview_page,bg=BG);grid.pack(fill='x')
+        self.preview_buttons=[]
+        for i,key in enumerate(self.images):
+            thumb=tk.PhotoImage(file=str(ROOT/f'assets/sprites/{key}-256.png')).subsample(2)
+            self.thumbs[key]=thumb
+            btn=PortraitButton(grid,thumb,key.replace('_',' '),lambda k=key:self.preview_expression(k))
+            btn.grid(row=i//5,column=i%5,padx=6,pady=6,sticky='ew');self.preview_buttons.append(btn)
+        for col in range(5):grid.columnconfigure(col,weight=1)
+        row=tk.Frame(self.preview_page,bg=BG);row.pack(fill='x',pady=20)
+        for label,event in [('Task completed','complete'),('Last task completed','last_complete'),('Confirmed denial','denial'),('Imp error','error')]:
+            self.button(row,label,lambda e=event:self.react(e,confirmed=True,preview=True)).pack(side='left',padx=(0,8))
+        self.label(self.preview_page,'Visual previews are silent. Use Speak this line to audition the current line and its sound cue.\nPreviews never alter tasks, credits, or enforcement.',10,DIM,justify='left').pack(anchor='w')
+        row=tk.Frame(self.preview_page,bg=BG);row.pack(fill='x',pady=10)
+        self.dialogue_event=tk.StringVar(value='squish_outraged')
+        ttk.Combobox(row,textvariable=self.dialogue_event,values=list(self.reactions.rules),state='readonly',width=22).pack(side='left',padx=(0,10))
+        self.button(row,'Preview another line',lambda:self.react(self.dialogue_event.get(),confirmed=True,preview=True)).pack(side='left')
+        count=sum(len(rule['lines']) for rule in self.reactions.rules.values())
+        self.label(row,f'{count} original lines / macabre, petty, insufferable',9,DIM).pack(side='left',padx=12)
+        row=tk.Frame(self.preview_page,bg=BG);row.pack(fill='x',pady=6)
+        self.button(row,'Speak this line',self.audition_dialogue).pack(side='left',padx=(0,8))
+        self.button(row,'Stop audio',self.stop_audio).pack(side='left')
+        self.preview_line_label=self.label(row,'Choose a preview to see its line ID.',9,DIM)
+        self.preview_line_label.pack(side='left',padx=12)
+
+    def load_images(self):
+        manifest=json.loads((ROOT/'assets/sprites/manifest.json').read_text(encoding='utf-8-sig'))
+        self.images={entry['id']:tk.PhotoImage(file=str(ROOT/f"assets/sprites/{entry['id']}-256.png")) for entry in manifest['expressions']}
+
+    def build_calendar(self):
+        body=tk.Frame(self.calendar_page,bg=BG,padx=16,pady=16);body.pack(fill='both',expand=True)
+        self.label(body,'CANVAS / READ-ONLY ASSIGNMENT INBOX',14,PURPLE).pack(anchor='w')
+        self.label(body,'No extension required. Add a permitted calendar feed, or import an exported .ics file.\nA calendar feed provides dates and titles; it does not prove that work was submitted.',10,DIM,justify='left').pack(anchor='w',pady=8)
+        row=tk.Frame(body,bg=BG);row.pack(fill='x',pady=5)
+        self.label(row,'School Canvas URL (optional)').pack(side='left',padx=(0,12))
+        self.canvas_url=tk.StringVar(value=self.state.settings.canvas_base_url)
+        ttk.Entry(row,textvariable=self.canvas_url,width=42).pack(side='left',fill='x',expand=True)
+        self.button(row,'Save school URL',self.save_canvas_url).pack(side='left',padx=10)
+        self.label(body,'Leave blank until you choose a school. This address alone does not connect an account.',9,DIM).pack(anchor='w')
+        row=tk.Frame(body,bg=BG);row.pack(fill='x',pady=(14,6))
+        self.label(row,'Private calendar-feed URL').pack(side='left',padx=(0,12))
+        self.feed_url=tk.StringVar();ttk.Entry(row,textvariable=self.feed_url,show='•',width=42).pack(side='left',fill='x',expand=True)
+        self.button(row,'Save feed & scan',self.connect_feed).pack(side='left',padx=10)
+        self.label(body,'The private feed is encrypted with your Windows user account and excluded from data exports.',9,DIM).pack(anchor='w')
+        row=tk.Frame(body,bg=BG);row.pack(fill='x',pady=8)
+        self.calendar_auto=tk.BooleanVar(value=self.state.settings.calendar_auto_sync)
+        ttk.Checkbutton(row,text='Refresh saved feed every 15 minutes while Foul Imp is running',variable=self.calendar_auto,command=self.save_calendar_auto).pack(side='left')
+        self.button(row,'Scan now',self.scan_feed).pack(side='right')
+        self.sync_status=self.label(body,'Not connected. School URL and feed are blank by default.',10,MINT,anchor='w');self.sync_status.pack(fill='x',pady=6)
+        self.calendar_tree=ttk.Treeview(body,columns=('title','due'),show='headings',height=6,selectmode='extended')
+        self.calendar_tree.heading('title',text='Discovered item');self.calendar_tree.column('title',width=550)
+        self.calendar_tree.heading('due',text='Due (Windows local time)');self.calendar_tree.column('due',width=220)
+        self.calendar_tree.pack(fill='both',expand=True,pady=8)
+        row=tk.Frame(body,bg=BG);row.pack(fill='x',pady=8)
+        self.button(row,'Adopt selected as tasks',self.adopt_calendar).pack(side='left',padx=(0,10))
+        self.button(row,'Import local .ics…',self.import_calendar).pack(side='left',padx=(0,10))
+        self.button(row,'Forget saved feed',self.forget_feed).pack(side='left')
+        self.label(body,'Scans only fill this inbox. Adopting a dated item explicitly creates an obligation.\nExisting tasks and completed work are never overwritten or rewarded by a scan.',9,DIM,justify='left').pack(anchor='w',pady=5)
+
+    def save_canvas_url(self):
+        value=self.canvas_url.get().strip()
+        if value and '://' not in value:value='https://'+value
+        raw=self.state.to_dict();raw['settings']['canvas_base_url']=value;State.from_dict(raw)
+        self.state.settings.canvas_base_url=value;self.canvas_url.set(value);self.persist()
+
+    def save_calendar_auto(self):
+        self.state.settings.calendar_auto_sync=self.calendar_auto.get();self.next_sync=0;self.persist()
+
+    def connect_feed(self):
+        self.feed_secret.save(self.feed_url.get().strip());self.feed_url.set('')
+        self.sync_generation+=1;self.sync_busy=False
+        self.save_canvas_url();self.scan_feed()
+
+    def scan_feed(self):
+        if self.sync_busy:return
+        url=self.feed_secret.load()
+        if not url:raise ValueError('Add your permitted calendar feed, or import a local .ics file')
+        self.sync_busy=True;self.next_sync=time.monotonic()+900;self.sync_status.configure(text='Reading your saved calendar feed…')
+        generation=self.sync_generation
+        def work():
+            try:self.commands.put(('calendar_result',fetch_calendar(url),generation))
+            except Exception:self.commands.put(('calendar_error','Could not read the calendar. Check the saved feed, network access, and school permissions.',generation))
+        threading.Thread(target=work,daemon=True).start()
+
+    def show_calendar(self,items):
+        known={t.source_id for t in self.state.tasks if t.source_id}
+        self.sync_items=[x for x in items if x.source_id not in known]
+        self.calendar_tree.delete(*self.calendar_tree.get_children())
+        for i,item in enumerate(self.sync_items):
+            self.calendar_tree.insert('','end',iid=str(i),values=(item.title,instant(item.due).astimezone().strftime('%Y-%m-%d %H:%M')))
+        self.sync_status.configure(text=f'{len(self.sync_items)} unadopted items found. Select the ones you want the Imp to track.')
+
+    def adopt_calendar(self):
+        selected=self.calendar_tree.selection()
+        if not selected:raise ValueError('Select one or more inbox entries first')
+        known={t.source_id for t in self.state.tasks}
+        for index in selected:
+            item=self.sync_items[int(index)]
+            if item.source_id in known:continue
+            task=self.engine.add_task(item.title,due=item.due);task.source_id=item.source_id;known.add(item.source_id)
+        self.persist();self.refresh();self.show_calendar(list(self.sync_items))
+
+    def import_calendar(self):
+        path=filedialog.askopenfilename(parent=self.panel,title='Read an exported calendar',filetypes=[('iCalendar','*.ics')])
+        if not path:return
+        source=Path(path)
+        if source.stat().st_size>4*1024*1024:raise ValueError('Calendar export exceeds 4 MB')
+        self.show_calendar(parse_calendar(source.read_text(encoding='utf-8-sig')))
+
+    def forget_feed(self):
+        self.feed_secret.clear();self.sync_generation+=1;self.sync_busy=False;self.calendar_auto.set(False);self.save_calendar_auto()
+        self.sync_status.configure(text='Saved feed removed. Local tasks are unchanged.')
+
+    def apply_opacity(self):
+        self.state.settings.pet_opacity=self.opacity.get();self.place_pet();self.persist()
+
+    def squish_reaction(self):
+        score=self.state.satisfaction
+        self.react('squish_proud' if score>=70 else 'squish_peeved' if score>=40 else 'squish_outraged')
+
+    def selected(self):
+        ids=self.tree.selection()
+        if not ids:raise ValueError('Select a task first')
+        return self.engine.task(ids[0])
+
+    def task_dialog(self,task=None):
+        if task and task.status in {'completed','skipped'}:raise ValueError('Completed and skipped tasks are kept as history')
+        win=tk.Toplevel(self.panel);win.title('Edit task' if task else 'Give the Imp an obligation');win.configure(bg=BG);win.resizable(False,False);win.transient(self.panel)
+        body=tk.Frame(win,bg=BG,padx=24,pady=20);body.pack(fill='both',expand=True)
+        title=tk.StringVar(value=task.title if task else '');difficulty=tk.StringVar(value=task.difficulty if task else 'medium')
+        self.label(body,'TASK TITLE',10,PURPLE).pack(anchor='w');entry=ttk.Entry(body,textvariable=title,width=50);entry.pack(fill='x',pady=(4,12))
+        self.label(body,'SIZE  /  SATISFACTION + LEISURE',10,PURPLE).pack(anchor='w')
+        ttk.Combobox(body,textvariable=difficulty,values=list(REWARDS),state='readonly').pack(fill='x',pady=5)
+        self.label(body,'Small: +10 / 5 min   ·   Medium: +20 / 15 min   ·   Large: +30 / 30 min',9,DIM).pack(anchor='w',pady=(0,12))
+        repeat=tk.StringVar(value=task.repeat if task else 'none')
+        self.label(body,'REPEAT',10,PURPLE).pack(anchor='w')
+        ttk.Combobox(body,textvariable=repeat,values=['none','daily','weekdays','weekly'],state='readonly').pack(fill='x',pady=5)
+        self.label(body,'Next occurrence is scheduled after completion or skip.\nThe same wall-clock time is preserved; missed days are not backfilled.',9,DIM,justify='left').pack(anchor='w',pady=(0,12))
+        def local_text(value):return instant(value).astimezone().strftime('%Y-%m-%d %H:%M') if value else ''
+        start=tk.StringVar(value=local_text(task.start) if task else '');due=tk.StringVar(value=local_text(task.due) if task else '')
+        for text,var in [('Scheduled start (optional)',start),('Due time (optional)',due)]:
+            self.label(body,text,10,PURPLE).pack(anchor='w');ttk.Entry(body,textvariable=var).pack(fill='x',pady=(4,10))
+        self.label(body,'Windows local time: YYYY-MM-DD HH:MM\nBlank dates keep the task in an unrestricted backlog.',9,DIM,justify='left').pack(anchor='w')
+        def save():
+            def parse(text):return stamp(datetime.strptime(text.strip(),'%Y-%m-%d %H:%M').astimezone()) if text.strip() else None
+            a,b=parse(start.get()),parse(due.get())
+            if a and b and instant(b)<instant(a):raise ValueError('Due time must follow start time')
+            if task:
+                if not title.get().strip() or len(title.get().strip())>160:raise ValueError('Use a title of 1–160 characters')
+                task.title=title.get().strip();task.difficulty=difficulty.get();task.start=a;task.due=b;task.repeat=repeat.get()
+                if task.repeat!='none' and not task.series_id:task.series_id=task.id
+            else:self.engine.add_task(title.get(),difficulty.get(),a,b,repeat=repeat.get())
+            self.persist();self.refresh();win.destroy()
+        self.button(body,'Save task',save).pack(anchor='e',pady=(16,0))
+        win.bind('<Return>',lambda e:self.guard(save));win.bind('<Escape>',lambda e:win.destroy());entry.focus_set()
+
+    def complete(self):
+        t=self.selected();points,minutes=self.engine.complete(t.id,utcnow())
+        if points:
+            self.status_text=f'Completed: +{points} satisfaction, +{minutes} leisure minutes (bank capped at 120).'
+            self.react('complete' if self.engine.obligations(utcnow()) else 'last_complete')
+            self.persist();self.refresh()
+
+    def focus(self):
+        self.engine.start_focus(self.selected().id,int(self.focus_minutes.get()));self.react('focus');self.persist();self.refresh()
+
+    def stop_focus(self):
+        self.engine.stop_focus();self.persist();self.refresh()
+
+    def defer(self):
+        self.engine.defer(self.selected().id,utcnow());self.persist();self.refresh()
+
+    def skip(self):
+        t=self.selected()
+        if t.status in {'completed','skipped'}:return
+        if messagebox.askyesno('Skip task?',f'Skip “{t.title}” without a reward?',parent=self.panel):
+            self.engine.skip(t.id,utcnow());self.persist();self.refresh()
+
+    def redeem(self):
+        self.engine.redeem(int(self.redeem_minutes.get()),utcnow());self.voice.stop();self.react('leisure');self.persist();self.refresh()
+
+    def pause(self):
+        self.cancel_performance()
+        self.state.pause_until=stamp(utcnow()+timedelta(minutes=15));self.pending_denial=None;self.stop_audio();self.reactions.current=None
+        self.status_text='Paused for 15 minutes. Focus time and decay are suspended.';self.persist();self.refresh()
+
+    def disable(self):
+        self.state.settings.enabled=False;self.enabled.set(False);self.pending_denial=None;self.stop_audio();self.reactions.current=None
+        self.status_text='Enforcement disabled.';self.persist();self.refresh()
+
+    def apply_settings(self):
+        if not hasattr(self,'sprite_size'):return
+        def apply():
+            s=self.state.settings
+            changes=dict(enabled=self.enabled.get(),preview_only=self.preview.get(),mode=self.mode.get(),active_start=int(self.hours_start.get()),active_end=int(self.hours_end.get()),warn_below=int(self.threshold_vars[0].get()),restrict_below=int(self.threshold_vars[1].get()),release_at=int(self.threshold_vars[2].get()),sound=self.sound.get(),voice_preset=self.voice_preset.get(),voice_engine=self.voice_engine.get(),espeak_path=self.espeak_path.get().strip(),volume=self.volume.get(),topmost=self.topmost.get(),sprite_size=int(self.sprite_size.get()),reduce_motion=self.reduced.get())
+            changes.update(sfx_enabled=self.sfx_enabled.get(),sfx_volume=self.sfx_volume.get(),cartoon_sfx=self.cartoon_sfx.get())
+            changes.update(pet_behaviors=self.pet_behaviors.get(),arcade_invites=self.arcade_invites.get(),challenge_interval_minutes=int(self.challenge_interval.get()))
+            raw=self.state.to_dict();raw['settings'].update(changes);State.from_dict(raw)
+            old_size=s.sprite_size
+            old_interval=s.challenge_interval_minutes
+            for k,v in changes.items():setattr(s,k,v)
+            if not s.arcade_invites:self.close_challenge_prompt();self.challenge_until=0.;self.pending_challenge=None;self.pet_layer.gesture_until=0.
+            if old_interval!=s.challenge_interval_minutes:self.behaviors.defer_challenge(time.monotonic(),s.challenge_interval_minutes)
+            self.engine.update_latch()
+            if not s.sound or s.volume==0:self.voice.stop()
+            if not s.sfx_enabled or s.sfx_volume==0:self.sfx.stop()
+            self.root.attributes('-topmost',s.topmost)
+            if old_size!=s.sprite_size:
+                self.place_pet()
+            self.persist();self.status_text='Settings saved locally.';self.refresh()
+        self.guard(apply)
+
+    def add_target(self):
+        path=filedialog.askopenfilename(parent=self.panel,title='Choose an app to opt in',filetypes=[('Windows executable','*.exe')])
+        if not path:return
+        if protected(path):raise ValueError('System, browser, recovery, and accessibility apps are protected')
+        if exact_path(path) not in {exact_path(x) for x in self.state.settings.targets}:
+            self.state.settings.targets.append(str(Path(path)));self.targets.insert('end',path);self.persist()
+
+    def remove_target(self):
+        selected=self.targets.curselection()
+        if selected:
+            index=selected[0];self.state.settings.targets.pop(index);self.targets.delete(index);self.persist()
+
+    def choose_espeak(self):
+        path=filedialog.askopenfilename(parent=self.panel,title='Choose your installed eSpeak NG',filetypes=[('Executable','*.exe')])
+        if path:self.espeak_path.set(path)
+
+    def preview_size(self,value):
+        if not hasattr(self,'sprite_size'):return
+        old_size=self.state.settings.sprite_size
+        self.state.settings.sprite_size=max(128,min(768,int(float(value))))
+        if self.state.settings.sprite_size!=old_size:self.size_feedback(self.state.settings.sprite_size>old_size)
+        self.place_pet()
+
+    def size_feedback(self,growing):
+        reaction=self.preview_reactions.sample('size_up' if growing else 'size_down',time.monotonic())
+        if reaction:
+            self.manual_expression=reaction.expression;self.manual_line=reaction.line;self.manual_until=time.monotonic()+4
+            self.present()
+
+    def audition(self):
+        self.apply_settings()
+        if self.engine.paused(utcnow()):raise ValueError('Speech audition is silent while paused')
+        self.manual_until=time.monotonic()+5;self.manual_expression='smug';self.manual_line='VOICE AUDITION: '+self.audition_line.get()
+        self.audio_preview_until=time.monotonic()+25
+        self.voice.speak(self.audition_line.get(),audition=True)
+
+    def audition_sfx(self):
+        self.apply_settings()
+        self.audition_named_sfx(self.sfx_choice.get())
+
+    def audition_named_sfx(self,name):
+        if self.engine.paused(utcnow()):raise ValueError('Audio audition is silent while paused')
+        self.audio_preview_until=time.monotonic()+self.sfx.manifest[name]['seconds']+1
+        self.sfx.play(name,audition=True)
+
+    def open_sound_cabinet(self):
+        if self.sound_cabinet is not None and self.sound_cabinet.winfo_exists():self.sound_cabinet.lift();return
+        self.sound_cabinet=SoundCabinet(self.panel,self.sfx,self.persist,lambda name:self.guard(lambda:self.audition_named_sfx(name)),self.stop_audio,ROOT/'assets/icon/foul-imp.ico')
+
+    def change_volume(self,kind,value):
+        volume=max(0,min(100,int(float(value))))
+        if kind=='voice':
+            self.state.settings.volume=volume
+            if volume==0:self.voice.stop()
+        else:
+            self.state.settings.sfx_volume=volume
+            if volume==0:self.sfx.stop()
+        if self.audio_save_id:self.root.after_cancel(self.audio_save_id)
+        self.audio_save_id=self.root.after(250,self.save_audio_volume)
+
+    def save_audio_volume(self):
+        self.audio_save_id=None;self.persist()
+
+    def audition_dialogue(self):
+        if self.preview_reaction is None:raise ValueError('Preview a dialogue line first')
+        if self.engine.paused(utcnow()):raise ValueError('Audio audition is silent while paused')
+        self.apply_settings()
+        reaction=self.preview_reaction;now=time.monotonic()
+        name=self.sfx.resolve(self.preview_kind)
+        cue=self.sfx.cue(name,priority=90,audition=True) if name else None
+        self.manual_until=now+min(25,2+len(reaction.line.split())*60/155+(cue.seconds if cue else 0))
+        self.manual_expression=reaction.expression;self.manual_line='PREVIEW: '+reaction.line
+        self.audio_preview_until=self.manual_until
+        self.voice.speak(reaction.line,90,audition=True,delay=.04,ready=cue.finished if cue else None)
+        self.present()
+
+    def stop_audio(self):
+        self.voice.stop();self.sfx.stop();self.audio_preview_until=0.
+
+    def mute_all(self):
+        self.state.settings.sound=False;self.state.settings.sfx_enabled=False
+        self.sound.set(False);self.sfx_enabled.set(False);self.stop_audio();self.persist()
+        self.status_text='All character audio muted. Subtitles remain on.';self.refresh()
+
+    def export(self):
+        path=filedialog.asksaveasfilename(parent=self.panel,title='Export Foul Imp data',defaultextension='.json',initialfile='foul-imp-export.json',filetypes=[('JSON','*.json')])
+        if path:Path(path).write_text(json.dumps(self.state.to_dict(),ensure_ascii=False,indent=2),encoding='utf-8');self.status_text='Local profile exported.'
+
+    def preview_expression(self,key):
+        self.preview_reaction=None;self.preview_kind=None
+        self.preview_line_label.configure(text='Expression preview — choose an event to audition dialogue.')
+        self.manual_until=time.monotonic()+5;self.manual_expression=key;self.manual_line='PREVIEW: '+key.replace('_',' ');self.present()
+
+    def react(self,kind,confirmed=False,preview=False):
+        now=time.monotonic()
+        if preview:
+            reaction=self.preview_reactions.sample(kind,now)
+            if reaction:
+                self.preview_reaction=reaction;self.preview_kind=kind
+                self.preview_line_label.configure(text=reaction.line_id)
+                self.manual_until=now+5;self.manual_expression=reaction.expression;self.manual_line='PREVIEW: '+reaction.line
+                self.present()
+        elif not self.engine.paused(utcnow()) and self.state.settings.active_hours(datetime.now().astimezone()):
+            reaction=self.reactions.emit(kind,str(uuid.uuid4()),now,confirmed=confirmed)
+            if reaction:
+                cue=self.sfx.cue(kind,reaction.priority,duck=self.voice.priority>=0)
+                if cue:
+                    from dataclasses import replace
+                    self.reactions.current=replace(reaction,expires=reaction.expires+cue.seconds+.1)
+                self.voice.speak(reaction.line,reaction.priority,delay=.04 if cue else 0.,ready=cue.finished if cue else None)
+                self.pet_layer.play_gesture('boast' if reaction.expression in {'smug','gloating','jovial'} else 'sulk')
+
+    def present(self):
+        now=time.monotonic();s=self.state.settings
+        baseline='neutral'
+        if now<self.behavior_until and self.behavior_expression:baseline=self.behavior_expression
+        if self.engine.obligations(utcnow()) and not self.engine.paused(utcnow()) and s.active_hours(datetime.now().astimezone()):
+            baseline='smug' if self.state.satisfaction>=40 else 'peeved'
+        if now<self.manual_until:key,line=self.manual_expression,self.manual_line
+        else:key,line=self.reactions.presentation(now,baseline)
+        self.expression=key
+        self.pet_layer.update(key,s.sprite_size,s.pet_x or 0,s.pet_y or 0,s.topmost,s.reduce_motion,s.pet_opacity)
+        awake_visual=not self.runtime_resting or now<max(self.manual_until,self.audio_preview_until)
+        self.pet_layer.set_talking(awake_visual and not self.engine.paused(utcnow()) and (self.voice.is_speaking or (bool(line) and not s.sound)))
+        # Panel preview always stays 256 px regardless of pet scale.
+        if not hasattr(self,'panel_images'):
+            self.panel_images={k:tk.PhotoImage(file=str(ROOT/f'assets/sprites/{k}-256.png')) for k in self.images}
+        self.home_image.configure(image=self.panel_images[key])
+        self.subtitle.configure(text=line or self.state.imp.name+': small television, enormous ego.')
+        if line:
+            self.bubble.configure(text=line)
+            x=s.pet_x or 0;y=max(0,(s.pet_y or 0)-70)
+            self.bubble_window.geometry(f'+{max(0,x)}+{y}')
+            self.bubble_window.deiconify()
+        else:self.bubble_window.withdraw()
+
+    def refresh(self):
+        s=self.state;now=utcnow();local=datetime.now().astimezone()
+        self.cards['satisfaction'].configure(text=f'{s.satisfaction} / 100')
+        self.cards['credits'].configure(text=f'{s.credits} min')
+        remaining=int(s.focus_remaining);self.cards['focus'].configure(text=f'{remaining//60:02d}:{remaining%60:02d}' if s.focus_task else 'Ready')
+        decision=self.engine.policy(now,local,available=self.adapter.available)
+        prefix='PREVIEW' if s.settings.enabled and s.settings.preview_only else 'LIVE' if s.settings.enabled else 'OFF'
+        self.policy_label.configure(text=f'{prefix}  /  {decision.action.upper()}   ·   {decision.reason}')
+        self.coverage_label.configure(text=f'{len(s.settings.targets)} opted-in apps  ·  Websites: not connected  ·  Esc pauses  ·  Ctrl+Q quits')
+        selection=self.tree.selection();existing=set(self.tree.get_children());wanted=set()
+        for t in s.tasks:
+            wanted.add(t.id)
+            status=t.status.replace('_',' ')
+            if t.status not in {'completed','skipped'}:
+                if t.due and instant(t.due)<=now:status='overdue'
+                elif t.active(now,s.focus_task):status='active'
+                elif t.start:status='scheduled'
+                else:status='backlog'
+            values=(('↻ ' if t.repeat!='none' else '')+t.title,t.difficulty,status)
+            if t.id in existing:self.tree.item(t.id,values=values)
+            else:self.tree.insert('','end',iid=t.id,values=values)
+        for key in existing-wanted:self.tree.delete(key)
+        if selection and selection[0] in wanted:self.tree.selection_set(selection)
+        self.empty_label.configure(text='Double-click to edit. Focus or a scheduled start activates an obligation.' if s.tasks else 'Add your first task. Unscheduled backlog never blocks access.')
+        if self.engine.leisure(now):
+            seconds=max(0,int((instant(s.leisure_until)-now).total_seconds()));text=f'Earned leisure active: {seconds//60:02d}:{seconds%60:02d}. Access is allowed.'
+        elif self.engine.paused(now):text='Paused until '+instant(s.pause_until).astimezone().strftime('%I:%M %p')
+        else:text='A finished timer does not complete the task. Mark completion when the work is done.'
+        self.break_label.configure(text=text)
+        self.voice_label.configure(text=self.voice.status)
+        self.footer.configure(text=self.status_text+'  ·  '+self.tray.status)
+        self.present()
+
+    def tick(self):
+        if self.shutting_down:return
+        try:
+            while not self.commands.empty():
+                command=self.commands.get_nowait()
+                if isinstance(command,tuple):
+                    if command[0]=='pet_move':
+                        self.state.settings.pet_x=command[1];self.state.settings.pet_y=command[2];self.place_pet();self.persist()
+                    elif command[0]=='pet_resize':self.commit_pet_resize(*command[1:])
+                    elif command[0]=='pet_menu':self.menu.tk_popup(command[1],command[2])
+                    elif command[0]=='calendar_result' and command[2]==self.sync_generation:self.sync_busy=False;self.show_calendar(command[1])
+                    elif command[0]=='calendar_error' and command[2]==self.sync_generation:self.sync_busy=False;self.sync_status.configure(text=command[1])
+                    continue
+                {'open':self.open_panel,'pause':self.pause,'disable':self.disable,'quit':self.quit,'pet_squish':self.challenge_squish,'pet_flame':self.cancel_performance,'pet_dial':self.open_pet_menu}[command]()
+                if self.shutting_down:return
+            mono=time.monotonic();elapsed=mono-self.last_tick;self.last_tick=mono
+            now=utcnow();local=datetime.now().astimezone();awake=self.adapter.awake(self.state.settings.idle_seconds)
+            if not awake or elapsed>5 or self.engine.paused(now) or (not self.state.settings.active_hours(local) and mono>=self.audio_preview_until):self.stop_audio()
+            for event in self.engine.tick(elapsed,now,local,awake):self.react(event)
+            self.pet_tick(mono,now,local,awake)
+            self.enforce(now,local,awake)
+            if mono-self.last_save>=30:self.persist();self.last_save=mono
+            if self.state.settings.calendar_auto_sync and mono>=self.next_sync and not self.sync_busy:
+                self.next_sync=mono+900
+                try:self.scan_feed()
+                except (OSError,ValueError):self.sync_status.configure(text='Calendar refresh needs a permitted saved feed.')
+            if int(mono)%5==0:self.place_pet()
+            self.refresh()
+        except Exception:
+            logging.exception('Runtime tick failed')
+            self.state.settings.enabled=False;self.enabled.set(False);self.stop_audio()
+            self.status_text='Runtime error: enforcement disabled. See the local log.'
+        self.root.after(500,self.tick)
+
+    def enforce(self,now,local,awake):
+        s=self.state.settings
+        if self.pending_denial:
+            expected,deadline=self.pending_denial
+            if time.monotonic()<=deadline and self.adapter.minimized(expected) and s.enabled and not s.preview_only and self.engine.policy(now,local,expected.path).action=='restrict':
+                self.status_text='Selected app minimized: '+Path(expected.path).name;self.react('denial',confirmed=True);self.pending_denial=None
+            elif time.monotonic()>deadline:self.status_text='Minimization was not confirmed. No escalation.';self.pending_denial=None
+        if not awake or not s.enabled:return
+        current=self.adapter.foreground()
+        if not current:return
+        decision=self.engine.policy(now,local,current.path,self.adapter.available)
+        if exact_path(current.path) not in {exact_path(p) for p in s.targets}:return
+        self.status_text=f'{"Preview" if s.preview_only else "Detected"}: {Path(current.path).name} · {decision.action} · {decision.reason}'
+        if decision.action!='restrict' or s.preview_only or current.elevated:return
+        def permitted():
+            return self.state.settings.enabled and not self.state.settings.preview_only and self.engine.policy(utcnow(),datetime.now().astimezone(),current.path,self.adapter.available).action=='restrict'
+        if self.adapter.minimize(current,permitted):self.pending_denial=(current,time.monotonic()+2)
+
+    def commit_pet_resize(self,size,x,y):
+        self.tutorial_event('resize')
+        old_size=self.state.settings.sprite_size
+        s=self.state.settings;s.sprite_size=max(128,min(768,int(size)));s.pet_x=int(x);s.pet_y=int(y)
+        self.sprite_size.set(s.sprite_size);self.place_pet();self.persist()
+        if s.sprite_size!=old_size:self.size_feedback(s.sprite_size>old_size)
+
+    def cancel_performance(self):
+        self.tutorial_event('flames')
+        if self.tutorial is not None:self.tutorial.close()
+        if self.quick_window is not None and self.quick_window.winfo_exists():self.quick_window.destroy()
+        self.close_challenge_prompt()
+        self.stop_audio();self.manual_until=0.;self.manual_line='';self.reactions.current=None
+        self.challenge_until=0.;self.pending_challenge=None;self.behavior_until=0.
+        self.pet_layer.gesture_until=0.;self.pet_layer.release_at=None;self.pet_layer.set_talking(False)
+        self.behaviors.next_gesture=time.monotonic()+60
+        self.behaviors.defer_challenge(time.monotonic(),self.state.settings.challenge_interval_minutes)
+        self.arcade_offer_label.configure(text='Performance cancelled. Challenge him again whenever you like.')
+        if self.arcade_window is not None:self.arcade_window.close()
+        self.present()
+
+    def challenge_squish(self):
+        self.tutorial_event('squish')
+        if self.challenge_prompt is not None:return
+        if self.engine.paused(utcnow()) or self.runtime_resting:self.squish_reaction();return
+        if time.monotonic()>=self.challenge_until:self.squish_reaction();return
+        kind=self.pending_challenge or 'rps';self.challenge_until=0.;self.pet_layer.gesture_until=0.
+        self.stop_audio()
+        self.challenge_prompt=HazardPrompt(self.root,GAME_NAMES[kind],lambda:self.start_arcade(kind),self.defer_challenge,ROOT/'assets/icon/foul-imp.ico')
+
+    def close_challenge_prompt(self):
+        if self.challenge_prompt is not None:self.challenge_prompt.dismiss();self.challenge_prompt=None
+
+    def set_imp_name(self,value):
+        self.state.imp.name=validate_name(value);self.state.imp.adopted=True;self.persist()
+        self.panel.title(self.state.imp.name+' — Foul Imp')
+        self.brand_label.configure(text=self.state.imp.name[:18].upper());self.present()
+
+    def tutorial_progress(self,step):
+        self.state.imp.tutorial_step=step;self.persist()
+
+    def tutorial_event(self,event):
+        if self.tutorial is not None and not self.tutorial.closed:self.tutorial.observe(event)
+
+    def open_tutorial(self):
+        if self.welcome_job:self.root.after_cancel(self.welcome_job);self.welcome_job=None
+        if self.tutorial is not None and not self.tutorial.closed:self.tutorial.lift();return
+        if self.state.imp.tutorial_step>=5:self.state.imp.tutorial_step=0
+        self.tutorial=AdoptionGuide(self.root,self.state.imp,self.set_imp_name,self.tutorial_progress,
+            lambda:setattr(self,'tutorial',None),lambda:(self.state.settings.pet_x or 0,self.state.settings.pet_y or 0),ROOT/'assets/icon/foul-imp.ico',lambda name:self.guard(lambda:self.hear_introduction(name)))
+
+    def hear_introduction(self,name):
+        name=validate_name(name)
+        if self.engine.paused(utcnow()):return
+        self.audio_preview_until=time.monotonic()+20
+        self.voice.speak('I am '+name+'. You may adore me quietly. I have a reputation to ruin.',audition=True)
+
+    def open_pet_menu(self):
+        self.tutorial_event('dial')
+        if self.quick_menu is not None:self.quick_menu.destroy()
+        menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=MINT)
+        self.quick_menu=menu
+        menu.add_command(label=self.state.imp.name.upper()+' / YOUR DESK TYRANT',state='disabled')
+        menu.add_command(label='Give him a task…',command=lambda:self.guard(self.quick_task))
+        active=self.state.focus_task
+        if active:
+            menu.add_command(label='Done: '+self.engine.task(active).title[:36],command=lambda:self.guard(self.quick_complete))
+            menu.add_command(label='Stop focus timer',command=self.stop_focus)
+        backlog=[t for t in self.state.tasks if t.status not in {'completed','skipped'}]
+        focus_menu=tk.Menu(menu,tearoff=False,bg=PANEL,fg=MINT)
+        for task in backlog[:12]:focus_menu.add_command(label=task.title[:45],command=lambda key=task.id:self.guard(lambda:self.quick_focus(key)))
+        if not backlog:focus_menu.add_command(label='Give him a task first',state='disabled')
+        menu.add_cascade(label='Focus 25 minutes on…',menu=focus_menu)
+        menu.add_command(label=f'Take 5 minutes ({self.state.credits} banked)',state='normal' if self.state.credits>=5 else 'disabled',command=lambda:self.guard(self.quick_break))
+        games=tk.Menu(menu,tearoff=False,bg=PANEL,fg=MINT)
+        for kind,name in GAME_NAMES.items():games.add_command(label=name,command=lambda k=kind:self.guard(lambda:self.start_arcade(k)))
+        menu.add_cascade(label='Challenge him…',menu=games)
+        if self.pending_challenge:menu.add_command(label='Accept his invitation',command=self.accept_challenge)
+        menu.add_separator();menu.add_command(label='Speech: '+('on' if self.state.settings.sound else 'off')+' — toggle',command=self.toggle_pet_speech)
+        menu.add_command(label='Name & tutorial…',command=self.open_tutorial)
+        menu.add_command(label='Control room…',command=self.open_panel)
+        menu.add_command(label='Pause 15 minutes',command=self.pause);menu.add_command(label='Quit',command=self.quit)
+        x=(self.state.settings.pet_x or 0)+self.state.settings.sprite_size//2;y=(self.state.settings.pet_y or 0)+self.state.settings.sprite_size//2
+        try:menu.tk_popup(x,y)
+        finally:
+            try:menu.grab_release()
+            except tk.TclError:pass
+
+    def toggle_pet_speech(self):
+        s=self.state.settings;s.sound=not s.sound;self.sound.set(s.sound)
+        if not s.sound:self.voice.stop()
+        else:self.voice.speak('I am '+self.state.imp.name+'. Your desk is now under extremely minor occupation.',audition=True)
+        self.persist()
+
+    def quick_task(self):
+        if self.quick_window is not None and self.quick_window.winfo_exists():self.quick_window.lift();return
+        win=tk.Toplevel(self.root);self.quick_window=win;win.title('A job for '+self.state.imp.name);win.configure(bg=BG);win.iconbitmap(str(ROOT/'assets/icon/foul-imp.ico'))
+        body=tk.Frame(win,bg=BG,padx=20,pady=16);body.pack(fill='both',expand=True)
+        self.label(body,'Give the tiny tyrant something useful to supervise.',11,MINT).pack(anchor='w',pady=8)
+        title=tk.StringVar();entry=ttk.Entry(body,textvariable=title,width=42);entry.pack(fill='x',pady=8)
+        repeat=tk.StringVar(value='none');row=tk.Frame(body,bg=BG);row.pack(fill='x',pady=5)
+        self.label(row,'Repeat').pack(side='left',padx=(0,10));ttk.Combobox(row,textvariable=repeat,values=['none','daily','weekdays','weekly'],state='readonly',width=12).pack(side='left')
+        actions=tk.Frame(body,bg=BG);actions.pack(fill='x',pady=12)
+        def save(focus):
+            self.quick_add_task(title.get(),repeat.get(),focus);win.destroy()
+        self.button(actions,'Save for later',lambda:save(False)).pack(side='left',padx=(0,8))
+        self.button(actions,'Start 25 minutes',lambda:save(True)).pack(side='left')
+        win.bind('<Return>',lambda event:self.guard(lambda:save(True)))
+        win.bind('<Escape>',lambda event:(win.destroy(),'break')[1]);entry.focus_set()
+
+    def quick_add_task(self,title,repeat='none',focus=False):
+        task=self.engine.add_task(title,repeat=repeat)
+        if focus:self.engine.start_focus(task.id,25);self.react('focus')
+        self.persist();self.refresh();return task
+
+    def quick_focus(self,key):self.engine.start_focus(key,25);self.react('focus');self.persist();self.refresh()
+
+    def quick_complete(self):
+        key=self.state.focus_task
+        if key:
+            points,_=self.engine.complete(key,utcnow())
+            if points:self.react('complete' if self.engine.obligations(utcnow()) else 'last_complete')
+            self.persist();self.refresh()
+
+    def quick_break(self):self.engine.redeem(5,utcnow());self.react('leisure');self.persist();self.refresh()
+
+    def place_pet(self,reset=False):
+        s=self.state.settings;size=int(s.sprite_size*1.26)
+        x=s.pet_x if s.pet_x is not None and not reset else self.root.winfo_screenwidth()-size-35
+        y=s.pet_y if s.pet_y is not None and not reset else self.root.winfo_screenheight()-size-120
+        left,top,right,bottom=self.adapter.work_area(x+size//2,y+size//2)
+        x=max(left,min(x,right-size));y=max(top,min(y,bottom-size))
+        s.pet_x=x;s.pet_y=y
+        # Signed coordinates are necessary for monitors left of the primary display.
+        self.pet_layer.update(self.expression,s.sprite_size,x,y,s.topmost,s.reduce_motion,s.pet_opacity)
+
+    def drag_start(self,e):
+        self.drag=(e.x_root,e.y_root,self.root.winfo_x(),self.root.winfo_y());self.dragged=False
+
+    def drag_move(self,e):
+        dx=e.x_root-self.drag[0];dy=e.y_root-self.drag[1]
+        if abs(dx)+abs(dy)>5:self.dragged=True
+        if self.dragged:
+            self.state.settings.pet_x=self.drag[2]+dx;self.state.settings.pet_y=self.drag[3]+dy;self.place_pet()
+
+    def drag_end(self,e):
+        if self.dragged:self.persist()
+        else:self.pet_layer.squish()
+
+    def open_panel(self):
+        if not self.engine.paused(utcnow()) and self.state.settings.active_hours(datetime.now().astimezone()):self.sfx.play('dial',10)
+        self.panel.deiconify();self.panel.lift();self.panel.focus_set()
+        if self.pending_challenge:self.notebook.select(self.arcade_page)
+
+    def hide_panel(self):
+        self.panel.withdraw()
+
+    def persist(self):
+        try:self.store.save(self.state)
+        except (OSError,ValueError,TypeError):
+            logging.exception('Save failed');self.state.settings.enabled=False;self.enabled.set(False)
+            self.status_text='Could not save. Enforcement disabled; export your data.'
+
+    def guard(self,command):
+        try:command()
+        except (ValueError,TypeError,StopIteration) as exc:
+            messagebox.showinfo('Foul Imp',str(exc) or 'Select an available task.',parent=self.panel)
+        except Exception:
+            logging.exception('Action failed');self.disable();messagebox.showerror('Foul Imp','The action failed; enforcement is disabled. See the local log.',parent=self.panel)
+
+    def quit(self):
+        if self.shutting_down:return
+        if self.arcade_window is not None:self.arcade_window.close()
+        if self.welcome_job:self.root.after_cancel(self.welcome_job);self.welcome_job=None
+        self.shutting_down=True;self.state.settings.enabled=False;self.stop_audio();self.sfx.close();self.tray.close();self.pet_layer.close();self.persist();self.root.destroy()
+
+    def run(self):self.root.mainloop()
+
+
+def activation_name(profile):
+    import hashlib
+    return 'FoulImp.Activate.'+hashlib.sha256(str(profile.resolve()).casefold().encode()).hexdigest()[:20]
+
+
+def main():
+    parser=argparse.ArgumentParser(description='Foul Imp desktop companion')
+    parser.add_argument('--profile',type=Path,help='Use a separate local data folder')
+    parser.add_argument('--self-test',type=Path,metavar='REPORT.json',help='Validate bundled runtime using disposable data and no audio playback')
+    parser.add_argument('--install',action='store_true',help='Install a per-user app copy and Desktop/Start-menu shortcuts')
+    parser.add_argument('--install-report',type=Path,help='Write the one-time shortcut installation result as JSON')
+    args=parser.parse_args()
+    if args.self_test:
+        from .selftest import run
+        run(args.self_test);return
+    if args.install:
+        from .install import install_application
+        if getattr(sys,'frozen',False):exe=Path(sys.executable)
+        else:
+            latest=json.loads((ROOT/'dist/latest.json').read_text(encoding='utf-8'))
+            exe=(ROOT/'dist'/latest['executable']).resolve()
+            if not exe.is_relative_to((ROOT/'dist').resolve()):raise ValueError('Invalid release path')
+        result=install_application(exe,ROOT)
+        if args.install_report:
+            args.install_report.parent.mkdir(parents=True,exist_ok=True)
+            args.install_report.write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+        return
+    profile=args.profile or Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'FoulImp'
+    profile.mkdir(parents=True,exist_ok=True)
+    from logging.handlers import RotatingFileHandler
+    logging.basicConfig(level=logging.WARNING,handlers=[RotatingFileHandler(profile/'foul-imp.log',maxBytes=256000,backupCount=2,encoding='utf-8')])
+    if os.name!='nt':raise SystemExit('This prototype requires Windows and Python with Tk.')
+    try:ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('FoulImp.Desktop')
+    except (OSError,AttributeError):pass
+    try:ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except (OSError,AttributeError):pass
+    # One writer per profile. Test profiles can run independently.
+    import hashlib
+    mutex=SingleInstance('Local\\FoulImp-'+hashlib.sha256(str(profile.resolve()).casefold().encode()).hexdigest()[:20])
+    if mutex.already_running:
+        if not activate_existing(activation_name(profile)):
+            ctypes.windll.user32.MessageBoxW(None,'Foul Imp is already running. Open it from its tray icon. If this is an older prototype, quit that copy before opening the updated app.','Foul Imp',0)
+        mutex.close();return
+    try:App(profile).run()
+    except Exception:
+        logging.exception('Startup failed')
+        ctypes.windll.user32.MessageBoxW(None,'Foul Imp could not start. See foul-imp.log in the profile folder.','Foul Imp',0x10)
+        raise
+    finally:mutex.close()
+
+
+if __name__=='__main__':main()

@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "commonCrop": [
+    310,
+    0,
+    2190,
+    1881
+  ],
+  "sizes": [
+    256,
+    384,
+    512,
+    1024
+  ],
+  "expressions": [
+    {
+      "source": "foulimp-gloating.png",
+      "id": "gloating",
+      "width": 2500,
+      "alphaBounds": [
+        310,
+        0,
+        2190,
+        1881
+      ],
+      "height": 2500,
+      "sha256": "85b3f4e01df03ea661fe51efc4dbc179477aa610091fa2334100aa8b5f07e4c2"
+    },
+    {
+      "source": "foulimp-jovial.png",
+      "id": "jovial",
+      "width": 2500,
+      "alphaBounds": [
+        310,
+        0,
+        2190,
+        1881
+      ],
+      "height": 2500,
+      "sha256": "fa6ab3c164f8cacae0f9623da06d94722bd0ac326bb5c195346a22311378410d"
+    },
+    {
+      "source": "foulimp-neutral.png",
+      "id": "neutral",
+      "width": 2500,
+      "alphaBounds": [
+        310,
+        0,
+        2190,
+        1881
+      ],
+      "height": 2500,
+      "sha256": "038af606278aa885dcbaa6d0fa35b93f155ae2f392e85b1117fce9881f024e54"
+    },
+    {
+      "source": "foulimp-peevedpng.png",
+      "id": "peeved",
+      "width": 2500,
+      "alphaBounds": [
+        310,
+        0,
+        2190,
+        1881
+      ],
+      "height": 2500,
+      "sha256": "ec241ea1120bf63c62fa21417425f9eda89534b97ccdcb5b7335805b02746eea"
+    },
+    {
+      "source": "foulimp-questioning.png",
+      "id": "questioning",
+      "width": 2500,
+      "alphaBounds": [
+        310,
+        0,
+        2190,
+        1881
+      ],
+      "height": 2500,
+      "sha256": "a27d1a7e2144563bd758655af1256f737ed750de3602e51f455c8319e1c5cdce"
+    },
+    {
+      "source": "foulimp-smug.png",
+      "id": "smug",
+      "width": 2500,
+      "alphaBounds": [
+        310,
+        0,
+        2190,
+        1881
+      ],
+      "height": 2500,
+      "sha256": "80b414e254244aea5911e5084446cf1cb461b233d4226ca572d19087fe83dd78"
+    },
+    {
+      "source": "foulimp-sobbing.png",
+      "id": "sobbing",
+      "width": 2500,
+      "alphaBounds": [
+        310,
+        0,
+        2190,
+        1881
+      ],
+      "height": 2500,
+      "sha256": "df4263a26d25098a2f12e6469b9911639b29ab243ac4e76a3c03babfdf0782a7"
+    },
+    {
+      "source": "foulimp-atalossforwords.png",
+      "id": "at_a_loss",
+      "width": 2500,
+      "alphaBounds": [
+        310,
+        0,
+        2190,
+        1881
+      ],
+      "height": 2500,
+      "sha256": "9ad7a2dd5b146a7db0e5dbfd2850253e376c79d7423ffbb4180ae042dba4d7ca"
+    },
+    {
+      "source": "foulimp-dissapointed.png",
+      "id": "disappointed",
+      "width": 2500,
+      "alphaBounds": [
+        310,
+        0,
+        2190,
+        1881
+      ],
+      "height": 2500,
+      "sha256": "1a2bc3e9c32874bc5ae6f9ad8f1e415982134ad98863d230c37e0d38dcb73237"
+    },
+    {
+      "source": "foulimp-frustrated.png",
+      "id": "frustrated",
+      "width": 2500,
+      "alphaBounds": [
+        310,
+        0,
+        2190,
+        1881
+      ],
+      "height": 2500,
+      "sha256": "9555d560e8cb008bc43916a042be5a180f4ce0953d8c02e43b30d93f3f7d23e8"
+    }
+  ],
+  "padding": "8 output pixels per edge; source flames already touch top"
+}

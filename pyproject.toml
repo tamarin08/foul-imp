@@ -1,0 +1,10 @@
+[project]
+name = "foul-imp"
+version = "0.6.0"
+description = "An offline Windows desktop CRT gremlin and voluntary focus companion"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.11"

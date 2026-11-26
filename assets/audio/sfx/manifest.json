@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "license": "CC0-1.0",
+  "provenance": "Original procedural synthesis by tools/make-sfx.py; no third-party samples",
+  "sample_rate": 48000,
+  "effects": {
+    "power_on": {
+      "file": "power_on.wav",
+      "seconds": 0.7,
+      "sha256": "7025651fd24ff1206fecbe72e66cb6ee43e068ee224a7c2e313566250dce185e",
+      "peak": 0.294921875
+    },
+    "complete": {
+      "file": "complete.wav",
+      "seconds": 0.73,
+      "sha256": "6d4dedce8c2c05f6eed3d79585a5ff9fc35490c6f24720e2af25700b479ab4a3",
+      "peak": 0.341278076171875
+    },
+    "last_complete": {
+      "file": "last_complete.wav",
+      "seconds": 0.82,
+      "sha256": "4def8d761e6fe9aa5c7e7a1fe03b27baba5673c0d7603463d8dcc969beb9e045",
+      "peak": 0.2711181640625
+    },
+    "denied": {
+      "file": "denied.wav",
+      "seconds": 0.72,
+      "sha256": "4b62ab8f65c132c02893138638ad92bbca585116b26ff90cce35850638c171e1",
+      "peak": 0.266510009765625
+    },
+    "squish": {
+      "file": "squish.wav",
+      "seconds": 0.43,
+      "sha256": "5a9e089f3a575004e2c1fbc8b06a634b3779e9ff6293548b46c26d27dc866808",
+      "peak": 0.283294677734375
+    },
+    "focus_start": {
+      "file": "focus_start.wav",
+      "seconds": 0.55,
+      "sha256": "01f10300358355c46efba14554eed27491c0d8ac30bdb4c4d6cfe449dc01a264",
+      "peak": 0.24554443359375
+    },
+    "focus_finished": {
+      "file": "focus_finished.wav",
+      "seconds": 0.86,
+      "sha256": "6d94989a97f128527f0905e48bd7bb98849d057f5e7bfc09e8e2181e73365bc7",
+      "peak": 0.2828369140625
+    },
+    "break_redeemed": {
+      "file": "break_redeemed.wav",
+      "seconds": 0.58,
+      "sha256": "384cdb3fd678580191ecee17e9aa74bb7b7cf943f55e29f66d3ff7194fe7cf01",
+      "peak": 0.2410888671875
+    },
+    "break_expired": {
+      "file": "break_expired.wav",
+      "seconds": 0.66,
+      "sha256": "f231869be85758d7d833a25f7368cbd8b1943c170c24b06c0d117453c2abf8b9",
+      "peak": 0.222930908203125
+    },
+    "deadline": {
+      "file": "deadline.wav",
+      "seconds": 0.61,
+      "sha256": "3f9753afaaaa498233328dd4eb3e6404a0f4d70cc91659cb21f7d7b57ba407d6",
+      "peak": 0.2691650390625
+    },
+    "error": {
+      "file": "error.wav",
+      "seconds": 0.39,
+      "sha256": "ccb4a7d497d2082233a2c05b19e0fd3ee7da6c180bf71aeff1ceb0b4bcf22602",
+      "peak": 0.189849853515625
+    },
+    "dial": {
+      "file": "dial.wav",
+      "seconds": 0.13,
+      "sha256": "0281787be2cbb826a84bb0fc425a332cd322d6c840d29a26438ba073f0807802",
+      "peak": 0.171142578125
+    }
+  }
+}

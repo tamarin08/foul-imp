@@ -1,0 +1,119 @@
+"""Packaged-runtime validation. No screenshot capture, user data, or audio playback."""
+from pathlib import Path
+import json
+import tempfile
+import traceback
+from hashlib import sha256
+
+
+def run(report_path):
+    from .app import App,ROOT
+    from .core import State,utcnow
+    from .storage import StateStore
+    from .calendar_sync import FeedSecret
+    from .sfx import scaled_wav
+    from .windows import activate_existing
+    from .app import activation_name
+    from .pet_window import TV_CORNERS
+    from unittest.mock import patch
+    report={'passed':False,'resource_root_available':ROOT.is_dir(),'checks':[]}
+    app=None
+    try:
+        with tempfile.TemporaryDirectory(prefix='FoulImp-packaged-test-') as tmp:
+            initial=State();initial.settings.sfx_enabled=False;initial.settings.sound=False
+            profile=Path(tmp);StateStore(profile).save(initial)
+            app=App(profile);app.panel.withdraw();app.bubble_window.withdraw()
+            app.open_tutorial();guide=app.tutorial;guide.name.set('Grimwick');guide.advance()
+            for event in ('squish','resize','dial'):app.tutorial_event(event)
+            app.cancel_performance();assert app.tutorial is None and app.state.imp.tutorial_step==5
+            assert app.state.imp.name=='Grimwick' and app.state.imp.adopted
+            report['checks'].append('Pet adoption, generated identity and five event-driven tutorial steps persist without task rewards')
+            from .voice import bundled_command,normalise_wav
+            import subprocess,io,wave,os
+            voice_env=dict(os.environ);voice_env['PATH']=str(Path(os.environ['WINDIR'])/'System32')
+            result=subprocess.run(bundled_command(ROOT),input=b'I am Grimwick. Your tiny domestic tyrant.',capture_output=True,timeout=20,env=voice_env,creationflags=subprocess.CREATE_NO_WINDOW)
+            assert result.returncode==0
+            with wave.open(io.BytesIO(normalise_wav(result.stdout))) as audio:assert audio.getnframes()>1000
+            report['checks'].append('Bundled eSpeak NG synthesizes a real PCM voice offline with only Windows on PATH; no audio played')
+            assert len(app.images)==10 and len(app.sfx.manifest)==62
+            assert sum(len(x['lines']) for x in app.reactions.rules.values())>=202
+            assert (ROOT/'tools/speak.ps1').is_file() and (ROOT/'assets/audio/LICENSE.txt').is_file()
+            assert (ROOT/'tools/install-shortcuts.ps1').is_file()
+            for item in app.sfx.manifest.values():
+                raw=(ROOT/'assets/audio/sfx'/item['file']).read_bytes()
+                assert sha256(raw).hexdigest()==item['sha256'];scaled_wav(raw,25)
+            report['checks'].append('Bundled Tk, icon, 10 expressions, 62 SFX, 202 dialogue lines, speech helper and sound license load')
+            app.state.settings.sprite_size=200;app.place_pet();app.pet_layer.render(1.10,.78)
+            app.pet_layer.set_talking(True);assert app.pet_layer.animation_id is not None
+            app.pet_layer.set_resting(True);assert app.pet_layer.animation_id is None
+            app.pet_layer.set_resting(False);app.pet_layer.set_talking(False)
+            report['checks'].append('Native alpha window and arbitrary-size squish rendering')
+            report['checks'].append('Talking animation starts and dozing stops its timer')
+            assert activate_existing(activation_name(profile))
+            assert app.commands.get_nowait()=='open'
+            report['checks'].append('Profile-specific Windows reopen message acknowledged without broadcast')
+            pet=app.pet_layer;pet.render();left,top,width,height=pet.draw_rect;cx,cy=TV_CORNERS['se']
+            pet.pointer_down(round(left+cx*width),round(top+cy*height),100,100);assert pet.resizing=='se'
+            pet.pointer_move(150,140);grown=pet.size;assert grown>200
+            app.present();assert pet.size==grown
+            pet.pointer_up();event=app.commands.get_nowait();assert event[0]=='pet_resize'
+            app.commit_pet_resize(*event[1:]);assert app.sprite_size.get()==grown
+            report['checks'].append('Native corner drag resizes, survives presentation ticks, and saves the size')
+            task=app.engine.add_task('Isolated packaged runtime check',repeat='daily')
+            app.refresh();app.tree.selection_set(task.id);app.complete();app.complete()
+            assert app.state.credits==15 and len(app.state.tasks)==2
+            app.state.settings.pet_opacity=50;app.place_pet()
+            app.pause();assert app.engine.paused(utcnow()) and not app.state.settings.enabled
+            credits=app.state.credits;satisfaction=app.state.satisfaction
+            app.start_arcade('signal');window=app.arcade_window
+            window.guess_value.set(window.game.secret);window.guess();window.close()
+            app.start_arcade('casket');window=app.arcade_window
+            while window.game.status=='playing':window.move(window.game.remaining%4)
+            window.close()
+            assert app.state.arcade.wins==2 and app.state.credits==credits and app.state.satisfaction==satisfaction
+            app.start_arcade('rps');window=app.arcade_window
+            for _ in range(3):window.game._committed='rock';window.throw('paper')
+            assert window.game.status=='won';window.close()
+            app.start_arcade('snake');window=app.arcade_window;window.toggle_snake()
+            assert window.running and window.tick_job is not None
+            window.pause_snake();assert window.tick_job is None and not window.running
+            window.toggle_snake();window.after_cancel(window.tick_job);window.tick_job=None
+            window.game.player=[(4,5),(3,5),(2,5)];window.game.imp=[(6,5),(7,5),(8,5)]
+            with patch.object(window.game,'_imp_turn',return_value='left'):window.snake_tick()
+            assert window.game.status=='draw' and window.tick_job is None and not window.running
+            window.close()
+            assert app.state.arcade.played==4 and app.state.arcade.draws==1
+            assert app.state.credits==credits and app.state.satisfaction==satisfaction
+            report['checks'].append('All four ASCII games, Snake start/pause/finish timer cleanup and cosmetic draw results')
+            app.open_sound_cabinet();cabinet=app.sound_cabinet
+            cabinet.event.set('complete');cabinet.catalog.selection_clear(0,'end');cabinet.catalog.selection_set(cabinet.names.index('cartoon_13'));cabinet.assign();cabinet.close()
+            assert app.sfx.resolve('complete')=='cartoon_13'
+            from .pet_ui import HazardPrompt
+            app.challenge_prompt=HazardPrompt(app.root,'RPS',lambda:app.start_arcade('rps'),app.defer_challenge,ROOT/'assets/icon/foul-imp.ico')
+            prompt=app.challenge_prompt;before_cancel=app.state.to_dict();app.cancel_performance();prompt.accept()
+            assert prompt.closed and app.challenge_prompt is None and app.arcade_window is None and app.state.to_dict()==before_cancel
+            report['checks'].append('Sound cabinet saves routing; flame cancellation dismisses hazard invitations and invalidates stale acceptance')
+            app.quit();app=None
+            restored=StateStore(profile).load()
+            assert restored.credits==15 and restored.completed_count==1
+            assert restored.arcade.wins==3 and restored.arcade.draws==1 and restored.arcade.played==4
+            assert restored.settings.sound_overrides['complete']=='cartoon_13'
+            assert restored.imp.name=='Grimwick' and restored.imp.tutorial_step==5
+            report['checks'].append('Task, idempotent reward, recurrence, transparency, pause, save and reload')
+            secret=FeedSecret(profile/'synthetic.dpapi');value='https://example.invalid/synthetic.ics'
+            secret.save(value);assert secret.load()==value;secret.clear()
+            report['checks'].append('User-scoped credential encryption with synthetic data only')
+            if getattr(__import__('sys'),'frozen',False):
+                from zoneinfo import ZoneInfo
+                assert ZoneInfo('America/New_York') is not None
+                report['checks'].append('Bundled timezone database handles named Canvas/calendar timezones')
+            report['passed']=True
+    except Exception:
+        report['error']=traceback.format_exc()
+    finally:
+        if app:
+            try:app.quit()
+            except Exception:pass
+    target=Path(report_path);target.parent.mkdir(parents=True,exist_ok=True)
+    target.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    if not report['passed']:raise SystemExit(1)

@@ -1,0 +1,407 @@
+{
+  "license": "CC-BY-NC-4.0 as stated in supplied archive",
+  "source": "https://orangefreesounds.com/cartoon-sound-effects/",
+  "archive_sha256": "57ee7955152721e0e3088f4ae50fefd2ccd486fd27d8bbfff87b65b9c2e57a1a",
+  "effects": {
+    "cartoon_01": {
+      "file": "cartoon/cartoon-01.wav",
+      "seconds": 0.5280045351473923,
+      "sha256": "a70c904ffd2869fc7422ecd48ee84303753974e043a98af14fcac7ef69ed38ce",
+      "source_file": "1-Cartoon-sound-effect.wav",
+      "source_sha256": "71a4cf081a64cb3c522198cc3906425c2115c6822004ed74e7b8642b5522b5bb",
+      "peak": 0.4669189453125
+    },
+    "cartoon_02": {
+      "file": "cartoon/cartoon-02.wav",
+      "seconds": 1.735986394557823,
+      "sha256": "0644ef3235538c265d0b022ef99d00b907d31678cd039cb0ac7768c6840321ca",
+      "source_file": "2-Cartoon-sound-effect.wav",
+      "source_sha256": "c443aaf745807618b11760b62010fa3d76e3d1fb50d275ee323fc59b617fcae4",
+      "peak": 0.4669189453125
+    },
+    "cartoon_03": {
+      "file": "cartoon/cartoon-03.wav",
+      "seconds": 4.957936507936508,
+      "sha256": "694b21103598104fac657125eb82f677ca9518fac689eb52f62b34bb2943164d",
+      "source_file": "3-Cartoon-sound-effect.wav",
+      "source_sha256": "abb7a4e1540f98605b56e15b4da6535693bbd3182c643d891c33a5b841ebbbd2",
+      "peak": 0.4669189453125
+    },
+    "cartoon_04": {
+      "file": "cartoon/cartoon-04.wav",
+      "seconds": 5.068344671201814,
+      "sha256": "20e46c2efad71e471ecf5d66432012b0ddae6245cd6cb43faed022ec8f7c4426",
+      "source_file": "4-Cartoon-sound-effect.wav",
+      "source_sha256": "35c7fddc68be6d0681ee2861eb6220edcbeb25035e4397a57bbffbdc287db30f",
+      "peak": 0.4669189453125
+    },
+    "cartoon_05": {
+      "file": "cartoon/cartoon-05.wav",
+      "seconds": 2.650612244897959,
+      "sha256": "b8152edf955538e965009d8d4cd43c0ace53c605b8e9579ef3d3d29e34b9fe62",
+      "source_file": "5-Cartoon-sound-effect.wav",
+      "source_sha256": "e055a57a11ff679bfa7621fe8f69d74019eb35cf6e1eab2cebbff13c37f87af1",
+      "peak": 0.4669189453125
+    },
+    "cartoon_06": {
+      "file": "cartoon/cartoon-06.wav",
+      "seconds": 1.471859410430839,
+      "sha256": "3fd615d0e6070804c6da83b4a42bc1d3ee51a43dd5ff3c9cc56b35dac9b4e07a",
+      "source_file": "6-Cartoon-sound-effect.wav",
+      "source_sha256": "b571d3e092284211af5d03db6801bc7e04e627c08172ef90226341bb4105181c",
+      "peak": 0.4669189453125
+    },
+    "cartoon_07": {
+      "file": "cartoon/cartoon-07.wav",
+      "seconds": 9.217074829931972,
+      "sha256": "aa2b58e2dc6d3fb8992397f123c04ff4aa74468fa5d9824b040207005af262f3",
+      "source_file": "7-Cartoon-sound-effect.wav",
+      "source_sha256": "d191d3a265a25a84746985fdc2c3e78a8e207f85ef0cf6e87550741bbf16c9f4",
+      "peak": 0.4669189453125
+    },
+    "cartoon_08": {
+      "file": "cartoon/cartoon-08.wav",
+      "seconds": 3.264331065759637,
+      "sha256": "ceeee9d1b14a42ce155da92fdca137cd4ebe09d2d042d564556bc385c3fccce7",
+      "source_file": "8-Cartoon-sound-effect.wav",
+      "source_sha256": "e85619ef43dec3a8a93edc6e4adad5d49fb4408e5b1a52fad33636b2ab71a4a3",
+      "peak": 0.4669189453125
+    },
+    "cartoon_09": {
+      "file": "cartoon/cartoon-09.wav",
+      "seconds": 1.7199319727891156,
+      "sha256": "2dfaa7926a0f8463b8690feed5bc62e6675a6b87dc1eec86f43473a05a3184f9",
+      "source_file": "9-Cartoon-sound-effect.wav",
+      "source_sha256": "1a462952478f28e8a4291dc0b2a0b3cdf839dbfe9eb689b017ac3a47b4b82509",
+      "peak": 0.4669189453125
+    },
+    "cartoon_10": {
+      "file": "cartoon/cartoon-10.wav",
+      "seconds": 2.1855102040816328,
+      "sha256": "2e0359dc5e3063c7fda4d3154728c38b196625349fd95fe0da18724d36e54565",
+      "source_file": "10-Cartoon-sound-effect.wav",
+      "source_sha256": "7bff3631949454cbab7b60fe2f30c529c51579b5b9e7d96975d267b0787620a3",
+      "peak": 0.4669189453125
+    },
+    "cartoon_11": {
+      "file": "cartoon/cartoon-11.wav",
+      "seconds": 0.9288208616780045,
+      "sha256": "d60bb55f32c62f160a62ca51a24cfcfa458fac26c42e5fedd4d3877996d2e076",
+      "source_file": "11-Cartoon-sound-effect.wav",
+      "source_sha256": "a36de3ba3db75ded779ebfd5e1cc02b9c0f846347ace61d7fff54276c40120f7",
+      "peak": 0.4669189453125
+    },
+    "cartoon_12": {
+      "file": "cartoon/cartoon-12.wav",
+      "seconds": 2.8931746031746033,
+      "sha256": "2e1cfeeeeeb5d6a18d06099fd5b19b37d8efa2326c5084492e487c32910fd480",
+      "source_file": "12-Cartoon-sound-effect.wav",
+      "source_sha256": "8151951effb57dd1e45b7a9425dda3e6cfcd5c88f31cbc8294102f6413946292",
+      "peak": 0.4669189453125
+    },
+    "cartoon_13": {
+      "file": "cartoon/cartoon-13.wav",
+      "seconds": 0.7176643990929705,
+      "sha256": "19a5fe3f82c1fee5430a8a28f764df4e4fcb6ad72cfef8fcbea3e373c56373e7",
+      "source_file": "13-Cartoon-sound-effect.wav",
+      "source_sha256": "38a16011c1b47eb61bf7f343673a020d470f777e7540fba6b84f086154ad2dc3",
+      "peak": 0.4669189453125
+    },
+    "cartoon_14": {
+      "file": "cartoon/cartoon-14.wav",
+      "seconds": 2.507233560090703,
+      "sha256": "108599e8e145805b98fc603ecd157efabd174aa7c49b7c21a6cbeef5341bf726",
+      "source_file": "14-Cartoon-sound-effect.wav",
+      "source_sha256": "774f97005fd6f24c8b3e1d8bce78fc343ff7355d3c189ccfcf3a13ea72c55bdb",
+      "peak": 0.4669189453125
+    },
+    "cartoon_15": {
+      "file": "cartoon/cartoon-15.wav",
+      "seconds": 0.29575963718820864,
+      "sha256": "4d633087b19d241e43b57a2c368a42727d3818aafdbce76cb991d191cce006b5",
+      "source_file": "15-Cartoon-sound-effect.wav",
+      "source_sha256": "f8bebf3e42757a241ab767ef1832e17158314345bac54f1a0e28d7b7a98f6400",
+      "peak": 0.4669189453125
+    },
+    "cartoon_16": {
+      "file": "cartoon/cartoon-16.wav",
+      "seconds": 0.261156462585034,
+      "sha256": "ff8228e0f3e2e953a5f35260af2d64b7ac71e5a3624c7a3563fa4586a8507ce2",
+      "source_file": "16-Cartoon-sound-effect.wav",
+      "source_sha256": "0e68d2ab784e7e6226f37335bb8661cdbc6f4ed94573b36e1bfa35e11425fb91",
+      "peak": 0.4669189453125
+    },
+    "cartoon_17": {
+      "file": "cartoon/cartoon-17.wav",
+      "seconds": 2.4807256235827664,
+      "sha256": "28d009708b0af23c43f51cc90951cb3ff4d30144e662f407aa3ff380473128e2",
+      "source_file": "17-Cartoon-sound-effect.wav",
+      "source_sha256": "eef4150b7f10ef551628b4eada99c2aa8b293c7886b64f283541a3f901347754",
+      "peak": 0.4669189453125
+    },
+    "cartoon_18": {
+      "file": "cartoon/cartoon-18.wav",
+      "seconds": 1.2121995464852608,
+      "sha256": "c7017cb77b6ad1bc59730e88119a5aef764f20d8fb7eb233c5826e8be068f2ec",
+      "source_file": "18-Cartoon-sound-effect.wav",
+      "source_sha256": "bee0405305138ead0488ee98ed1ae7b17e50cd98583e5dec5912cf5ec8f9492a",
+      "peak": 0.4669189453125
+    },
+    "cartoon_19": {
+      "file": "cartoon/cartoon-19.wav",
+      "seconds": 3.48,
+      "sha256": "7d949b215b880f7dd0c1a874a7c66ac89dfc7de4723161bc722d64f6793a9c7d",
+      "source_file": "19-Cartoon-sound-effect.wav",
+      "source_sha256": "120378b0a99843c260c3b07c1b753e0cba8528576e0965a36103b329f72addc7",
+      "peak": 0.4669189453125
+    },
+    "cartoon_20": {
+      "file": "cartoon/cartoon-20.wav",
+      "seconds": 0.36845804988662134,
+      "sha256": "1d63539b256bc400c9ed68370ae3baffc2aa6d56f0738044bfbe195a0b22d8d1",
+      "source_file": "20-Cartoon-sound-effect.wav",
+      "source_sha256": "2ea4fe5be0c7b9ff8560188a52a96db54e203b04030fc33717eb828e786c6fbf",
+      "peak": 0.4669189453125
+    },
+    "cartoon_21": {
+      "file": "cartoon/cartoon-21.wav",
+      "seconds": 0.8463038548752835,
+      "sha256": "b39782d020594418613ffca5f27239a4e8d7c79d2b8fb6e8a0a301c08f8a2c6c",
+      "source_file": "21-Cartoon-sound-effect.wav",
+      "source_sha256": "2baedf240efa77f407b2f8af4eedc2a7db11e5740a74076732e23d0dbcc1584f",
+      "peak": 0.4669189453125
+    },
+    "cartoon_22": {
+      "file": "cartoon/cartoon-22.wav",
+      "seconds": 0.8145578231292517,
+      "sha256": "293f7ba71cbf041f96daef576213a55bce3192971e5db92346739e715733f9c4",
+      "source_file": "22-Cartoon-sound-effect.wav",
+      "source_sha256": "8077d983cf7193ce8da1b410a09c1dbb10547b08d6f0907417863daf90786f5f",
+      "peak": 0.4669189453125
+    },
+    "cartoon_23": {
+      "file": "cartoon/cartoon-23.wav",
+      "seconds": 0.6613605442176871,
+      "sha256": "23dd5d4ed9feb974fb80dba8f07b27afb9d24b7a71f05f034bc7bb738021eab1",
+      "source_file": "23-Cartoon-sound-effect.wav",
+      "source_sha256": "8f5c3d9ee132c9277bd037855eb19ecb9cf5a45ddb078bfa7c77ae671913ba6d",
+      "peak": 0.4669189453125
+    },
+    "cartoon_24": {
+      "file": "cartoon/cartoon-24.wav",
+      "seconds": 1.0084126984126984,
+      "sha256": "9847eeb7a6ea16f3f29c1945ed31b823a07fa339838d9f4957e9a246c6a83a01",
+      "source_file": "24-Cartoon-sound-effect.wav",
+      "source_sha256": "fe1e27ac1d5c80f0e637639f6fe69eb27972ce8b20d3cbbccb86e86984c44ad1",
+      "peak": 0.4669189453125
+    },
+    "cartoon_25": {
+      "file": "cartoon/cartoon-25.wav",
+      "seconds": 1.0966893424036281,
+      "sha256": "7a2c116ce2288643e86f6a5a75e39c1c141ef96dea58b87569e831ba8aa6bdaf",
+      "source_file": "25-Cartoon-sound-effect.wav",
+      "source_sha256": "d513899094862690b7c3d03e1e5b075fb29096a772ce7896b86377221ffdd819",
+      "peak": 0.4669189453125
+    },
+    "cartoon_26": {
+      "file": "cartoon/cartoon-26.wav",
+      "seconds": 0.43587301587301586,
+      "sha256": "dbb2630f958fedbff72555d95c1ed7a1487e15281b8a60661680c3e277763b57",
+      "source_file": "26-Cartoon-sound-effect.wav",
+      "source_sha256": "c4401c77f554f2ce1406bb55e7e342b312a83a4106a4c8e4340ec2be68a452a3",
+      "peak": 0.4669189453125
+    },
+    "cartoon_27": {
+      "file": "cartoon/cartoon-27.wav",
+      "seconds": 2.643265306122449,
+      "sha256": "2448cb32f62910e3f698612772f0b48e878d1641c6176555417ea335543feee2",
+      "source_file": "27-Cartoon-sound-effect.wav",
+      "source_sha256": "742c9a176059dbcb5c254b828d281318f7253539f7f04ccc1fc6bf2b09782669",
+      "peak": 0.4669189453125
+    },
+    "cartoon_28": {
+      "file": "cartoon/cartoon-28.wav",
+      "seconds": 1.8073469387755101,
+      "sha256": "9029d2f0c6ae8b43aee3d7a452adbf17f42262a50bd0866eb944071e50f65952",
+      "source_file": "28-Cartoon-sound-effect.wav",
+      "source_sha256": "ae37582894d1e8896496b5c1827d137339805ff192c243bb52aa9a879d52fbe5",
+      "peak": 0.4669189453125
+    },
+    "cartoon_29": {
+      "file": "cartoon/cartoon-29.wav",
+      "seconds": 0.9256462585034013,
+      "sha256": "508e4ed3614d5c5e1824504ee5bf604005a7807fef8a6d0d3b3fe288393d1071",
+      "source_file": "29-Cartoon-sound-effect.wav",
+      "source_sha256": "ee7b307d66ef54dea7dd0aaacb971715814c19ddb81a2f3ffae0da74301bcbb5",
+      "peak": 0.4669189453125
+    },
+    "cartoon_30": {
+      "file": "cartoon/cartoon-30.wav",
+      "seconds": 1.7994784580498866,
+      "sha256": "9b10713854926349dcf3713be48a1c05c121f2c2499f86081d6380adf897fd09",
+      "source_file": "30-Cartoon-sound-effect.wav",
+      "source_sha256": "7446e3d36e8182730edfc4b991a5321656eca65c42dc7e66d32c78e0231d9553",
+      "peak": 0.4669189453125
+    },
+    "cartoon_31": {
+      "file": "cartoon/cartoon-31.wav",
+      "seconds": 7.042834467120182,
+      "sha256": "deedddc1573c3797ff405c1ae9ad1f2193b56ed3148891c6f736f968c8bdc43d",
+      "source_file": "31-Cartoon-sound-effect.wav",
+      "source_sha256": "650005ba51439b39384392ed737c014ab9bbde14d85be0f797ca06317762fc1b",
+      "peak": 0.4669189453125
+    },
+    "cartoon_32": {
+      "file": "cartoon/cartoon-32.wav",
+      "seconds": 1.1974149659863946,
+      "sha256": "43d77183455c6e7c72e842c9dc10cabf11bdb0e06f68d3ee362fb88c097885c2",
+      "source_file": "32-Cartoon-sound-effect.wav",
+      "source_sha256": "03d8c0a0a0dc1b91132037a89a2b7c4ab73c116d4a99018f07be472191c15c7d",
+      "peak": 0.4669189453125
+    },
+    "cartoon_33": {
+      "file": "cartoon/cartoon-33.wav",
+      "seconds": 6.457414965986395,
+      "sha256": "ff16268c0590466010bec2ba33c4389b8d9f7ebb488c5782574089ee28776f79",
+      "source_file": "33-Cartoon-sound-effect.wav",
+      "source_sha256": "c23c950d83a5bda2b9e0a684498b1fa608ca0181c952da9d05794c3c7152d91c",
+      "peak": 0.4669189453125
+    },
+    "cartoon_34": {
+      "file": "cartoon/cartoon-34.wav",
+      "seconds": 1.1811791383219954,
+      "sha256": "434355bdfed6ba9a802500da524f036e5d9f845769583f038c49b88613d19cb7",
+      "source_file": "34-Cartoon-sound-effect.wav",
+      "source_sha256": "6d062b795556a27d2061a0f7456b554da32ebfc2b3ef7a1a2b1a6a6460eeba15",
+      "peak": 0.4669189453125
+    },
+    "cartoon_35": {
+      "file": "cartoon/cartoon-35.wav",
+      "seconds": 2.295374149659864,
+      "sha256": "44a0c6e7d00dab3e90ce75ee6671102223c6e6a44b6945572e04b2dbbbd33684",
+      "source_file": "35-Cartoon-sound-effect.wav",
+      "source_sha256": "0e220162e425e7a3812a2ee9d34f509076e1778ff4862d167d7603a35a3b7721",
+      "peak": 0.4669189453125
+    },
+    "cartoon_36": {
+      "file": "cartoon/cartoon-36.wav",
+      "seconds": 2.5642857142857145,
+      "sha256": "a59615cbf69dc21cfa22af401c1de9c475256ead9ddcdee8fa9698a8f9b918ae",
+      "source_file": "36-Cartoon-sound-effect.wav",
+      "source_sha256": "d51b46341519d1565a756b13a0e958c9e9201e0595591e1a0737e3bab654a6b1",
+      "peak": 0.4669189453125
+    },
+    "cartoon_37": {
+      "file": "cartoon/cartoon-37.wav",
+      "seconds": 2.713673469387755,
+      "sha256": "004d1270aa8296878ba221cf4265ff3f32051052d44f94278fb798384270cd05",
+      "source_file": "37-Cartoon-sound-effect.wav",
+      "source_sha256": "eb652b7c42cb6df6240cb1756f254377c4106808b491265637f63c1d8cf897f6",
+      "peak": 0.4669189453125
+    },
+    "cartoon_38": {
+      "file": "cartoon/cartoon-38.wav",
+      "seconds": 0.7482086167800454,
+      "sha256": "b165c3e6cf83862b6f0b039e472fd83d308d4bd44439b80a6252dd5cb613b911",
+      "source_file": "38-Cartoon-sound-effect.wav",
+      "source_sha256": "9985cf7d8e086db3c96c5bd18d06b253ea99405c0673cccf7fa62f454f5ef255",
+      "peak": 0.4669189453125
+    },
+    "cartoon_39": {
+      "file": "cartoon/cartoon-39.wav",
+      "seconds": 1.5932426303854876,
+      "sha256": "46ab753ac8fa73ce0c7109f784490f9a7fa43b90a28387c5a21c009c498b6ba7",
+      "source_file": "39-Cartoon-sound-effect.wav",
+      "source_sha256": "0dc8703baa9b080f14101180ac7f8bb9b3c2e8d50438f3b69795e0e480d136d0",
+      "peak": 0.4669189453125
+    },
+    "cartoon_40": {
+      "file": "cartoon/cartoon-40.wav",
+      "seconds": 2.0191836734693878,
+      "sha256": "493c1d41b3c28cbe237ee715e502b4b640e3342eb49fd4bcd9be3c8a376b398a",
+      "source_file": "40-Cartoon-sound-effect.wav",
+      "source_sha256": "cbd46215798aec2a0778bb9146bda40e39e2478211307bb4cce23eeee8d7dcf2",
+      "peak": 0.4669189453125
+    },
+    "cartoon_41": {
+      "file": "cartoon/cartoon-41.wav",
+      "seconds": 3.9502721088435373,
+      "sha256": "8f72e2a6a6059883f02e4bcee1636b97b4e27f03a3e2dc151267888af42e5569",
+      "source_file": "41-Cartoon-sound-effect.wav",
+      "source_sha256": "123687852186a2cfdae5eb4190fb0e5265c5a07b788a48ab5e8edc4779953310",
+      "peak": 0.4669189453125
+    },
+    "cartoon_42": {
+      "file": "cartoon/cartoon-42.wav",
+      "seconds": 2.806281179138322,
+      "sha256": "d0e36efc735bca6fe010346fc9e5fe501a717d86526ec1e5a783f26fe6c8922a",
+      "source_file": "42-Cartoon-sound-effect.wav",
+      "source_sha256": "b1ca7ce539fbd2ec9d3d75dfa6c5f4659e532aa1b2fc2527347fb91d23ae7ded",
+      "peak": 0.4669189453125
+    },
+    "cartoon_43": {
+      "file": "cartoon/cartoon-43.wav",
+      "seconds": 0.9050340136054422,
+      "sha256": "9462b9534dd4dda4238f3179cd2caeb4f85e3ba2e6acd931a6b21836377c5957",
+      "source_file": "43-Cartoon-sound-effect.wav",
+      "source_sha256": "980f9983298e12d0550d0ffd6d215b5195a32a8782872cb02356bcecd67e9a8a",
+      "peak": 0.4669189453125
+    },
+    "cartoon_44": {
+      "file": "cartoon/cartoon-44.wav",
+      "seconds": 1.3042630385487528,
+      "sha256": "88c4b24af5d2da11c315e3038af957207afa2ab9b753cb2daa95f797297080d2",
+      "source_file": "44-Cartoon-sound-effect.wav",
+      "source_sha256": "b90ebc909f52e012b9aefcc42c7fa96b4e0e2a9c5d45a3adf93aaeba3dda7bca",
+      "peak": 0.4669189453125
+    },
+    "cartoon_45": {
+      "file": "cartoon/cartoon-45.wav",
+      "seconds": 5.67718820861678,
+      "sha256": "49b215eb7aa91e1cd22dfb24af6c7381f239c21db9c8f34c7291bcb907f292ef",
+      "source_file": "45-Cartoon-sound-effect.wav",
+      "source_sha256": "61cb94f5735118edf2fb5dc07569e8eb61cb508254c2520ae26ce1cc685f0bfc",
+      "peak": 0.4669189453125
+    },
+    "cartoon_46": {
+      "file": "cartoon/cartoon-46.wav",
+      "seconds": 0.8541950113378685,
+      "sha256": "48670babf83b8c34035ea02dcf74ce0c62d86574a599c9b2faf58d0200e4345f",
+      "source_file": "46-Cartoon-sound-effect.wav",
+      "source_sha256": "8778e6435e43001cdb13829ece0e2d7c412a872d4f5875efd51cb0e6a340f674",
+      "peak": 0.4669189453125
+    },
+    "cartoon_47": {
+      "file": "cartoon/cartoon-47.wav",
+      "seconds": 0.751859410430839,
+      "sha256": "d72543955c1099cfd61ea04b60023c01f548600188e7fde9736fb8a238a46bf9",
+      "source_file": "47-Cartoon-sound-effect.wav",
+      "source_sha256": "751a7bad008ffefa7be171dcdd14442bcfd0e3f2404f315d49e2d5866d67fdc8",
+      "peak": 0.4669189453125
+    },
+    "cartoon_48": {
+      "file": "cartoon/cartoon-48.wav",
+      "seconds": 7.247596371882087,
+      "sha256": "2eab6e893889fbfe366c25062e20d7197c00b2ce026555bbdda2a7c0db9e603c",
+      "source_file": "48-Cartoon-sound-effect.wav",
+      "source_sha256": "448857644abe54b9ae71e941543c655c6400ef29775e5f30872db653bbddd35f",
+      "peak": 0.4669189453125
+    },
+    "cartoon_49": {
+      "file": "cartoon/cartoon-49.wav",
+      "seconds": 8.660045351473922,
+      "sha256": "9e445dfe8db203fadd5ef7322dbca4467e6aeb792425996781d22952f5bf5453",
+      "source_file": "49-Cartoon-sound-effect.wav",
+      "source_sha256": "32d96051678632ae76da91755f9637c364ad948cc814388d2fd74b583c28834a",
+      "peak": 0.4669189453125
+    },
+    "cartoon_50": {
+      "file": "cartoon/cartoon-50.wav",
+      "seconds": 3.2496371882086166,
+      "sha256": "382953ee7aa9f018e4e706ca0e81eb0dc1c596eb6c0c111b04ad795499a8dc0d",
+      "source_file": "50-Cartoon-sound-effect.wav",
+      "source_sha256": "98515feb506974792b7c09b8118633493944ee74887309a93f54bb8a795dbf41",
+      "peak": 0.4669189453125
+    }
+  }
+}
