@@ -64,6 +64,15 @@ def run(report_path):
             assert app.state.credits==15 and len(app.state.tasks)==2
             app.state.settings.pet_opacity=50;app.place_pet()
             app.pause();assert app.engine.paused(utcnow()) and not app.state.settings.enabled
+            app.unmute_all();app.update_audio_menu();assert app.menu.entrycget(1,'state')=='disabled'
+            app.mute_all();app.update_audio_menu();assert app.menu.entrycget(0,'state')=='disabled'
+            from .behaviors import talk_pose
+            for expression in app.images:
+                pet=app.pet_layer;pet.expression=expression;pet.talking=True;pet.talk_started=0
+                assert pet._pose(.31)==talk_pose(.31,expression)
+                pet.render(*pet._pose(.31))
+            pet.set_talking(False);pet.expression='neutral'
+            report['checks'].append('Right-click mute/unmute updates persisted controls; ten distinct subtle speaking transforms render')
             credits=app.state.credits;satisfaction=app.state.satisfaction
             app.start_arcade('signal');window=app.arcade_window
             window.guess_value.set(window.game.secret);window.guess();window.close()

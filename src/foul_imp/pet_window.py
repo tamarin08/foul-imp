@@ -271,7 +271,7 @@ class NativePet:
         if self.reduce_motion or self.resting:return (1.,1.)
         if self.release_at is not None and now-self.release_at<.65:return spring(now-self.release_at)
         if self.gesture=='tippy' and now<self.gesture_until:return gesture_pose('tippy',now-self.gesture_started)
-        if self.talking:return talk_pose(now-self.talk_started)
+        if self.talking:return talk_pose(now-self.talk_started,self.expression)
         if self.gesture and now<self.gesture_until:return gesture_pose(self.gesture,now-self.gesture_started)
         return (1.,1.)
 

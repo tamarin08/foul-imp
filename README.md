@@ -1,10 +1,14 @@
-# Foul Imp 0.6.0
+# Foul Imp 0.6.1
+
+Speech and effects default to **on** for new profiles. Right-click offers **Mute speech and sounds**, **Unmute speech and sounds**, and transparency. Mute stops both channels immediately and persists. Unmute restores audible levels when a slider was zero; other volume levels are preserved. Saved mute choices survive restart.
+
+All ten expressions have distinct, subtle speaking squishes: neutral flutter, gloating stretch, jovial bounce, smug lift, peeved compression, frustrated tremble, disappointed sigh, questioning stretch, sobbing wobble and bewildered stutter. Transformations stay within 3% of normal size. Reduce Motion and rest suppress them; no new graphics are used. The maintenance command `--quit` requests save-and-exit for only the matching profile.
 
 **Your own desk tyrant.** Every local profile now has its own saved imp identity and name. A pet-side adoption card offers random names, custom naming and an explicit voice audition. Five short lessons respond to real squish, resize, dial and flame interactions. You can skip a trick, return later or replay the guide. Lessons never add real obligations or rewards.
 
-**Pet first.** Launching starts the pet with the control room hidden. Click the dial for quick task entry, a 25-minute focus session, completion of the focused task, a five-minute earned break, games, speech on/off and Name & tutorial. Quick tasks can repeat. Advanced schedules, imports and settings remain in Control room. Right-click still only adjusts transparency; flames cancel current event states without erasing mood or tasks.
+**Pet first.** Launching starts the pet with the control room hidden. Click the dial for quick task entry, a 25-minute focus session, completion of the focused task, a five-minute earned break, games, speech on/off and Name & tutorial. Quick tasks can repeat. Advanced schedules, imports and settings remain in Control room. Right-click offers audio mute/unmute and transparency; flames cancel current event states without erasing mood or tasks.
 
-**A real bundled voice.** eSpeak NG 1.52.0, its voice data, required runtime DLLs, licenses and matching source archive are inside the EXE. No speech-engine install, account or internet is needed. New profiles select the bundled engine; existing voice preferences are preserved. Speech is opt-in through the dial toggle or Settings, and the adoption card can audition it. Three presets shape the synthetic voice. See `docs/BUNDLED_VOICE.md` for provenance and validation.
+**A real bundled voice.** eSpeak NG 1.52.0, its voice data, required runtime DLLs, licenses and matching source archive are inside the EXE. No speech-engine install, account or internet is needed. New profiles select the bundled engine; existing voice preferences are preserved. Speech starts on for new profiles; use the dial toggle, right-click mute, or Settings to change it. The adoption card can audition it. Three presets shape the synthetic voice. See `docs/BUNDLED_VOICE.md` for provenance and validation.
 
 Version 0.5 adds **Settings & voice → Open sound cabinet**. Preview all 62 clips, select a reaction, then use a clip, silence that reaction, or restore its pack default. Choices save immediately and survive restart. Reaction clips are limited to two seconds; longer clips remain available for preview so speech can start promptly. A specific reaction choice overrides the general cartoon/original pack toggle. **Speak this line** uses the configured reaction sound, while direct clip preview plays exactly the selected file. Pause, mute and volume controls retain precedence.
 
@@ -20,7 +24,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.6.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.6.1/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 

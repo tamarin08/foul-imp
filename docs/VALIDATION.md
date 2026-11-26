@@ -58,3 +58,11 @@ The user reported a yellow display border after visual inspection. The Node comp
 Version 0.3 was installed for the current Windows account into `%LOCALAPPDATA%\Programs\Foul Imp\0.3.0-56049300\Foul Imp.exe`. The installed EXE's SHA-256 matches the verified build (`56049300426599e3284c8579ca8d523996a4e04b5f5fc9198311da00ed54ad78`). Both the redirected OneDrive Desktop shortcut and Start Menu / Programs / Foul Imp shortcut were reread through Windows Script Host: files and targets exist, targets point at this installed EXE, and arguments are empty. The installation result is `.runtime/installed-app.json`. No administrator installation, automatic startup or registry change was added.
 
 These results describe a working first prototype, not completion of the full reference master specification.
+
+## Version 0.6.1
+
+138 unit tests passed, including audio defaults, saved mute, unmute level restoration, contextual menu states, profile-scoped bounded shutdown, distinct/bounded speaking transforms for all ten expressions and reduced-motion/rest precedence. The desktop controller rendered all ten speaking poses, invoked mute/unmute and verified saved state. Source self-test passed with bundled offline synthesis.
+
+The actual 0.6.1 EXE passed the clean-environment runtime checks, including native rendering of all ten speaking transforms and mute/unmute. The installed hash and both shortcut targets were verified in the normal Windows account. The owner's existing profile was explicitly updated to speech/effects on with the bundled engine, without starting the pet; no Foul Imp processes remained after installation.
+
+The owner requested shutdown. The running 0.4.1 copy did not respond to its graceful WM_CLOSE request; only the processes with that exact verified installed path were closed. The new release is left stopped.

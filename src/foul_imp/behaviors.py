@@ -4,11 +4,28 @@ import math
 import random
 
 
-def talk_pose(elapsed):
+def talk_pose(elapsed,expression='neutral'):
     # Speaker-like flutter, not a flashing effect or a fabricated mouth sprite.
     syllable=.5+.5*math.sin(elapsed*2*math.pi*3.1)
     texture=.65+.35*math.sin(elapsed*2*math.pi*5.3)**2
     amount=syllable*texture
+    if expression=='gloating':return (1-.012*amount,1+.028*amount)
+    if expression=='jovial':
+        bounce=math.sin(elapsed*math.pi*4)**2
+        return (1+.014*bounce,1-.022*bounce)
+    if expression=='smug':
+        pride=.5+.5*math.sin(elapsed*math.pi*1.3)
+        return (1-.009*pride,1+.018*pride)
+    if expression=='peeved':return (1+.018*amount,1-.015*amount)
+    if expression=='frustrated':return (1+.009*math.sin(elapsed*math.pi*15),1-.023*amount)
+    if expression=='disappointed':
+        sigh=.5+.5*math.sin(elapsed*math.pi*.9)
+        return (1+.005*sigh,1-.012*sigh)
+    if expression=='questioning':return (1-.008*amount,1+.022*amount)
+    if expression=='sobbing':return (1+.007*math.sin(elapsed*math.pi*7),1-.015*syllable)
+    if expression=='at_a_loss':
+        stutter=max(0,math.sin(elapsed*math.pi*2.2))**4
+        return (1+.014*stutter,1-.009*stutter)
     return (1+.009*amount,1+.020*amount)
 
 

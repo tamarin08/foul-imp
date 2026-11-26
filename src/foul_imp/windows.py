@@ -28,6 +28,23 @@ def activate_existing(message_name,user=None):
     return bool(delivered and result.value==ACTIVATION_ACK)
 
 
+def quit_existing(message_name,user=None,timeout=5.):
+    """Ask the matching pet window to save and quit, never terminate its process."""
+    if user is None:user=C.WinDLL('user32',use_last_error=True)
+    user.FindWindowW.argtypes=[W.LPCWSTR,W.LPCWSTR];user.FindWindowW.restype=W.HWND
+    user.SendMessageTimeoutW.argtypes=[W.HWND,W.UINT,W.WPARAM,W.LPARAM,W.UINT,W.UINT,C.POINTER(C.c_size_t)]
+    user.SendMessageTimeoutW.restype=C.c_ssize_t
+    name=pet_class_name(message_name);hwnd=user.FindWindowW(name,None)
+    if not hwnd:return True
+    result=C.c_size_t()
+    if not user.SendMessageTimeoutW(hwnd,0x10,0,0,0x2|0x20,800,C.byref(result)):return False
+    deadline=time.monotonic()+timeout
+    while time.monotonic()<deadline:
+        if not user.FindWindowW(name,None):return True
+        time.sleep(.05)
+    return False
+
+
 @dataclass(frozen=True)
 class Foreground:
     hwnd: int

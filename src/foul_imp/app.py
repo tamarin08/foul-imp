@@ -18,7 +18,7 @@ import threading
 from .core import Engine,State,REWARDS,utcnow,stamp,instant,protected,exact_path
 from .storage import StateStore
 from .reactions import Reactions
-from .windows import WindowsAdapter,SingleInstance,activate_existing
+from .windows import WindowsAdapter,SingleInstance,activate_existing,quit_existing
 from .tray import Tray
 from .voice import Voice,AUDITION
 from .pet_window import NativePet
@@ -63,6 +63,9 @@ class App:
         self.bubble.pack(fill='x',padx=8)
         self.pet_layer=NativePet(self.root,ROOT/'assets/sprites',self.commands,activation_name(profile))
         self.menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=TEXT)
+        self.menu.add_command(label='Mute speech and sounds',command=self.mute_all)
+        self.menu.add_command(label='Unmute speech and sounds',command=self.unmute_all)
+        self.menu.add_separator()
         self.opacity=tk.IntVar(value=self.state.settings.pet_opacity)
         self.menu.add_command(label='PET TRANSPARENCY',state='disabled')
         for value,label in [(100,'Solid'),(85,'15% transparent'),(70,'30% transparent'),(50,'50% transparent'),(35,'65% transparent'),(20,'80% transparent')]:
@@ -652,6 +655,22 @@ class App:
         self.sound.set(False);self.sfx_enabled.set(False);self.stop_audio();self.persist()
         self.status_text='All character audio muted. Subtitles remain on.';self.refresh()
 
+    def unmute_all(self):
+        s=self.state.settings;s.sound=True;s.sfx_enabled=True
+        if s.volume==0:s.volume=35
+        if s.sfx_volume==0:s.sfx_volume=25
+        self.sound.set(True);self.sfx_enabled.set(True);self.volume.set(s.volume);self.sfx_volume.set(s.sfx_volume)
+        self.persist();self.status_text='Speech and sound effects enabled.';self.refresh()
+
+    def update_audio_menu(self):
+        s=self.state.settings
+        audible_voice=s.sound and s.volume>0;audible_effects=s.sfx_enabled and s.sfx_volume>0
+        self.menu.entryconfigure(0,state='normal' if audible_voice or audible_effects else 'disabled')
+        self.menu.entryconfigure(1,state='disabled' if audible_voice and audible_effects else 'normal')
+
+    def show_pet_context_menu(self,x,y):
+        self.update_audio_menu();self.menu.tk_popup(x,y)
+
     def export(self):
         path=filedialog.asksaveasfilename(parent=self.panel,title='Export Foul Imp data',defaultextension='.json',initialfile='foul-imp-export.json',filetypes=[('JSON','*.json')])
         if path:Path(path).write_text(json.dumps(self.state.to_dict(),ensure_ascii=False,indent=2),encoding='utf-8');self.status_text='Local profile exported.'
@@ -746,7 +765,7 @@ class App:
                     if command[0]=='pet_move':
                         self.state.settings.pet_x=command[1];self.state.settings.pet_y=command[2];self.place_pet();self.persist()
                     elif command[0]=='pet_resize':self.commit_pet_resize(*command[1:])
-                    elif command[0]=='pet_menu':self.menu.tk_popup(command[1],command[2])
+                    elif command[0]=='pet_menu':self.show_pet_context_menu(command[1],command[2])
                     elif command[0]=='calendar_result' and command[2]==self.sync_generation:self.sync_busy=False;self.show_calendar(command[1])
                     elif command[0]=='calendar_error' and command[2]==self.sync_generation:self.sync_busy=False;self.sync_status.configure(text=command[1])
                     continue
@@ -978,8 +997,13 @@ def main():
     parser.add_argument('--profile',type=Path,help='Use a separate local data folder')
     parser.add_argument('--self-test',type=Path,metavar='REPORT.json',help='Validate bundled runtime using disposable data and no audio playback')
     parser.add_argument('--install',action='store_true',help='Install a per-user app copy and Desktop/Start-menu shortcuts')
+    parser.add_argument('--quit',action='store_true',help='Save and close the pet running under this profile')
     parser.add_argument('--install-report',type=Path,help='Write the one-time shortcut installation result as JSON')
     args=parser.parse_args()
+    if args.quit:
+        profile=args.profile or Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'FoulImp'
+        if not quit_existing(activation_name(profile)):raise SystemExit('The pet did not acknowledge shutdown. Use its tray Quit action.')
+        return
     if args.self_test:
         from .selftest import run
         run(args.self_test);return

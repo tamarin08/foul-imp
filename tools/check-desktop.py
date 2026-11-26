@@ -12,9 +12,10 @@ import ctypes
 from unittest.mock import patch
 from foul_imp.pet_window import TV_CORNERS
 from foul_imp.pet_ui import HazardPrompt
+from foul_imp.behaviors import talk_pose
 
 with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
-    initial=State();initial.settings.sfx_enabled=False
+    initial=State();initial.settings.sfx_enabled=False;initial.settings.sound=False
     StateStore(Path(tmp)).save(initial)
     app=App(Path(tmp))
     try:
@@ -45,6 +46,11 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         app.pet_layer.set_talking(True);assert app.pet_layer.animation_id is not None
         app.pet_layer.set_resting(True);assert app.pet_layer.animation_id is None
         app.pet_layer.set_resting(False);app.pet_layer.set_talking(False)
+        for expression in app.images:
+            pet=app.pet_layer;pet.expression=expression;pet.talking=True;pet.talk_started=0
+            assert pet._pose(.31)==talk_pose(.31,expression)
+            pet.render(*pet._pose(.31))
+        pet.set_talking(False);pet.expression='neutral';pet.render()
         for corner,(cx,cy) in TV_CORNERS.items():
             app.state.settings.sprite_size=256;app.place_pet();app.pet_layer.render()
             pet=app.pet_layer;left,top,width,height=pet.draw_rect
@@ -114,6 +120,11 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         app.cancel_performance()
         assert app.state.to_dict()==before_cancel and app.challenge_until==0 and app.pending_challenge is None
         assert pet.gesture_until==0 and not pet.talking
+        app.update_audio_menu();assert app.menu.entrycget(1,'state')=='normal'
+        app.unmute_all();app.update_audio_menu()
+        assert app.menu.entrycget(0,'state')=='normal' and app.menu.entrycget(1,'state')=='disabled'
+        app.mute_all();app.update_audio_menu();assert app.menu.entrycget(0,'state')=='disabled'
+        app.unmute_all()
         assert prompt.closed and app.challenge_prompt is None
         prompt.accept();assert app.arcade_window is None,'Dismissed invitations cannot launch stale games'
         State.from_dict(app.state.to_dict())
@@ -125,10 +136,12 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         print('All four corner-resize controllers, all four ASCII games, Snake pause/focus/close timers and draw persistence passed; task rewards unchanged.')
         print('Native flame click cancels challenge performance without changing mood, task state or arcade totals.')
         print('Sound cabinet assignment, long-clip rejection and flame dismissal of a real nonmodal invitation passed.')
+        print('All mood-specific speaking transforms rendered, and right-click mute/unmute reflects saved audio state.')
     finally:app.quit()
     loaded=StateStore(Path(tmp)).load()
     assert loaded.credits==10 and loaded.completed_count==1 and not loaded.settings.enabled
     assert loaded.arcade.wins==3 and loaded.arcade.played==4 and loaded.arcade.draws==1
     assert loaded.settings.sound_overrides['squish_proud']=='cartoon_13'
     assert loaded.imp.name=='Doctor Grub' and loaded.imp.tutorial_step==5
+    assert loaded.settings.sound and loaded.settings.sfx_enabled
     print('Controller state survived restart; enforcement remains disabled.')

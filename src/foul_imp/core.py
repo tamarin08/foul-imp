@@ -83,7 +83,7 @@ class Settings:
     sprite_size: int = 256
     pet_x: int | None = None
     pet_y: int | None = None
-    sound: bool = False
+    sound: bool = True
     sfx_enabled: bool = True
     sfx_volume: int = 25
     cartoon_sfx: bool = True
