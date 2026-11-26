@@ -8,3 +8,4 @@
 *.exe binary
 *.dll binary
 *.tar.gz binary
+vendor/espeak-ng/** -text
