@@ -9,16 +9,20 @@ import io
 import wave
 from array import array
 import math
+import random
 
-PRESETS={'A':(65,155,1,0),'B':(78,205,0,3),'C':(48,165,2,-1)}
+PRESETS={'A':(76,193,0,2),'B':(82,205,0,3),'C':(71,184,1,1)}
 VARIANTS={'A':'en-us+m3','B':'en-us+croak','C':'en-us+klatt'}
 AUDITION=["Look what I made you do!", "HAHA! I'M INVINCIBLE!", "WHAT?! Already?!", "I did that on purpose.", "TIME'S UP!"]
 
-def bundled_command(root,preset='A',volume=35):
+def bundled_command(root,preset='B',volume=35,voice_seed=None):
     directory=Path(root)/'vendor/espeak-ng';path=directory/'espeak-ng.exe'
     if not path.is_file() or not (directory/'espeak-ng-data/phontab').is_file():raise ValueError('Bundled voice files are missing')
     pitch,speed,gap,_=PRESETS[preset]
-    return [str(path),'--path='+str(directory),'--stdin','--stdout','-v',VARIANTS[preset],'-p',str(pitch),'-s',str(speed),'-g',str(gap),'-a',str(max(0,min(100,volume)))]
+    variant=VARIANTS[preset]
+    if voice_seed is not None:
+        rng=random.Random(voice_seed);pitch=max(60,min(95,pitch+rng.randint(-8,8)));speed=max(165,min(225,speed+rng.randint(-16,16)));gap=rng.choice((0,0,1));variant=rng.choice(tuple(VARIANTS.values()))
+    return [str(path),'--path='+str(directory),'--stdin','--stdout','-v',variant,'-p',str(pitch),'-s',str(speed),'-g',str(gap),'-a',str(max(0,min(100,volume)))]
 
 def colour_voice(raw,preset='A'):
     """Restrained CRT speaker bandwidth/grit; preserves timing and never boosts peaks."""
@@ -56,7 +60,8 @@ def normalise_wav(raw):
 
 
 class Voice:
-    def __init__(self,root,settings):
+    def __init__(self,root,settings,identity=None):
+        self.identity=identity
         self.root=root;self.settings=settings;self.process=None
         self.lock=threading.RLock();self.generation=0;self.last=-100.0
         self.priority=-1;self.status='Speech off — subtitles remain available'
@@ -75,7 +80,7 @@ class Voice:
             if self.process and self.process.poll() is None:self.process.terminate()
             self.process=None;self.priority=-1
 
-    def speak(self,text,priority=40,audition=False,delay=0.,ready=None):
+    def speak(self,text,priority=40,audition=False,delay=0.,ready=None,voice_seed=None):
         if not self.settings.sound and not audition:return
         now=time.monotonic()
         with self.lock:
@@ -84,9 +89,9 @@ class Voice:
             self.stop();self.priority=priority;generation=self.generation;self.last=now
             self.cancel=threading.Event();cancel=self.cancel
         # Queue size is zero: stale speech is dropped, high priority can replace it.
-        threading.Thread(target=self._play,args=(str(text)[:400],generation,audition,delay,cancel,ready),daemon=True).start()
+        threading.Thread(target=self._play,args=(str(text)[:400],generation,audition,delay,cancel,ready,voice_seed if voice_seed is not None else getattr(self.identity,'voice_seed',None)),daemon=True).start()
 
-    def _play(self,text,generation,audition,delay,cancel,ready):
+    def _play(self,text,generation,audition,delay,cancel,ready,voice_seed=None):
         try:
             deadline=time.monotonic()+3.
             while ready is not None and not ready.wait(.03):
@@ -95,7 +100,7 @@ class Voice:
             if cancel.wait(max(0,min(2.,delay))):return
             s=self.settings;pitch,speed,gap,rate=PRESETS[s.voice_preset]
             if s.voice_engine=='bundled':
-                args=bundled_command(self.root,s.voice_preset,s.volume);input_bytes=text.encode('utf-8')
+                args=bundled_command(self.root,s.voice_preset,s.volume,voice_seed);input_bytes=text.encode('utf-8')
             elif s.voice_engine=='espeak':
                 path=Path(s.espeak_path)
                 if not path.is_absolute() or not path.is_file():raise ValueError('Choose an installed eSpeak NG executable')

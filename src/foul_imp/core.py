@@ -88,7 +88,7 @@ class Settings:
     sfx_volume: int = 25
     cartoon_sfx: bool = True
     sound_overrides: dict[str,str] = field(default_factory=dict)
-    voice_preset: str = 'A'
+    voice_preset: str = 'B'
     voice_engine: str = 'bundled'
     tv_voice: bool = True
     espeak_path: str = ''
@@ -153,6 +153,7 @@ class State:
         stats=data.pop('arcade',{})
         identity=data.pop('imp',{})
         if not isinstance(identity,dict):raise ValueError('Invalid pet identity')
+        if 'voice_seed' not in identity:settings.voice_preset='B'
         imp=ImpIdentity(**identity);imp.validate()
         if not isinstance(stats,dict):raise ValueError('Invalid arcade statistics')
         s = cls(**data, tasks=[Task(**x) for x in task_data], settings=settings,arcade=ArcadeStats(**stats),imp=imp)

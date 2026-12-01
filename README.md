@@ -1,4 +1,10 @@
-# Foul Imp 0.7.0
+# Foul Imp 0.8.0
+
+Dialogue now scales its font, padding and wrapping with pet size. Its actual measured window is centered on the rendered pet, clamped to the active monitor, and moved below him if there is no room above. Opacity still matches the pet.
+
+B is the default voice style. A/B/C now share the faster, higher gremlin family. Each imp has a saved random voice seed controlling variant, pitch, speed and spacing. Adoption generates name and voice together; Summon another imp rerolls both, Hear the little menace previews the draft voice, and adoption saves exactly that seed. Existing imps receive a voice once on migration and start in style B; subsequent user choices persist.
+
+The authored dialogue now includes profane, spiteful and grotesque taunts with higher selection weights in common reactions. This is fictional pet misbehavior: no line invokes file sabotage, hidden penalties or new permissions. Flames, mute, rest and cooldowns retain priority. The writing source is tools/profane_dialogue.py, applied by both dialogue generation tools.
 
 The whole dark-brown right-hand control panel (speaker, buttons, dial and interior) now opens the quick menu. Resize corners retain their own zones. Corner dragging changes his face immediately, including when you reverse direction; release-time lines remain. Dialogue bubbles share the pet opacity, including the resting dim.
 
@@ -32,7 +38,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.7.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.8.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 

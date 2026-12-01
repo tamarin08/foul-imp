@@ -41,7 +41,7 @@ class App:
     def __init__(self,profile:Path):
         self.store=StateStore(profile);self.state=self.store.load();self.engine=Engine(self.state)
         self.adapter=WindowsAdapter();self.commands=queue.Queue();self.tray=Tray(ROOT/'assets/icon/foul-imp.ico',self.commands)
-        self.voice=Voice(ROOT,self.state.settings)
+        self.voice=Voice(ROOT,self.state.settings,self.state.imp)
         self.sfx=SoundEffects(ROOT,self.state.settings);self.audio_preview_until=0.
         self.reactions=Reactions(ROOT/'assets/dialogue/en.json')
         self.preview_reactions=Reactions(ROOT/'assets/dialogue/en.json');self.preview_reaction=None;self.preview_kind=None
@@ -723,9 +723,19 @@ class App:
         if line:
             alpha=s.pet_opacity/100*(.65 if self.pet_layer.resting else 1.)
             self.bubble_window.attributes('-alpha',alpha)
-            self.bubble.configure(text=line)
-            x=s.pet_x or 0;y=max(0,(s.pet_y or 0)-70)
-            self.bubble_window.geometry(f'+{max(0,x)}+{y}')
+            pet=self.pet_layer
+            size=pet.size
+            font_px=max(9,round(size*.050));wrap=max(150,round(size*1.45))
+            self.bubble.configure(text=line,font=('Segoe UI',-font_px),wraplength=wrap,justify='center',anchor='center',padx=max(6,round(size*.04)),pady=max(4,round(size*.025)))
+            self.bubble_window.update_idletasks()
+            width=self.bubble_window.winfo_reqwidth();height=self.bubble_window.winfo_reqheight()
+            left,top,draw_width,_=pet.draw_rect
+            center=pet.x+left+draw_width/2
+            area=self.adapter.work_area(round(center),pet.y)
+            x=round(max(area[0],min(center-width/2,area[2]-width)))
+            y=round(pet.y+top-height-max(4,size*.025))
+            if y<area[1]:y=min(area[3]-height,pet.y+pet.dimension)
+            self.bubble_window.geometry(f'{width}x{height}{x:+d}{y:+d}')
             self.bubble_window.deiconify()
         else:self.bubble_window.withdraw()
 
@@ -848,7 +858,8 @@ class App:
     def close_challenge_prompt(self):
         if self.challenge_prompt is not None:self.challenge_prompt.dismiss();self.challenge_prompt=None
 
-    def set_imp_name(self,value):
+    def set_imp_name(self,value,voice_seed=None):
+        if voice_seed is not None:self.state.imp.voice_seed=voice_seed
         self.state.imp.name=validate_name(value);self.state.imp.adopted=True;self.persist()
         self.panel.title(self.state.imp.name+' — Foul Imp')
         self.brand_label.configure(text=self.state.imp.name[:18].upper());self.present()
@@ -864,13 +875,13 @@ class App:
         if self.tutorial is not None and not self.tutorial.closed:self.tutorial.lift();return
         if self.state.imp.tutorial_step>=5:self.state.imp.tutorial_step=0
         self.tutorial=AdoptionGuide(self.root,self.state.imp,self.set_imp_name,self.tutorial_progress,
-            lambda:setattr(self,'tutorial',None),lambda:(self.state.settings.pet_x or 0,self.state.settings.pet_y or 0),ROOT/'assets/icon/foul-imp.ico',lambda name:self.guard(lambda:self.hear_introduction(name)))
+            lambda:setattr(self,'tutorial',None),lambda:(self.state.settings.pet_x or 0,self.state.settings.pet_y or 0),ROOT/'assets/icon/foul-imp.ico',lambda name,seed:self.guard(lambda:self.hear_introduction(name,seed)))
 
-    def hear_introduction(self,name):
+    def hear_introduction(self,name,voice_seed=None):
         name=validate_name(name)
         if self.engine.paused(utcnow()):return
         self.audio_preview_until=time.monotonic()+20
-        self.voice.speak('I am '+name+'. You may adore me quietly. I have a reputation to ruin.',audition=True)
+        self.voice.speak('I am '+name+'. You may adore me quietly. I have a reputation to ruin.',audition=True,voice_seed=voice_seed)
 
     def open_pet_menu(self):
         self.tutorial_event('dial')

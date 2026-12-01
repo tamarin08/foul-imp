@@ -175,6 +175,8 @@ def main():
             expression,text=line.split('|',1)
             entries.append({'id':f'{kind}.{i:03}','expression':expression,'text':text,'weight':1})
         rules[kind]={'priority':priority,'cooldown':cooldown,'lines':entries}
+    from profane_dialogue import rewrite
+    rewrite(rules)
     path=ROOT/'assets/dialogue/en.json';path.write_text(json.dumps(rules,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(f'Wrote {sum(len(x["lines"]) for x in rules.values())} original lines across {len(rules)} event groups.')
 

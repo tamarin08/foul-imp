@@ -88,5 +88,7 @@ def entries():
 if __name__=='__main__':
     path=Path(__file__).resolve().parents[1]/'assets/dialogue/en.json';rules=json.loads(path.read_text(encoding='utf-8'))
     for kind,value in entries().items():rules.setdefault(kind,value)
+    from profane_dialogue import rewrite
+    rewrite(rules)
     path.write_text(json.dumps(rules,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(sum(len(value['lines']) for value in rules.values()),'dialogue lines available')

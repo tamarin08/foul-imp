@@ -27,11 +27,12 @@ def run(report_path):
             for event in ('squish','resize','dial'):app.tutorial_event(event)
             app.cancel_performance();assert app.tutorial is None and app.state.imp.tutorial_step==5
             assert app.state.imp.name=='Grimwick' and app.state.imp.adopted
+            adopted_voice=app.state.imp.voice_seed;assert adopted_voice==guide.voice_seed
             report['checks'].append('Pet adoption, generated identity and five event-driven tutorial steps persist without task rewards')
             from .voice import bundled_command,normalise_wav,colour_voice
             import subprocess,io,wave,os
             voice_env=dict(os.environ);voice_env['PATH']=str(Path(os.environ['WINDIR'])/'System32')
-            result=subprocess.run(bundled_command(ROOT),input=b'I am Grimwick. Your tiny domestic tyrant.',capture_output=True,timeout=20,env=voice_env,creationflags=subprocess.CREATE_NO_WINDOW)
+            result=subprocess.run(bundled_command(ROOT,'B',35,adopted_voice),input=b'I am Grimwick. Your tiny domestic tyrant.',capture_output=True,timeout=20,env=voice_env,creationflags=subprocess.CREATE_NO_WINDOW)
             assert result.returncode==0
             with wave.open(io.BytesIO(normalise_wav(result.stdout))) as audio:assert audio.getnframes()>1000
             with wave.open(io.BytesIO(colour_voice(result.stdout))) as audio:assert audio.getnframes()>1000
@@ -122,6 +123,7 @@ def run(report_path):
             assert restored.arcade.wins==3 and restored.arcade.draws==1 and restored.arcade.played==4
             assert restored.settings.sound_overrides['complete']=='cartoon_13'
             assert restored.imp.name=='Grimwick' and restored.imp.tutorial_step==5
+            assert restored.imp.voice_seed==adopted_voice
             report['checks'].append('Task, idempotent reward, recurrence, transparency, pause, save and reload')
             secret=FeedSecret(profile/'synthetic.dpapi');value='https://example.invalid/synthetic.ics'
             secret.save(value);assert secret.load()==value;secret.clear()

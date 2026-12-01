@@ -72,3 +72,9 @@ The owner requested shutdown. The running 0.4.1 copy did not respond to its grac
 145 tests passed. Added checks cover every part of the widened menu rectangle, menu priority over corner zones at small sizes, immediate resize expression direction/strength, jittered idle chatter, focus/rest/busy/opt-out gates, no offline catch-up, settings migration, and colored PCM duration/peak bounds. Controller checks verify a real idle reaction, bubble alpha at 20/50/100%, and native resize faces before release and through app refresh. All three voice variants synthesize offline. A local voice preview was generated without playing audio. The source self-test passed with colored speech, idle routing, matched alpha and live resize checks. No screenshot capture was used.
 
 The actual 0.7.0 EXE passed the clean-environment runtime checks. The installed EXE hash and both shortcut targets were verified in the normal Windows account. No personal profile values were overwritten and the app was not automatically launched. The perceived voice timbre remains a listening choice; programmatic checks establish actual synthesis, valid PCM, bounded peaks and preserved timing.
+
+## Version 0.8
+
+149 tests passed. Added checks cover B as default, all presets in a faster/higher family, independent saved voice seeds, deterministic generated voice commands, legacy migration and invalid seed rejection. The desktop controller confirms the adopted seed matches the preview draft, survives reload, and measures centered bubbles with increasing font sizes at 128/256/512 pixels. No screenshot capture or audio playback was used.
+
+The 0.8.0 standalone EXE passed the isolated package/runtime check, including real generated-voice synthesis and identity persistence. Distinct voice seeds were also verified to produce distinct PCM output. The installed hash and both shortcut targets were verified; no personal profile was overwritten and the app was not automatically launched.

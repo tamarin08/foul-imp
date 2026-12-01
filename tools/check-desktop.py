@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         assert len(app.images)==len(app.thumbs)==10
         assert not app.panel.winfo_viewable(),'The pet should start without the full control room'
         app.open_tutorial();guide=app.tutorial;guide.name.set('Doctor Grub');guide.advance()
+        adopted_voice=app.state.imp.voice_seed;assert adopted_voice==guide.voice_seed
         assert app.state.imp.name=='Doctor Grub' and app.state.imp.adopted and app.state.imp.tutorial_step==1
         app.tutorial_event('squish');assert app.state.imp.tutorial_step==2
         app.tutorial_event('resize');assert app.state.imp.tutorial_step==3
@@ -40,6 +41,17 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
             app.state.settings.pet_opacity=opacity
             app.manual_until=__import__('time').monotonic()+2;app.manual_expression='smug';app.manual_line='Transparency check'
             app.present();assert abs(float(app.bubble_window.attributes('-alpha'))-opacity/100)<.01
+        fonts=[]
+        for size in (128,256,512):
+            app.state.settings.sprite_size=size;app.place_pet();app.manual_until=__import__('time').monotonic()+2
+            app.present();app.root.update_idletasks()
+            font=__import__('tkinter.font',fromlist=['Font']).Font(root=app.root,font=app.bubble.cget('font'));fonts.append(abs(font.cget('size')))
+            pet=app.pet_layer;left,top,width,height=pet.draw_rect
+            expected=pet.x+left+width/2
+            center=app.bubble_window.winfo_x()+app.bubble_window.winfo_width()/2
+            assert abs(expected-center)<2,'Dialogue must be centered above the pet'
+        assert fonts[0]<fonts[1]<fonts[2]
+        app.state.settings.sprite_size=256;app.place_pet()
         app.manual_until=0;app.present()
         quick=app.quick_add_task('Disposable pet-side task','daily',True)
         assert app.state.focus_task==quick.id and quick.repeat=='daily'
@@ -156,5 +168,6 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
     assert loaded.arcade.wins==3 and loaded.arcade.played==4 and loaded.arcade.draws==1
     assert loaded.settings.sound_overrides['squish_proud']=='cartoon_13'
     assert loaded.imp.name=='Doctor Grub' and loaded.imp.tutorial_step==5
+    assert loaded.imp.voice_seed==adopted_voice
     assert loaded.settings.sound and loaded.settings.sfx_enabled
     print('Controller state survived restart; enforcement remains disabled.')

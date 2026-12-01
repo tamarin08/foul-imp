@@ -1,5 +1,6 @@
 """Pet-side adoption and lessons; no modal grabs or gameplay mutations."""
 import tkinter as tk
+import random
 from .theme import BG,PHOSPHOR,PURPLE,TEXT,MAHOGANY,GlassButton
 from .identity import generate_name
 
@@ -16,6 +17,7 @@ class AdoptionGuide(tk.Toplevel):
         self.position=position;self.title('Meet your Foul Imp');self.configure(bg=BG);self.iconbitmap(str(icon))
         self.on_voice=on_voice
         self.protocol('WM_DELETE_WINDOW',self.close);self.bind('<Escape>',lambda event:self.close())
+        self.voice_seed=identity.voice_seed
         self.name=tk.StringVar(value=identity.name);self.note=tk.StringVar()
         self.body=tk.Frame(self,bg=BG,padx=18,pady=16);self.body.pack(fill='both',expand=True)
         self.render()
@@ -27,13 +29,17 @@ class AdoptionGuide(tk.Toplevel):
         tk.Label(self.body,text=description,bg=BG,fg=TEXT,justify='left',wraplength=380,pady=14,font=('Segoe UI',10)).pack(anchor='w')
         if step==0:
             tk.Entry(self.body,textvariable=self.name,bg='#302a32',fg=PHOSPHOR,insertbackground=PHOSPHOR,font=('Segoe UI',13)).pack(fill='x',pady=6)
-            GlassButton(self.body,'Summon another name',lambda:self.name.set(generate_name())).pack(anchor='w',pady=4)
-            if self.on_voice:GlassButton(self.body,'Hear the little menace',lambda:self.on_voice(self.name.get())).pack(anchor='w',pady=4)
+            GlassButton(self.body,'Summon another imp (name + voice)',self.reroll).pack(anchor='w',pady=4)
+            if self.on_voice:GlassButton(self.body,'Hear the little menace',lambda:self.on_voice(self.name.get(),self.voice_seed)).pack(anchor='w',pady=4)
         tk.Label(self.body,textvariable=self.note,bg=BG,fg=PURPLE,wraplength=380).pack(anchor='w')
         row=tk.Frame(self.body,bg=BG);row.pack(fill='x',pady=10)
         GlassButton(row,'Adopt this nuisance' if step==0 else 'Next / skip this trick',self.advance).pack(side='left',padx=(0,8))
         GlassButton(row,'Later',self.close).pack(side='left')
         self.update_idletasks();self.reposition()
+
+    def reroll(self):
+        self.name.set(generate_name());self.voice_seed=random.SystemRandom().randrange(1,2147483647)
+        self.note.set('New name. New obnoxious little voice. Preview it before adopting.')
 
     def reposition(self):
         x,y=self.position();width=self.winfo_reqwidth();height=self.winfo_reqheight()
@@ -43,7 +49,7 @@ class AdoptionGuide(tk.Toplevel):
     def advance(self):
         if self.closed:return 'break'
         if self.identity.tutorial_step==0:
-            try:self.on_name(self.name.get())
+            try:self.on_name(self.name.get(),self.voice_seed)
             except ValueError as exc:self.note.set(str(exc));return 'break'
         self.on_progress(min(5,self.identity.tutorial_step+1))
         if self.identity.tutorial_step>=5:self.close()
