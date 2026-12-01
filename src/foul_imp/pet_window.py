@@ -62,6 +62,7 @@ class NativePet:
         self.opacity=100
         self.resizing=None
         self.down_flame=False
+        self.level_provider=None
         self.talking=False;self.talk_started=0.;self.gesture=None;self.gesture_started=0.;self.gesture_until=0.;self.resting=False
         self.user=C.WinDLL('user32',use_last_error=True);self.gdi=C.WinDLL('gdi32');self.gdip=C.WinDLL('gdiplus');self.kernel=C.WinDLL('kernel32')
         self.user.RegisterWindowMessageW.argtypes=[W.LPCWSTR]
@@ -279,7 +280,11 @@ class NativePet:
         if self.reduce_motion or self.resting:return (1.,1.)
         if self.release_at is not None and now-self.release_at<.65:return spring(now-self.release_at)
         if self.gesture=='tippy' and now<self.gesture_until:return gesture_pose('tippy',now-self.gesture_started)
-        if self.talking:return talk_pose(now-self.talk_started,self.expression)
+        if self.talking:
+            x,y=talk_pose(now-self.talk_started,self.expression)
+            provider=getattr(self,'level_provider',None);level=provider() if callable(provider) else None
+            strength=.2+.8*max(0,min(1,level)) if type(level) in (float,int) else 1.
+            return 1+(x-1)*strength,1+(y-1)*strength
         if self.gesture and now<self.gesture_until:return gesture_pose(self.gesture,now-self.gesture_started)
         return (1.,1.)
 

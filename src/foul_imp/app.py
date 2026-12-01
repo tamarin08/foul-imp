@@ -32,6 +32,7 @@ from .arcade_ui import ArcadeWindow
 from .pet_ui import HazardPrompt,SoundCabinet
 from .adoption_ui import AdoptionGuide
 from .identity import validate_name
+from .pet_life import PetCare,disposition
 
 ROOT=Path(sys._MEIPASS) if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[2]
 MINT=PHOSPHOR
@@ -39,7 +40,7 @@ MINT=PHOSPHOR
 
 class App:
     def __init__(self,profile:Path):
-        self.store=StateStore(profile);self.state=self.store.load();self.engine=Engine(self.state)
+        self.store=StateStore(profile);self.state=self.store.load();self.engine=Engine(self.state);self.pet_care=PetCare(self.state.pet);self.last_pet_tick=time.monotonic()
         self.adapter=WindowsAdapter();self.commands=queue.Queue();self.tray=Tray(ROOT/'assets/icon/foul-imp.ico',self.commands)
         self.voice=Voice(ROOT,self.state.settings,self.state.imp)
         self.sfx=SoundEffects(ROOT,self.state.settings);self.audio_preview_until=0.
@@ -62,6 +63,7 @@ class App:
         self.bubble=tk.Label(self.bubble_window,bg=PANEL,fg=MINT,font=('Segoe UI',10),wraplength=280,padx=12,pady=8,highlightthickness=1,highlightbackground=PURPLE)
         self.bubble.pack(fill='x',padx=8)
         self.pet_layer=NativePet(self.root,ROOT/'assets/sprites',self.commands,activation_name(profile))
+        self.pet_layer.level_provider=lambda:self.voice.speech_level
         self.menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=TEXT)
         self.menu.add_command(label='Mute speech and sounds',command=self.mute_all)
         self.menu.add_command(label='Unmute speech and sounds',command=self.unmute_all)
@@ -330,9 +332,11 @@ class App:
 
     def pet_tick(self,mono,now,local,awake):
         settings=self.state.settings
-        busy=(self.voice.priority>=0 or self.arcade_window is not None or self.tutorial is not None or self.pet_layer.pressed or mono<self.manual_until or
+        elapsed=mono-self.last_pet_tick;self.last_pet_tick=mono
+        busy=(self.voice.priority>=0 or self.challenge_prompt is not None or (self.quick_window is not None and self.quick_window.winfo_exists()) or self.arcade_window is not None or self.tutorial is not None or self.pet_layer.pressed or mono<self.manual_until or
               (self.reactions.current is not None and mono<self.reactions.current.expires))
         self.runtime_resting=not awake or self.engine.paused(now) or not settings.active_hours(local)
+        self.pet_care.tick(elapsed,self.runtime_resting)
         preview_awake=mono<max(self.manual_until,self.audio_preview_until) and not self.engine.paused(now)
         self.pet_layer.set_resting(self.runtime_resting and settings.pet_behaviors and not preview_awake)
         events=self.behaviors.tick(mono,awake=awake,paused=self.engine.paused(now),rest_hours=not settings.active_hours(local),
@@ -351,9 +355,9 @@ class App:
                 self.pet_layer.play_gesture('tippy',20)
             elif event.kind=='chatter':
                 self.react('idle_proud' if self.state.satisfaction>=70 else 'idle_peeved' if self.state.satisfaction>=40 else 'idle_furious')
-            elif event.kind in {'wake','preen','inspect'}:
-                self.behavior_expression=event.expression;self.behavior_until=mono+4
-                self.pet_layer.play_gesture('boast' if event.kind=='preen' else 'inspect')
+            elif event.kind in {'wake','preen','inspect','stretch','yawn'}:
+                self.behavior_expression='disappointed' if event.kind=='yawn' or self.state.pet.energy<30 else 'jovial' if self.state.pet.bond>=35 and event.kind in {'preen','wake'} else event.expression;self.behavior_until=mono+4
+                self.pet_layer.play_gesture('boast' if event.kind=='preen' else event.kind)
 
     def install_shortcuts(self):
         if not getattr(sys,'frozen',False):
@@ -702,7 +706,7 @@ class App:
                 if cue:
                     from dataclasses import replace
                     self.reactions.current=replace(reaction,expires=reaction.expires+cue.seconds+.1)
-                self.voice.speak(reaction.line,reaction.priority,delay=.04 if cue else 0.,ready=cue.finished if cue else None)
+                self.voice.speak(reaction.line,reaction.priority,delay=.04 if cue else 0.,ready=cue.finished if cue else None,expression=reaction.expression)
                 self.pet_layer.play_gesture('boast' if reaction.expression in {'smug','gloating','jovial'} else 'sulk')
 
     def present(self):
@@ -889,7 +893,10 @@ class App:
         menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=MINT)
         self.quick_menu=menu
         menu.add_command(label=self.state.imp.name.upper()+' / YOUR DESK TYRANT',state='disabled')
-        menu.add_command(label='Mood: '+mood_label(self.state.satisfaction),state='disabled')
+        menu.add_command(label='Mood: '+mood_label(self.state.satisfaction)+' / '+disposition(self.state.pet),state='disabled')
+        care=tk.Menu(menu,tearoff=False,bg=PANEL,fg=MINT)
+        for label,kind in [('Scratch his antenna','scratch'),('Offer a static snack','snack'),('Play together','play')]:care.add_command(label=label,command=lambda k=kind:self.guard(lambda:self.care_for_pet(k)))
+        menu.add_cascade(label='Look after him…',menu=care)
         menu.add_command(label='Give him a task…',command=lambda:self.guard(self.quick_task))
         active=self.state.focus_task
         if active:
@@ -920,6 +927,16 @@ class App:
         if not s.sound:self.voice.stop()
         else:self.voice.speak('I am '+self.state.imp.name+'. Your desk is now under extremely minor occupation.',audition=True)
         self.persist()
+
+    def care_for_pet(self,kind):
+        if self.engine.paused(utcnow()) or self.runtime_resting:return
+        if not self.pet_care.care(kind,time.monotonic()):return
+        self.stop_audio();self.reactions.current=None
+        self.manual_until=0.;self.behavior_expression={'scratch':'smug','snack':'jovial','play':'gloating'}[kind];self.behavior_until=time.monotonic()+4
+        self.pet_layer.play_gesture('nuzzle' if kind=='scratch' else 'boast',2)
+        self.behaviors.next_chatter=time.monotonic()+180
+        self.persist();self.present()
+        if kind=='play':self.start_arcade('rps')
 
     def quick_task(self):
         if self.quick_window is not None and self.quick_window.winfo_exists():self.quick_window.lift();return

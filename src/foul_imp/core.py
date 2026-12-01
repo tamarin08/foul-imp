@@ -9,6 +9,7 @@ import uuid
 from .minigames import ArcadeStats
 from .sound_rules import EVENT_SOUNDS,SOUND_IDS
 from .identity import ImpIdentity
+from .pet_life import PetLife
 
 UTC = timezone.utc
 REWARDS = {'small': (10, 5), 'medium': (20, 15), 'large': (30, 30)}
@@ -131,6 +132,7 @@ class State:
     completed_count: int = 0
     arcade: ArcadeStats = field(default_factory=ArcadeStats)
     imp: ImpIdentity = field(default_factory=ImpIdentity)
+    pet: PetLife = field(default_factory=PetLife)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -151,12 +153,15 @@ class State:
         for event,sound in settings.sound_overrides.items():
             if event not in EVENT_SOUNDS or not isinstance(sound,str) or sound not in SOUND_IDS:raise ValueError('Invalid reaction sound choice')
         stats=data.pop('arcade',{})
+        care=data.pop('pet',{})
+        if not isinstance(care,dict):raise ValueError('Invalid pet care')
+        pet=PetLife(**care);pet.validate()
         identity=data.pop('imp',{})
         if not isinstance(identity,dict):raise ValueError('Invalid pet identity')
         if 'voice_seed' not in identity:settings.voice_preset='B'
         imp=ImpIdentity(**identity);imp.validate()
         if not isinstance(stats,dict):raise ValueError('Invalid arcade statistics')
-        s = cls(**data, tasks=[Task(**x) for x in task_data], settings=settings,arcade=ArcadeStats(**stats),imp=imp)
+        s = cls(**data, tasks=[Task(**x) for x in task_data], settings=settings,arcade=ArcadeStats(**stats),imp=imp,pet=pet)
         for value in (s.arcade.played,s.arcade.wins,s.arcade.losses,s.arcade.draws):
             if type(value) is not int or not 0<=value<=1000000000:raise ValueError('Invalid arcade totals')
         if s.arcade.played!=s.arcade.wins+s.arcade.losses+s.arcade.draws:raise ValueError('Inconsistent arcade totals')

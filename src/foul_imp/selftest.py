@@ -52,6 +52,11 @@ def run(report_path):
             app.reactions.current=None;app.manual_until=0
             app.behaviors.next_chatter=0;app.behaviors.next_gesture=1e15;app.behaviors.next_challenge=1e15
             app.state.settings.active_start=app.state.settings.active_end=0
+            before_care=(app.state.satisfaction,app.state.credits)
+            app.care_for_pet('scratch');app.care_for_pet('snack');app.care_for_pet('scratch')
+            assert app.state.pet.care_count==2 and (app.state.satisfaction,app.state.credits)==before_care
+            app.behaviors.next_chatter=0
+            app.manual_until=0
             from datetime import datetime
             import time
             app.pet_tick(time.monotonic(),utcnow(),datetime.now().astimezone(),True)
@@ -124,6 +129,7 @@ def run(report_path):
             assert restored.settings.sound_overrides['complete']=='cartoon_13'
             assert restored.imp.name=='Grimwick' and restored.imp.tutorial_step==5
             assert restored.imp.voice_seed==adopted_voice
+            assert restored.pet.care_count==2
             report['checks'].append('Task, idempotent reward, recurrence, transparency, pause, save and reload')
             secret=FeedSecret(profile/'synthetic.dpapi');value='https://example.invalid/synthetic.ics'
             secret.save(value);assert secret.load()==value;secret.clear()

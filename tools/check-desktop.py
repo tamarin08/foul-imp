@@ -31,6 +31,10 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         before_lesson=(app.state.satisfaction,app.state.credits,len(app.state.tasks))
         app.cancel_performance();assert app.tutorial is None and app.state.imp.tutorial_step==5
         assert before_lesson==(app.state.satisfaction,app.state.credits,len(app.state.tasks))
+        before_care=(app.state.satisfaction,app.state.credits,len(app.state.tasks))
+        app.care_for_pet('scratch');app.care_for_pet('snack');app.care_for_pet('scratch')
+        assert app.state.pet.care_count==2 and app.state.pet.bond==12
+        assert before_care==(app.state.satisfaction,app.state.credits,len(app.state.tasks))
         app.reactions.current=None;app.manual_until=0
         app.behaviors.next_chatter=0;app.behaviors.next_gesture=1e15;app.behaviors.next_challenge=1e15
         app.state.settings.active_start=app.state.settings.active_end=0
@@ -169,5 +173,6 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
     assert loaded.settings.sound_overrides['squish_proud']=='cartoon_13'
     assert loaded.imp.name=='Doctor Grub' and loaded.imp.tutorial_step==5
     assert loaded.imp.voice_seed==adopted_voice
+    assert loaded.pet.care_count==2 and loaded.pet.bond==12
     assert loaded.settings.sound and loaded.settings.sfx_enabled
     print('Controller state survived restart; enforcement remains disabled.')

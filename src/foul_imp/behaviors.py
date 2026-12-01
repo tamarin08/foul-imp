@@ -36,6 +36,9 @@ def talk_pose(elapsed,expression='neutral'):
 
 
 def gesture_pose(kind,elapsed):
+    if kind=='stretch':return (1-.022*math.sin(min(1,elapsed/2)*math.pi),1+.03*math.sin(min(1,elapsed/2)*math.pi))
+    if kind=='yawn':return (1+.018*math.sin(min(1,elapsed/2)*math.pi),1-.025*math.sin(min(1,elapsed/2)*math.pi))
+    if kind=='nuzzle':return (1+.012*math.sin(elapsed*7)*math.exp(-elapsed),1+.008*math.sin(elapsed*4))
     if kind=='tippy':return (1-.055*min(1,elapsed*3),1+.10*min(1,elapsed*3)+.008*math.sin(elapsed*4))
     if kind=='boast':
         pulse=math.sin(elapsed*math.pi*3)*math.exp(-elapsed*1.3)
@@ -53,7 +56,7 @@ class PetEvent:
 class BehaviorScheduler:
     def __init__(self,now,rng=None,interval=30):
         self.rng=rng or random.Random();self.resting=False
-        self.next_gesture=now+self.rng.uniform(60,120)
+        self.next_gesture=now+self.rng.uniform(30,60)
         self.next_challenge=now+interval*60
         self.next_chatter=now+self.rng.uniform(180,360)
 
@@ -70,8 +73,8 @@ class BehaviorScheduler:
             return events
         if busy:return events
         if enabled and now>=self.next_gesture:
-            self.next_gesture=now+self.rng.uniform(90,180)
-            if not focus or leisure:events.append(PetEvent(self.rng.choice(['inspect','preen']),self.rng.choice(['questioning','smug'])))
+            self.next_gesture=now+self.rng.uniform(45,90)
+            if not focus or leisure:events.append(PetEvent(self.rng.choice(['inspect','preen','stretch','yawn']),self.rng.choice(['questioning','smug'])))
         # The Imp does not propose distractions during an unfinished focus obligation.
         if invites and now>=self.next_challenge and (not focus or leisure) and (not obligations or leisure):
             events.append(PetEvent('challenge','smug'));self.defer_challenge(now,interval)

@@ -47,3 +47,7 @@ All twelve masters are original procedural 48 kHz stereo 16-bit PCM, shorter tha
 The WAVs are dedicated under CC0 1.0 Universal in `assets/audio/LICENSE.txt`. No proprietary game audio, third-party samples or downloaded music were used. The reproducible synthesis source is `tools/make-sfx.py`; the manifest contains source provenance, SHA-256 hashes, durations and measured peaks. This sound license does not change ownership of the user's artwork or the licensing of installed Windows/eSpeak voices.
 
 Automated checks validate file formats, peak limits, silent endpoints, gain attenuation, cancellation while preparing an effect, and delayed-speech cancellation. Windows sound-device playback and the final timbre still benefit from owner audition through Settings. These are an authored first sound set, not a claim of listening approval.
+
+## Author direction — December 2026
+
+The owner wants the character-comedy edge of Always Sunny: selfish, nasty, delusional behavior rather than generic internet snark or repeatedly announcing evil. The owner will provide dialogue examples later. Defer further dialogue rewrites until those examples arrive; prioritize pet behavior, voice and convenience. This is a design reference, not permission to imitate scripts or change gameplay penalties.
