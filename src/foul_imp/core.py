@@ -10,6 +10,7 @@ from .minigames import ArcadeStats
 from .sound_rules import EVENT_SOUNDS,SOUND_IDS
 from .identity import ImpIdentity
 from .pet_life import PetLife
+from .activity import validate_focus_history, record_focus
 
 UTC = timezone.utc
 REWARDS = {'small': (10, 5), 'medium': (20, 15), 'large': (30, 30)}
@@ -133,6 +134,7 @@ class State:
     arcade: ArcadeStats = field(default_factory=ArcadeStats)
     imp: ImpIdentity = field(default_factory=ImpIdentity)
     pet: PetLife = field(default_factory=PetLife)
+    focus_history: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -162,6 +164,7 @@ class State:
         imp=ImpIdentity(**identity);imp.validate()
         if not isinstance(stats,dict):raise ValueError('Invalid arcade statistics')
         s = cls(**data, tasks=[Task(**x) for x in task_data], settings=settings,arcade=ArcadeStats(**stats),imp=imp,pet=pet)
+        validate_focus_history(s.focus_history)
         for value in (s.arcade.played,s.arcade.wins,s.arcade.losses,s.arcade.draws):
             if type(value) is not int or not 0<=value<=1000000000:raise ValueError('Invalid arcade totals')
         if s.arcade.played!=s.arcade.wins+s.arcade.losses+s.arcade.draws:raise ValueError('Inconsistent arcade totals')
@@ -375,7 +378,9 @@ class Engine:
             if t.status not in {'completed','skipped'} and t.due and instant(t.due)<=now and not t.deadline_penalty:
                 t.deadline_penalty=True;s.satisfaction=max(0,s.satisfaction-10);events.append('missed_deadline')
         if s.focus_task:
-            s.focus_remaining=max(0,s.focus_remaining-elapsed)
+            consumed=min(s.focus_remaining,elapsed)
+            s.focus_remaining-=consumed
+            record_focus(s.focus_history,local.date(),consumed)
             if s.focus_remaining==0:
                 self.stop_focus();events.append('focus_finished')
         if self.obligations(now):

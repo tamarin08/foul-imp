@@ -1,4 +1,8 @@
-# Foul Imp 0.9.0
+# Foul Imp 0.10.0
+
+The Activity tab shows the last seven days of focus time and completed tasks. Focus time counts when the timer advances and is stored locally for up to 90 recorded days. It starts recording in this release. Past task completions use their saved dates. Open Activity from the pet menu.
+
+Choose a task template when adding a task from the dial or Control Room. Templates fill in common sizes and repeat schedules, and every field is editable. The Today screen shows pet mood, energy and bond. Its task list scrolls and uses color to distinguish active, overdue and completed work.
 
 The dial now has **Look after him…** with antenna scratches, static snacks and play. Affection and energy persist separately from task satisfaction. Care changes his expression and gesture; energy influences sleepy presentation, and a stronger bond warms wake/preen reactions. Repeated care is throttled. Energy changes only during eligible running ticks, recovers during rest, and never accrues offline neglect. These pet stats do not block apps or grant task rewards.
 
@@ -46,7 +50,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.9.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.10.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 

@@ -33,6 +33,7 @@ from .pet_ui import HazardPrompt,SoundCabinet
 from .adoption_ui import AdoptionGuide
 from .identity import validate_name
 from .pet_life import PetCare,disposition
+from .activity import TASK_TEMPLATES, recent_activity
 
 ROOT=Path(sys._MEIPASS) if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[2]
 MINT=PHOSPHOR
@@ -123,7 +124,7 @@ class App:
     def build_panel(self):
         header=tk.Frame(self.panel,bg=MAHOGANY,padx=26,pady=16,highlightthickness=1,highlightbackground='#8a7187');header.pack(fill='x',padx=12,pady=(12,4))
         self.brand_label=self.label(header,self.state.imp.name[:18].upper(),25,MINT);self.brand_label.pack(side='left')
-        self.label(header,'CONTROL ROOM  /  v'+__version__,9,PURPLE,padx=20).pack(side='left')
+        self.label(header,'Control room',10,PURPLE,padx=12).pack(side='left')
         self.button(header,'Quit',self.quit).pack(side='right',padx=(8,0))
         self.button(header,'Disable enforcement',self.disable).pack(side='right',padx=8)
         self.button(header,'Pause 15 min',self.pause).pack(side='right')
@@ -134,6 +135,10 @@ class App:
         self.arcade_page=ttk.Frame(self.notebook)
         self.notebook.add(self.home,text='Today');self.notebook.add(self.settings_page,text='Settings & voice');self.notebook.add(self.preview_page,text='Character lab');self.notebook.add(self.arcade_page,text='ASCII Arcade');self.notebook.add(self.calendar_page,text='Canvas & calendar')
         self.build_home();self.build_settings();self.build_preview();self.build_arcade();self.build_calendar()
+        self.activity_page=ttk.Frame(self.notebook)
+        self.notebook.insert(1,self.activity_page,text='Activity')
+        self.build_activity()
+        self.notebook.bind('<<NotebookTabChanged>>',lambda event:self.refresh_activity())
         self.footer=self.label(self.panel,'',9,DIM,anchor='w',padx=26,pady=10,wraplength=1000)
         self.footer.pack(fill='x')
 
@@ -150,12 +155,20 @@ class App:
         content=tk.Frame(self.home,bg=BG);content.pack(fill='both',expand=True,pady=14)
         left=tk.Frame(content,bg=BG);left.pack(side='left',fill='both',expand=True,padx=(0,18))
         row=tk.Frame(left,bg=BG);row.pack(fill='x',pady=(0,10))
-        self.label(row,"TODAY'S OBLIGATIONS",11,PURPLE).pack(side='left')
+        self.label(row,'Tasks',14,MINT).pack(side='left')
         self.button(row,'+ Add task',lambda:self.task_dialog()).pack(side='right')
         self.tree=ttk.Treeview(left,columns=('title','difficulty','status'),show='headings',selectmode='browse',height=6)
         for col,title,width in [('title','Task',260),('difficulty','Size',70),('status','Status',120)]:
             self.tree.heading(col,text=title);self.tree.column(col,width=width,minwidth=60,stretch=col=='title')
-        self.tree.pack(fill='both',expand=True)
+        task_scroll=ttk.Scrollbar(left,orient='vertical',command=self.tree.yview)
+        self.tree.configure(yscrollcommand=task_scroll.set)
+        self.tree.tag_configure('overdue',foreground='#ffc19d')
+        self.tree.tag_configure('active',foreground=MINT)
+        self.tree.tag_configure('completed',foreground=DIM)
+        table=tk.Frame(left,bg=BG)
+        table.pack(fill='both',expand=True)
+        task_scroll.pack(in_=table,side='right',fill='y')
+        self.tree.pack(in_=table,side='left',fill='both',expand=True)
         self.tree.bind('<Double-1>',lambda e:self.guard(lambda:self.task_dialog(self.selected())))
         self.empty_label=self.label(left,'Add your first task. Unscheduled backlog never blocks access.',10,DIM,wraplength=510)
         self.empty_label.pack(fill='x',pady=8)
@@ -163,7 +176,9 @@ class App:
         for label,command in [('Complete',self.complete),('Edit',lambda:self.task_dialog(self.selected())),('Defer 1 hr',self.defer),('Skip',self.skip)]:
             self.button(buttons,label,command).pack(side='left',padx=(0,6))
         right=tk.Frame(content,bg=PANEL,width=280,padx=12,pady=10);right.pack(side='right',fill='y');right.pack_propagate(False)
-        self.home_image=tk.Label(right,image=self.images['neutral'],bg=PANEL);self.home_image.pack()
+        self.home_image=tk.Label(right,bg=PANEL);self.home_image.pack()
+        self.pet_status=self.label(right,'',10,PURPLE,wraplength=240,justify='center')
+        self.pet_status.pack(pady=(4,0))
         self.subtitle=self.label(right,'I HAVE ARRIVED.',12,MINT,wraplength=250,justify='center');self.subtitle.pack(pady=8)
         self.label(right,'Dial: quick actions. Flames: hush.\nPress to squish. Corners resize.',9,DIM,wraplength=250,justify='center').pack(side='bottom',pady=8)
         bottom=tk.Frame(self.home,bg=PANEL,padx=16,pady=12);bottom.pack(fill='x',pady=(0,14))
@@ -175,6 +190,57 @@ class App:
         self.redeem_minutes=tk.StringVar(value='5');ttk.Spinbox(bottom,from_=5,to=30,textvariable=self.redeem_minutes,width=5).grid(row=1,column=3,padx=(30,8))
         self.button(bottom,'Redeem minutes',self.redeem).grid(row=1,column=4,padx=5)
         self.break_label=self.label(bottom,'',9,DIM);self.break_label.grid(row=2,column=0,columnspan=5,sticky='w',pady=(8,0))
+
+    def build_activity(self):
+        body=tk.Frame(self.activity_page,bg=BG,padx=20,pady=16)
+        body.pack(fill='both',expand=True)
+        self.label(body,'Last 7 days',17,MINT).pack(anchor='w')
+        self.activity_summary=self.label(body,'',12,TEXT,anchor='w',pady=12)
+        self.activity_summary.pack(fill='x')
+        self.activity_table=ttk.Treeview(body,columns=('day','focus','tasks'),show='headings',height=7,selectmode='none')
+        for key,label,width in (('day','Day',230),('focus','Focus time',150),('tasks','Tasks completed',150)):
+            self.activity_table.heading(key,text=label)
+            self.activity_table.column(key,width=width,anchor='w')
+        for offset in range(7):
+            self.activity_table.insert('','end',iid=str(offset))
+        self.activity_table.pack(fill='x')
+        self.label(body,'Focus history starts with this update. Completed tasks use your saved history.',9,DIM).pack(anchor='w',pady=10)
+
+    def refresh_activity(self):
+        if self.notebook.select()!=str(self.activity_page):
+            return
+        today=datetime.now().astimezone().date()
+        completed=(instant(task.completed).astimezone().date() for task in self.state.tasks if task.status=='completed' and task.completed)
+        rows=recent_activity(self.state.focus_history,completed,today)
+
+        def duration(seconds):
+            hours,minutes=divmod(int(seconds)//60,60)
+            if hours:
+                return f'{hours} h {minutes} min'
+            return f'{minutes} min' if minutes or not seconds else '<1 min'
+
+        self.activity_summary.configure(text=f'{duration(sum(row[1] for row in rows))} focused  ·  {sum(row[2] for row in rows)} tasks completed')
+        for offset,(day,seconds,count) in enumerate(rows):
+            label='Today' if offset==0 else day.strftime('%a, %b %d')
+            self.activity_table.item(str(offset),values=(label,duration(seconds),count))
+
+    def task_template_picker(self,parent,title,difficulty,repeat):
+        choice=tk.StringVar(value='Choose a template…')
+        picker=ttk.Combobox(parent,textvariable=choice,values=list(TASK_TEMPLATES),state='readonly')
+        picker.pack(fill='x',pady=(0,10))
+        last_suggestion=None
+
+        def apply(event):
+            nonlocal last_suggestion
+            suggested,size,schedule=TASK_TEMPLATES[choice.get()]
+            if not title.get().strip() or title.get()==last_suggestion:
+                title.set(suggested)
+            last_suggestion=suggested
+            difficulty.set(size)
+            repeat.set(schedule)
+
+        picker.bind('<<ComboboxSelected>>',apply)
+        return picker
 
     def build_settings(self):
         # Scroll settings so every recovery control remains reachable at high DPI.
@@ -499,11 +565,13 @@ class App:
         win=tk.Toplevel(self.panel);win.title('Edit task' if task else 'Give the Imp an obligation');win.configure(bg=BG);win.resizable(False,False);win.transient(self.panel)
         body=tk.Frame(win,bg=BG,padx=24,pady=20);body.pack(fill='both',expand=True)
         title=tk.StringVar(value=task.title if task else '');difficulty=tk.StringVar(value=task.difficulty if task else 'medium')
+        repeat=tk.StringVar(value=task.repeat if task else 'none')
+        if not task:
+            self.task_template_picker(body,title,difficulty,repeat)
         self.label(body,'TASK TITLE',10,PURPLE).pack(anchor='w');entry=ttk.Entry(body,textvariable=title,width=50);entry.pack(fill='x',pady=(4,12))
         self.label(body,'SIZE  /  SATISFACTION + LEISURE',10,PURPLE).pack(anchor='w')
         ttk.Combobox(body,textvariable=difficulty,values=list(REWARDS),state='readonly').pack(fill='x',pady=5)
         self.label(body,'Small: +10 / 5 min   ·   Medium: +20 / 15 min   ·   Large: +30 / 30 min',9,DIM).pack(anchor='w',pady=(0,12))
-        repeat=tk.StringVar(value=task.repeat if task else 'none')
         self.label(body,'REPEAT',10,PURPLE).pack(anchor='w')
         ttk.Combobox(body,textvariable=repeat,values=['none','daily','weekdays','weekly'],state='readonly').pack(fill='x',pady=5)
         self.label(body,'Next occurrence is scheduled after completion or skip.\nThe same wall-clock time is preserved; missed days are not backfilled.',9,DIM,justify='left').pack(anchor='w',pady=(0,12))
@@ -523,7 +591,9 @@ class App:
             else:self.engine.add_task(title.get(),difficulty.get(),a,b,repeat=repeat.get())
             self.persist();self.refresh();win.destroy()
         self.button(body,'Save task',save).pack(anchor='e',pady=(16,0))
-        win.bind('<Return>',lambda e:self.guard(save));win.bind('<Escape>',lambda e:win.destroy());entry.focus_set()
+        win.bind('<Return>',lambda e:self.guard(save))
+        win.bind('<Escape>',lambda e:(win.destroy(),'break')[1])
+        entry.focus_set()
 
     def complete(self):
         t=self.selected();points,minutes=self.engine.complete(t.id,utcnow())
@@ -721,7 +791,7 @@ class App:
         self.pet_layer.set_talking(awake_visual and not self.engine.paused(utcnow()) and (self.voice.is_speaking or (bool(line) and not s.sound)))
         # Panel preview always stays 256 px regardless of pet scale.
         if not hasattr(self,'panel_images'):
-            self.panel_images={k:tk.PhotoImage(file=str(ROOT/f'assets/sprites/{k}-256.png')) for k in self.images}
+            self.panel_images={k:image.subsample(2) for k,image in self.images.items()}
         self.home_image.configure(image=self.panel_images[key])
         self.subtitle.configure(text=line or self.state.imp.name+': small television, enormous ego.')
         if line:
@@ -747,6 +817,8 @@ class App:
         s=self.state;now=utcnow();local=datetime.now().astimezone()
         self.cards['satisfaction'].configure(text=f'{s.satisfaction} / 100')
         self.cards['credits'].configure(text=f'{s.credits} min')
+        self.pet_status.configure(text=f'{mood_label(s.satisfaction).capitalize()}  ·  {disposition(s.pet)}\nBond {s.pet.bond} / 100  ·  Energy {round(s.pet.energy)}%')
+        self.refresh_activity()
         remaining=int(s.focus_remaining);self.cards['focus'].configure(text=f'{remaining//60:02d}:{remaining%60:02d}' if s.focus_task else 'Ready')
         decision=self.engine.policy(now,local,available=self.adapter.available)
         prefix='PREVIEW' if s.settings.enabled and s.settings.preview_only else 'LIVE' if s.settings.enabled else 'OFF'
@@ -762,15 +834,18 @@ class App:
                 elif t.start:status='scheduled'
                 else:status='backlog'
             values=(('↻ ' if t.repeat!='none' else '')+t.title,t.difficulty,status)
-            if t.id in existing:self.tree.item(t.id,values=values)
-            else:self.tree.insert('','end',iid=t.id,values=values)
+            if t.id in existing:self.tree.item(t.id,values=values,tags=(status,))
+            else:self.tree.insert('','end',iid=t.id,values=values,tags=(status,))
         for key in existing-wanted:self.tree.delete(key)
         if selection and selection[0] in wanted:self.tree.selection_set(selection)
-        self.empty_label.configure(text='Double-click to edit. Focus or a scheduled start activates an obligation.' if s.tasks else 'Add your first task. Unscheduled backlog never blocks access.')
+        self.empty_label.configure(text='Double-click an unfinished task to edit it.' if s.tasks else 'Add a task or pick a template to get started.')
         if self.engine.leisure(now):
             seconds=max(0,int((instant(s.leisure_until)-now).total_seconds()));text=f'Earned leisure active: {seconds//60:02d}:{seconds%60:02d}. Access is allowed.'
         elif self.engine.paused(now):text='Paused until '+instant(s.pause_until).astimezone().strftime('%I:%M %p')
-        else:text='A finished timer does not complete the task. Mark completion when the work is done.'
+        elif s.focus_task:
+            title=self.engine.task(s.focus_task).title
+            text=f'Focusing on {title[:64]}'
+        else:text='Select a task to start a focus timer.'
         self.break_label.configure(text=text)
         self.voice_label.configure(text=self.voice.status)
         self.footer.configure(text=self.status_text+'  ·  '+self.tray.status)
@@ -915,6 +990,7 @@ class App:
         menu.add_separator();menu.add_command(label='Speech: '+('on' if self.state.settings.sound else 'off')+' — toggle',command=self.toggle_pet_speech)
         menu.add_command(label='Name & tutorial…',command=self.open_tutorial)
         menu.add_command(label='Control room…',command=self.open_panel)
+        menu.add_command(label='View activity…',command=self.open_activity)
         menu.add_command(label='Pause 15 minutes',command=self.pause);menu.add_command(label='Quit',command=self.quit)
         x=(self.state.settings.pet_x or 0)+self.state.settings.sprite_size//2;y=(self.state.settings.pet_y or 0)+self.state.settings.sprite_size//2
         try:menu.tk_popup(x,y)
@@ -943,19 +1019,28 @@ class App:
         win=tk.Toplevel(self.root);self.quick_window=win;win.title('A job for '+self.state.imp.name);win.configure(bg=BG);win.iconbitmap(str(ROOT/'assets/icon/foul-imp.ico'))
         body=tk.Frame(win,bg=BG,padx=20,pady=16);body.pack(fill='both',expand=True)
         self.label(body,'Give the tiny tyrant something useful to supervise.',11,MINT).pack(anchor='w',pady=8)
-        title=tk.StringVar();entry=ttk.Entry(body,textvariable=title,width=42);entry.pack(fill='x',pady=8)
-        repeat=tk.StringVar(value='none');row=tk.Frame(body,bg=BG);row.pack(fill='x',pady=5)
+        title=tk.StringVar();repeat=tk.StringVar(value='none');difficulty=tk.StringVar(value='medium')
+        self.task_template_picker(body,title,difficulty,repeat)
+        entry=ttk.Entry(body,textvariable=title,width=42);entry.pack(fill='x',pady=8)
+        row=tk.Frame(body,bg=BG);row.pack(fill='x',pady=5)
+        self.label(row,'Size').pack(side='left',padx=(0,8))
+        ttk.Combobox(row,textvariable=difficulty,values=list(REWARDS),state='readonly',width=9).pack(side='left',padx=(0,12))
         self.label(row,'Repeat').pack(side='left',padx=(0,10));ttk.Combobox(row,textvariable=repeat,values=['none','daily','weekdays','weekly'],state='readonly',width=12).pack(side='left')
         actions=tk.Frame(body,bg=BG);actions.pack(fill='x',pady=12)
         def save(focus):
-            self.quick_add_task(title.get(),repeat.get(),focus);win.destroy()
+            self.quick_add_task(title.get(),repeat.get(),focus,difficulty.get());win.destroy()
         self.button(actions,'Save for later',lambda:save(False)).pack(side='left',padx=(0,8))
         self.button(actions,'Start 25 minutes',lambda:save(True)).pack(side='left')
         win.bind('<Return>',lambda event:self.guard(lambda:save(True)))
         win.bind('<Escape>',lambda event:(win.destroy(),'break')[1]);entry.focus_set()
 
-    def quick_add_task(self,title,repeat='none',focus=False):
-        task=self.engine.add_task(title,repeat=repeat)
+    def open_activity(self):
+        self.open_panel()
+        self.notebook.select(self.activity_page)
+        self.refresh_activity()
+
+    def quick_add_task(self,title,repeat='none',focus=False,difficulty='medium'):
+        task=self.engine.add_task(title,difficulty,repeat=repeat)
         if focus:self.engine.start_focus(task.id,25);self.react('focus')
         self.persist();self.refresh();return task
 

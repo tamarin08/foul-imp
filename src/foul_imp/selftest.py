@@ -80,6 +80,13 @@ def run(report_path):
             report['checks'].append('Native corner drag resizes, survives presentation ticks, and saves the size')
             report['checks'].append('Idle chatter reaches dialogue routing; bubble alpha matches pet; resize faces change before release')
             task=app.engine.add_task('Isolated packaged runtime check',repeat='daily')
+            app.engine.start_focus(task.id,25)
+            now=utcnow();local=now.astimezone()
+            app.engine.tick(2,now,local)
+            assert app.state.focus_history[local.date().isoformat()]==2
+            app.notebook.select(app.activity_page);app.refresh_activity()
+            assert app.activity_table.item('0','values')[1]=='<1 min'
+            report['checks'].append('Activity tab displays actual focus time and the profile keeps it on reload')
             app.refresh();app.tree.selection_set(task.id);app.complete();app.complete()
             assert app.state.credits==15 and len(app.state.tasks)==2
             app.state.settings.pet_opacity=50;app.place_pet()
@@ -130,6 +137,7 @@ def run(report_path):
             assert restored.imp.name=='Grimwick' and restored.imp.tutorial_step==5
             assert restored.imp.voice_seed==adopted_voice
             assert restored.pet.care_count==2
+            assert sum(restored.focus_history.values())==2
             report['checks'].append('Task, idempotent reward, recurrence, transparency, pause, save and reload')
             secret=FeedSecret(profile/'synthetic.dpapi');value='https://example.invalid/synthetic.ics'
             secret.save(value);assert secret.load()==value;secret.clear()
