@@ -44,7 +44,24 @@ def run(report_path):
             for item in app.sfx.manifest.values():
                 raw=(ROOT/'assets/audio/sfx'/item['file']).read_bytes()
                 assert sha256(raw).hexdigest()==item['sha256'];scaled_wav(raw,25)
-            report['checks'].append('Bundled Tk, icon, 10 expressions, 62 SFX, 202 dialogue lines, speech helper and sound license load')
+            report['checks'].append('Bundled Tk, icon, 10 expressions, 62 SFX, dialogue, speech helper and sound license load')
+            if getattr(__import__('sys'),'frozen',False):
+                import json as native_json, struct
+                from .browser_control import ORIGIN, write_json, LEASE_MS
+                native_env=dict(os.environ,LOCALAPPDATA=str(profile/'isolated-appdata'))
+                policy_path=Path(native_env['LOCALAPPDATA'])/'FoulImp/browser/policy.json'
+                from time import time as epoch_seconds
+                now_ms=int(epoch_seconds()*1000)
+                policy={'version':1,'revision':now_ms,'targets':['youtu.be'],'reason':'Test focus','expires':now_ms+LEASE_MS}
+                write_json(policy_path,policy)
+                command=b'{"command":"policy"}'
+                packet=struct.pack('<I',len(command))+command
+                bridge=ROOT/'browser_bundle/Foul Imp Browser Bridge.exe'
+                native=subprocess.run([str(bridge),ORIGIN],input=packet,capture_output=True,env=native_env,timeout=20,creationflags=subprocess.CREATE_NO_WINDOW)
+                assert native.returncode==0 and native_json.loads(native.stdout[4:])=={'policy':policy}
+                assert struct.unpack('<I',native.stdout[:4])[0]==len(native.stdout)-4
+                assert (ROOT/'browser_bundle/extension/manifest.json').is_file()
+                report['checks'].append('Packaged Chrome bridge replies over native messaging with a scoped policy lease')
             app.state.settings.sprite_size=200;app.place_pet();app.pet_layer.render(1.10,.78)
             app.pet_layer.set_talking(True);assert app.pet_layer.animation_id is not None
             app.pet_layer.set_resting(True);assert app.pet_layer.animation_id is None

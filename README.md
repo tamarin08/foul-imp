@@ -1,4 +1,6 @@
-# Foul Imp 0.11.0
+# Foul Imp 0.12.0
+
+Opt-in Chrome site controls are available in **Settings & voice → Chrome site controls**. Select and save the sites you want, then choose **Set up Chrome**. Load the copied extension folder from chrome://extensions with Developer mode enabled. In **Foul Imp Focus**, grant access to the selected sites and turn on controls. Enable desktop enforcement and turn Preview off when ready. See [Browser setup and coverage](docs/BROWSER_CONTROLS.md).
 
 The Control Room uses a mahogany cabinet frame, recessed green readouts, and a scanline portrait display. Green highlights primary actions and amber identifies warnings. Activity uses aligned readouts and highlights today. Task entry, adoption, the arcade and the sound cabinet share the same trim. Use Ctrl+Tab to move through the Control Room tabs.
 
@@ -48,11 +50,11 @@ The supplied **50-clip cartoon pack** is available alongside the twelve original
 
 A Windows desktop application using the owner's original CRT gremlin artwork. The control room uses phosphor green, mahogany and smoky purple, with beveled glass controls and moderately rounded corners. Features include ten expressions, a draggable per-pixel-alpha pet with corner resizing, squish and talking animations, idle behaviors, four ASCII minigames, recurring tasks, satisfaction, earned leisure, a focus timer, 196 original macabre dialogue lines, 12 original royalty-free sound effects, offline voice audition, opt-in foreground-app friction, and an optional calendar inbox.
 
-**Enforcement starts disabled. Preview mode starts on. Websites are not blocked in this version.**
+**Enforcement starts disabled. Preview mode starts on. Site controls require separate opt-in in Foul Imp and Chrome.**
 
 ## Run
 
-Double-click **dist/0.11.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.12.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 

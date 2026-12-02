@@ -39,8 +39,14 @@ def main():
         '--workpath',str(ROOT/'build/pyinstaller'),'--specpath',str(ROOT/'build'),
         '--icon',str(ROOT/'assets/icon/foul-imp.ico'),'--version-file',str(ROOT/'packaging/windows-version.txt'),
         '--manifest',str(ROOT/'packaging/windows.manifest')]
+    browser_bundle=ROOT/'build/browser_bundle'
+    shutil.copytree(ROOT/'browser/extension',browser_bundle/'extension',dirs_exist_ok=True)
+    subprocess.run([sys.executable,'-m','PyInstaller','--noconfirm','--onefile','--console','--noupx',
+        '--name','Foul Imp Browser Bridge','--paths',str(ROOT/'src'),'--distpath',str(browser_bundle),
+        '--workpath',str(ROOT/'build/browser-pyinstaller'),'--specpath',str(ROOT/'build'),
+        str(ROOT/'src/foul_imp/native_browser.py')],cwd=ROOT,check=True)
     data=[(ROOT/'assets/dialogue','assets/dialogue'),(ROOT/'assets/audio','assets/audio'),
-          (ROOT/'vendor/espeak-ng','vendor/espeak-ng'),
+          (ROOT/'vendor/espeak-ng','vendor/espeak-ng'),(browser_bundle,'browser_bundle'),
           (ROOT/'assets/icon','assets/icon'),(ROOT/'assets/sprites/manifest.json','assets/sprites'),
           (ROOT/'tools/speak.ps1','tools'),(ROOT/'tools/install-shortcuts.ps1','tools'),(licenses,'licenses')]
     for size in (256,1024):

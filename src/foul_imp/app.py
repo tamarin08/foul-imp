@@ -35,6 +35,7 @@ from .adoption_ui import AdoptionGuide
 from .identity import validate_name
 from .pet_life import PetCare,disposition
 from .activity import TASK_TEMPLATES, recent_activity
+from .browser_control import BrowserPublisher, TARGETS as BROWSER_TARGETS, setup_browser, disconnect_browser, browser_folder
 
 ROOT=Path(sys._MEIPASS) if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[2]
 MINT=PHOSPHOR
@@ -42,6 +43,8 @@ MINT=PHOSPHOR
 
 class App:
     def __init__(self,profile:Path):
+        self.browser_policy=BrowserPublisher(profile)
+        self.browser_window=None
         self.store=StateStore(profile);self.state=self.store.load();self.engine=Engine(self.state);self.pet_care=PetCare(self.state.pet);self.last_pet_tick=time.monotonic()
         self.adapter=WindowsAdapter();self.commands=queue.Queue();self.tray=Tray(ROOT/'assets/icon/foul-imp.ico',self.commands)
         self.voice=Voice(ROOT,self.state.settings,self.state.imp)
@@ -89,6 +92,7 @@ class App:
         self.pending_denial=None;self.last_tick=time.monotonic();self.last_save=self.last_tick
         self.status_text=self.store.status;self.last_policy=None;self.shutting_down=False
         self.place_pet()
+        self.update_browser_policy(force_allow=True)
         self.react('startup');self.refresh();self.root.after(500,self.tick)
         self.persist()
         if not self.state.imp.adopted:self.welcome_job=self.root.after(1200,self.open_tutorial)
@@ -280,7 +284,8 @@ class App:
         row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=8)
         self.label(row,'Mode').pack(side='left',padx=(0,12));self.mode=tk.StringVar(value=s.mode)
         ttk.Combobox(row,textvariable=self.mode,values=['gentle','balanced','strict'],state='readonly',width=14).pack(side='left')
-        self.label(a,'Strict: restrict selected apps during a started focus session.\nBalanced: restrict below the satisfaction threshold.',9,DIM,justify='left').pack(anchor='w')
+        self.label(a,'Strict: restrict selected apps and sites during focus.\nBalanced: restrict below the satisfaction threshold.',9,DIM,justify='left').pack(anchor='w')
+        self.button(a,'Chrome site controls…',self.open_browser_controls).pack(anchor='w',pady=(6,10))
         row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=10)
         self.label(row,'Active hours (Windows local time)').pack(side='left')
         self.hours_start=tk.StringVar(value=str(s.active_start));self.hours_end=tk.StringVar(value=str(s.active_end))
@@ -843,7 +848,7 @@ class App:
         decision=self.engine.policy(now,local,available=self.adapter.available)
         prefix='PREVIEW' if s.settings.enabled and s.settings.preview_only else 'LIVE' if s.settings.enabled else 'OFF'
         self.policy_label.configure(text=f'{prefix}  /  {decision.action.upper()}   ·   {decision.reason}',fg=AMBER if decision.action in {'restrict','warn'} else MINT)
-        self.coverage_label.configure(text=f'{len(s.settings.targets)} opted-in apps  ·  Websites: not connected  ·  Esc pauses  ·  Ctrl+Q quits')
+        self.coverage_label.configure(text=f'{len(s.settings.targets)} selected apps  ·  {len(s.settings.browser_targets)} selected site patterns  ·  Esc pauses  ·  Ctrl+Q quits')
         selection=self.tree.selection();existing=set(self.tree.get_children());wanted=set()
         for t in s.tasks:
             wanted.add(t.id)
@@ -892,6 +897,7 @@ class App:
             for event in self.engine.tick(elapsed,now,local,awake):self.react(event)
             self.pet_tick(mono,now,local,awake)
             self.enforce(now,local,awake)
+            self.update_browser_policy(now,local,awake)
             if mono-self.last_save>=30:self.persist();self.last_save=mono
             if self.state.settings.calendar_auto_sync and mono>=self.next_sync and not self.sync_busy:
                 self.next_sync=mono+900
@@ -902,6 +908,7 @@ class App:
         except Exception:
             logging.exception('Runtime tick failed')
             self.state.settings.enabled=False;self.enabled.set(False);self.stop_audio()
+            self.update_browser_policy(force_allow=True)
             self.status_text='Runtime error: enforcement disabled. See the local log.'
         self.root.after(500,self.tick)
 
@@ -1059,6 +1066,67 @@ class App:
         self.notebook.select(self.activity_page)
         self.refresh_activity()
 
+    def update_browser_policy(self,now=None,local=None,awake=None,*,force_allow=False):
+        try:
+            now=now or utcnow()
+            local=local or now.astimezone()
+            if awake is None:
+                awake=self.adapter.awake(self.state.settings.idle_seconds)
+            self.browser_policy.update(self.engine,now,local,awake,force_allow=force_allow)
+        except OSError:
+            self.status_text='Chrome policy could not be updated. Existing site rules expire.'
+
+    def open_browser_controls(self):
+        if self.browser_window is not None and self.browser_window.winfo_exists():
+            self.browser_window.lift()
+            return
+        window=tk.Toplevel(self.panel)
+        self.browser_window=window
+        window.title('Foul Imp · Chrome site controls')
+        window.configure(bg=BG)
+        title_strip(window,'Chrome site controls')
+        body=tk.Frame(window,bg=BG,padx=18,pady=14)
+        body.pack(fill='both',expand=True)
+        selected=self.state.settings.browser_targets
+        choices={site:tk.BooleanVar(master=window,value=site in selected) for site in sorted(BROWSER_TARGETS)}
+        self.label(body,'Select sites for your focus rules',12,MINT).pack(anchor='w')
+        for site,choice in choices.items():
+            label='YouTube subdomains (includes www)' if site.startswith('*.') else site
+            ttk.Checkbutton(body,text=label,variable=choice).pack(anchor='w')
+        note=self.label(body,'',10,PURPLE,wraplength=480,justify='left')
+
+        def save():
+            self.state.settings.browser_targets=[name for name,checked in choices.items() if checked.get()]
+            self.persist()
+            self.update_browser_policy()
+            self.refresh()
+            note.configure(text='Site selection saved.')
+
+        def setup():
+            if self.store.directory.resolve()!=browser_folder().parent.resolve():
+                raise ValueError('Chrome setup is available from the main desktop profile.')
+            extension=setup_browser(ROOT)
+            window.clipboard_clear()
+            window.clipboard_append(str(extension))
+            note.configure(text='Extension folder copied. In chrome://extensions enable Developer mode and choose Load unpacked. Then grant the selected sites in Foul Imp Focus and turn it on.')
+
+        def disconnect():
+            self.state.settings.browser_targets=[]
+            for choice in choices.values():choice.set(False)
+            self.persist()
+            self.update_browser_policy(force_allow=True)
+            disconnect_browser()
+            self.refresh()
+            note.configure(text='Bridge registration removed. Turn off or remove Foul Imp Focus in Chrome to clear access immediately.')
+
+        actions=tk.Frame(body,bg=BG)
+        actions.pack(fill='x',pady=10)
+        self.button(actions,'Save sites',save,variant='primary').pack(side='left')
+        self.button(actions,'Set up Chrome',setup).pack(side='left',padx=6)
+        self.button(actions,'Disconnect',disconnect).pack(side='left')
+        self.label(body,'Uses your existing focus and Preview settings. New navigations only.',9,DIM,wraplength=480,justify='left').pack(anchor='w')
+        note.pack(anchor='w',pady=8)
+
     def quick_add_task(self,title,repeat='none',focus=False,difficulty='medium'):
         task=self.engine.add_task(title,difficulty,repeat=repeat)
         if focus:self.engine.start_focus(task.id,25);self.react('focus')
@@ -1121,6 +1189,7 @@ class App:
 
     def quit(self):
         if self.shutting_down:return
+        self.update_browser_policy(force_allow=True)
         if self.arcade_window is not None:self.arcade_window.close()
         if self.welcome_job:self.root.after_cancel(self.welcome_job);self.welcome_job=None
         self.shutting_down=True;self.state.settings.enabled=False;self.stop_audio();self.sfx.close();self.tray.close();self.pet_layer.close();self.persist();self.root.destroy()

@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Foul Imp Focus",
+  "version": "0.12.0",
+  "minimum_chrome_version": "120",
+  "description": "Applies Foul Imp's opt-in focus policy to selected sites.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuiFOQ/dmBihMzpGZKoDOhWb7TL/mrKCS5Jl5pJJPecuYAiy9npbgHNuwoMzMAY6R6a4WLOo+nqLmfzX2m75maaInquqijxpp/Ojxu89CCxj/Z23cGLkkI28eZMtbNKGPag8rMyOWGOfhaoa/LgXxp5rzIS1MSbsJi9Wf8qSjz7Veei/HXLlAMShifu1jgUHs9kbSRRdMT2mkmlg4F0laaLLoGeuh0KLRLdegbjThBJsI9CQbHAdZkc5JTNwqpGYjfZdF0MvmP7sCqbiLq0bpV0iL1lcnht3kJubQLjSapmB+bVNMLsE4/40ekkqQYIxT3Wd7PwBL3FmD4ujmfzoxkQIDAQAB",
+  "permissions": ["nativeMessaging", "storage", "alarms", "declarativeNetRequestWithHostAccess"],
+  "optional_host_permissions": ["*://youtube.com/*", "*://www.youtube.com/*", "*://youtu.be/*", "*://*.youtube.com/*"],
+  "background": {"service_worker": "worker.js", "type": "module"},
+  "action": {"default_popup": "popup.html"},
+  "web_accessible_resources": [{"resources": ["blocked.html"], "matches": ["*://youtube.com/*", "*://*.youtube.com/*", "*://youtu.be/*"]}]
+}

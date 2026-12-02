@@ -11,6 +11,7 @@ from .sound_rules import EVENT_SOUNDS,SOUND_IDS
 from .identity import ImpIdentity
 from .pet_life import PetLife
 from .activity import validate_focus_history, record_focus
+from .browser_control import TARGETS as BROWSER_TARGETS
 
 UTC = timezone.utc
 REWARDS = {'small': (10, 5), 'medium': (20, 15), 'large': (30, 30)}
@@ -75,6 +76,7 @@ class Task:
 
 @dataclass
 class Settings:
+    browser_targets: list[str] = field(default_factory=list)
     enabled: bool = False
     preview_only: bool = True
     mode: str = 'balanced'
@@ -151,6 +153,9 @@ class State:
         if not isinstance(settings_data, dict):
             raise ValueError('Invalid settings')
         settings = Settings(**settings_data)
+        sites = settings.browser_targets
+        if not isinstance(sites,list) or len(sites)>len(BROWSER_TARGETS) or any(not isinstance(site,str) or site not in BROWSER_TARGETS for site in sites) or len(set(sites))!=len(sites):
+            raise ValueError('Invalid browser targets')
         if not isinstance(settings.sound_overrides,dict) or len(settings.sound_overrides)>len(EVENT_SOUNDS):raise ValueError('Invalid reaction sounds')
         for event,sound in settings.sound_overrides.items():
             if event not in EVENT_SOUNDS or not isinstance(sound,str) or sound not in SOUND_IDS:raise ValueError('Invalid reaction sound choice')
