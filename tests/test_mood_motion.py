@@ -17,6 +17,7 @@ class MoodMotion(unittest.TestCase):
         self.assertEqual(len(set(signatures)),len(expressions))
     def test_native_speech_uses_current_expression_and_respects_rest_and_reduce_motion(self):
         pet=Mock();pet.reduce_motion=False;pet.resting=False;pet.release_at=None;pet.gesture=None;pet.talking=True;pet.talk_started=0;pet.expression='peeved'
+        pet.resize_settle_at=None
         self.assertEqual(NativePet._pose(pet,.3),talk_pose(.3,'peeved'))
         pet.reduce_motion=True;self.assertEqual(NativePet._pose(pet,.3),(1.,1.))
         pet.reduce_motion=False;pet.resting=True;self.assertEqual(NativePet._pose(pet,.3),(1.,1.))

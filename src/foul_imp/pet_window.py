@@ -52,6 +52,14 @@ def spring(elapsed):
     wave=math.cos(elapsed*19)*math.exp(-elapsed*7)
     return (1+.12*wave,1-.22*wave)
 
+RESIZE_SETTLE_SECONDS=.46
+
+
+def resize_settle(elapsed,direction):
+    if elapsed>=RESIZE_SETTLE_SECONDS:return (1.,1.)
+    overshoot=direction*.062*math.sin(elapsed*23)*math.exp(-elapsed*8)
+    return (1+overshoot,1+.8*overshoot)
+
 
 class NativePet:
     def __init__(self,root,asset_root,events,activation_message_name='FoulImp.Activate'):
@@ -61,8 +69,11 @@ class NativePet:
         self.animation_id=None;self.reduce_motion=False;self.closed=False;self.status='Per-pixel alpha ready'
         self.opacity=100
         self.resizing=None
+        self.resize_settle_at=None
+        self.resize_direction=0
         self.down_flame=False
         self.level_provider=None
+        self.on_layout=None
         self.talking=False;self.talk_started=0.;self.gesture=None;self.gesture_started=0.;self.gesture_until=0.;self.resting=False
         self.user=C.WinDLL('user32',use_last_error=True);self.gdi=C.WinDLL('gdi32');self.gdip=C.WinDLL('gdiplus');self.kernel=C.WinDLL('kernel32')
         self.user.RegisterWindowMessageW.argtypes=[W.LPCWSTR]
@@ -132,6 +143,7 @@ class NativePet:
 
     def pointer_down(self,x,y,screen_x,screen_y):
         self.resizing=self._corner_point(x,y)
+        self.resize_settle_at=None
         self.pressed=True;self.dragged=False
         left,top,width,height=self.draw_rect
         self.down_flame=not self.resizing and (y-top)/height<.326
@@ -155,12 +167,19 @@ class NativePet:
         else:
             self.x=self.drag[2]+dx;self.y=self.drag[3]+dy
             self.user.SetWindowPos(self.hwnd,None,self.x,self.y,0,0,0x1|0x4|0x10)
+        if self.on_layout:self.on_layout()
 
     def pointer_up(self,x=None,y=None,cancelled=False):
         if not self.pressed:return
         self.pressed=False;self.user.ReleaseCapture()
         if self.resizing:
-            self.resizing=None;self.events.put(('pet_resize',self.size,self.x,self.y));self.render_current();return
+            self.resizing=None
+            self.events.put(('pet_resize',self.size,self.x,self.y))
+            if cancelled or self.size==self.resize_start:
+                self.render_current()
+            else:
+                self.finish_resize(self.size-self.resize_start)
+            return
         if self.dragged:self.events.put(('pet_move',self.x,self.y))
         elif not cancelled and self.down_dial and x is not None:
             left,top,width,height=self.draw_rect
@@ -218,6 +237,7 @@ class NativePet:
 
     def update(self,expression,size,x,y,topmost,reduce_motion,opacity=100):
         if self.closed:return
+        old_layout=(self.size,self.x,self.y,self.opacity)
         changed=(expression,size,x,y,topmost,opacity)!=(self.expression,self.size,self.x,self.y,self.topmost,self.opacity)
         if not self.resizing:self.expression=expression
         if not self.resizing:self.size=size
@@ -228,6 +248,11 @@ class NativePet:
         if self.reduce_motion and self.animation_id:
             self.root.after_cancel(self.animation_id);self.animation_id=None;self.render()
         self._ensure_animation()
+        if self.on_layout and old_layout!=(self.size,self.x,self.y,self.opacity):self.on_layout()
+
+    @property
+    def alpha_byte(self):
+        return round(255*self.opacity/100*(.65 if self.resting else 1.))
 
     def render(self,sx=1.,sy=1.):
         if self.closed:return
@@ -245,8 +270,7 @@ class NativePet:
         if status:raise OSError(f'Pet image transform failed: {status}')
         self.gdip.GdipFlush(graphics,1)
         class Blend(C.Structure):_fields_=[('op',C.c_byte),('flags',C.c_byte),('alpha',C.c_ubyte),('format',C.c_byte)]
-        alpha=self.opacity*(.65 if self.resting else 1.)
-        dst=W.POINT(self.x,self.y);src=W.POINT(0,0);size=W.SIZE(dim,dim);blend=Blend(0,0,round(255*alpha/100),1)
+        dst=W.POINT(self.x,self.y);src=W.POINT(0,0);size=W.SIZE(dim,dim);blend=Blend(0,0,self.alpha_byte,1)
         if not self.user.UpdateLayeredWindow(self.hwnd,None,C.byref(dst),C.byref(size),dc,C.byref(src),0,C.byref(blend),2):
             raise OSError(f'Alpha compositing failed: {C.get_last_error()}')
         self.user.SetWindowPos(self.hwnd,W.HWND(-1 if self.topmost else -2),self.x,self.y,dim,dim,0x10|0x40)
@@ -256,6 +280,13 @@ class NativePet:
         self.release_at=time.monotonic()
         if self.animation_id:self.root.after_cancel(self.animation_id)
         self._animate()
+
+    def finish_resize(self,delta):
+        if delta and not self.reduce_motion:
+            self.resize_direction=1 if delta>0 else -1
+            self.resize_settle_at=time.monotonic()
+            self._ensure_animation()
+        self.render_current()
 
     def set_talking(self,active):
         active=bool(active) and not self.resting
@@ -270,6 +301,7 @@ class NativePet:
         if active:
             self.talking=False;self.gesture_until=0;self.release_at=None
         self._ensure_animation();self.render_current()
+        if self.on_layout:self.on_layout()
 
     def play_gesture(self,kind,duration=2.):
         if self.closed or self.resting or self.reduce_motion:return
@@ -277,7 +309,10 @@ class NativePet:
         self._ensure_animation()
 
     def _pose(self,now):
-        if self.reduce_motion or self.resting:return (1.,1.)
+        if self.reduce_motion:return (1.,1.)
+        if self.resize_settle_at is not None and now-self.resize_settle_at<RESIZE_SETTLE_SECONDS:
+            return resize_settle(now-self.resize_settle_at,self.resize_direction)
+        if self.resting:return (1.,1.)
         if self.release_at is not None and now-self.release_at<.65:return spring(now-self.release_at)
         if self.gesture=='tippy' and now<self.gesture_until:return gesture_pose('tippy',now-self.gesture_started)
         if self.talking:
@@ -294,7 +329,9 @@ class NativePet:
     def _ensure_animation(self):
         if self.closed:return
         now=time.monotonic()
-        needed=not self.reduce_motion and not self.resting and (self.talking or now<self.gesture_until or (self.release_at is not None and now-self.release_at<.65))
+        settling=self.resize_settle_at is not None and now-self.resize_settle_at<RESIZE_SETTLE_SECONDS
+        performance=not self.resting and (self.talking or now<self.gesture_until or (self.release_at is not None and now-self.release_at<.65))
+        needed=not self.reduce_motion and (settling or performance)
         if needed and self.animation_id is None:self.animation_id=self.root.after(33,self._animate)
         elif not needed and self.animation_id is not None:
             self.root.after_cancel(self.animation_id);self.animation_id=None

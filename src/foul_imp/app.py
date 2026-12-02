@@ -68,10 +68,16 @@ class App:
         self.load_images()
         self.bubble_window=tk.Toplevel(self.root);self.bubble_window.withdraw();self.bubble_window.overrideredirect(True)
         self.bubble_window.configure(bg=SCREEN);self.bubble_window.attributes('-topmost',True)
-        self.bubble=tk.Label(self.bubble_window,bg=SCREEN,fg=MINT,font=('Segoe UI',10),wraplength=280,padx=12,pady=8,highlightthickness=1,highlightbackground='#557a65')
+        self.bubble=tk.Label(self.bubble_window,bg=SCREEN,fg='#edfff1',justify='center',highlightthickness=1,highlightbackground='#557a65')
         self.bubble.pack(fill='x')
+        self.bubble_line=''
+        self.bubble_style=None
+        self.bubble_bounds=None
+        self.bubble_alpha=None
+        self.bubble_job=None
         self.pet_layer=NativePet(self.root,ROOT/'assets/sprites',self.commands,activation_name(profile))
         self.pet_layer.level_provider=lambda:self.voice.speech_level
+        self.pet_layer.on_layout=self.queue_bubble_layout
         self.menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=TEXT)
         self.menu.add_command(label='Mute speech and sounds',command=self.mute_all)
         self.menu.add_command(label='Unmute speech and sounds',command=self.unmute_all)
@@ -344,7 +350,9 @@ class App:
         row=tk.Frame(b,bg=BG);row.pack(fill='x',pady=5)
         self.label(row,'Pet size').pack(side='left',padx=(0,10));self.sprite_size=tk.IntVar(value=s.sprite_size)
         scale=tk.Scale(row,from_=128,to=768,resolution=8,orient='horizontal',variable=self.sprite_size,bg=BG,fg=MINT,troughcolor='#4c3748',highlightthickness=0,length=250,command=self.preview_size)
-        scale.pack(side='left');scale.bind('<ButtonRelease-1>',lambda e:self.apply_settings())
+        scale.pack(side='left')
+        scale.bind('<ButtonPress-1>',self.begin_size_slider)
+        scale.bind('<ButtonRelease-1>',self.finish_size_slider)
         self.pet_behaviors=tk.BooleanVar(value=s.pet_behaviors);self.arcade_invites=tk.BooleanVar(value=s.arcade_invites)
         self.idle_chatter=tk.BooleanVar(value=s.idle_chatter)
         ttk.Checkbutton(a,text='Occasional idle chatter (every 3–6 minutes)',variable=self.idle_chatter,command=self.apply_settings).pack(anchor='w')
@@ -700,6 +708,15 @@ class App:
         if self.state.settings.sprite_size!=old_size:self.size_feedback(self.state.settings.sprite_size>old_size)
         self.place_pet()
 
+    def begin_size_slider(self,event):
+        self.size_slider_start=self.state.settings.sprite_size
+
+    def finish_size_slider(self,event):
+        size=self.sprite_size.get()
+        start=getattr(self,'size_slider_start',size)
+        self.apply_settings()
+        self.pet_layer.finish_resize(self.state.settings.sprite_size-start)
+
     def size_feedback(self,growing):
         reaction=self.preview_reactions.sample('size_up' if growing else 'size_down',time.monotonic())
         if reaction:
@@ -820,24 +837,56 @@ class App:
             self.panel_images={k:image.subsample(2) for k,image in self.images.items()}
         self.home_image.show(self.panel_images[key])
         self.subtitle.configure(text=line)
-        if line:
-            alpha=s.pet_opacity/100*(.65 if self.pet_layer.resting else 1.)
-            self.bubble_window.attributes('-alpha',alpha)
-            pet=self.pet_layer
-            size=pet.size
-            font_px=max(9,round(size*.050));wrap=max(150,round(size*1.45))
-            self.bubble.configure(text=line,font=('Segoe UI',-font_px),wraplength=wrap,justify='center',anchor='center',padx=max(6,round(size*.04)),pady=max(4,round(size*.025)))
-            self.bubble_window.update_idletasks()
-            width=self.bubble_window.winfo_reqwidth();height=self.bubble_window.winfo_reqheight()
-            left,top,draw_width,_=pet.draw_rect
-            center=pet.x+left+draw_width/2
-            area=self.adapter.work_area(round(center),pet.y)
-            x=round(max(area[0],min(center-width/2,area[2]-width)))
-            y=round(pet.y+top-height-max(4,size*.025))
-            if y<area[1]:y=min(area[3]-height,pet.y+pet.dimension)
-            self.bubble_window.geometry(f'{width}x{height}{x:+d}{y:+d}')
-            self.bubble_window.deiconify()
-        else:self.bubble_window.withdraw()
+        self.bubble_line=line
+        self.layout_bubble()
+
+    def queue_bubble_layout(self):
+        if self.bubble_line and self.bubble_job is None:
+            self.bubble_job=self.root.after_idle(self.flush_bubble_layout)
+
+    def flush_bubble_layout(self):
+        self.bubble_job=None
+        self.layout_bubble()
+
+    def layout_bubble(self):
+        window=self.bubble_window
+        if not self.bubble_line:
+            if self.bubble_alpha is not None:
+                window.withdraw()
+                self.bubble_alpha=None
+            return
+        pet=self.pet_layer
+        size=pet.size
+        center=pet.x+pet.dimension/2
+        left,top,right,bottom=self.adapter.work_area(round(center),pet.y+pet.dimension//2)
+        dpi=self.adapter.window_dpi(pet.hwnd)/96
+        font_px=round(12*dpi+.036*size)
+        padx=round(max(12*dpi,size*.04))
+        pady=round(max(8*dpi,size*.025))
+        wrap=max(1,round(min(max(235*dpi,size*1.4),640*dpi,right-left-2*padx-4)))
+        style=(self.bubble_line,font_px,wrap,padx,pady)
+        if style!=self.bubble_style:
+            self.bubble.configure(text=self.bubble_line,font=('Segoe UI Semibold',-font_px),
+                                  wraplength=wrap,padx=padx,pady=pady)
+            self.bubble_style=style
+        width=self.bubble.winfo_reqwidth()
+        height=self.bubble.winfo_reqheight()
+        x=round(max(left,min(center-width/2,right-width)))
+        gap=round(max(6*dpi,size*.025))
+        y=pet.y+pet.dimension-size-8-height-gap
+        if y<top:
+            y=pet.y+pet.dimension+gap
+        y=max(top,min(y,bottom-height))
+        bounds=(width,height,x,y)
+        if bounds!=self.bubble_bounds:
+            # "+-N" means an absolute negative desktop coordinate to Tk.
+            window.geometry(f'{width}x{height}+{x}+{y}')
+            self.bubble_bounds=bounds
+        if self.bubble_alpha is None:
+            window.deiconify()
+        if self.bubble_alpha!=pet.alpha_byte:
+            window.attributes('-alpha',pet.alpha_byte/255)
+            self.bubble_alpha=pet.alpha_byte
 
     def refresh(self):
         s=self.state;now=utcnow();local=datetime.now().astimezone()
@@ -946,6 +995,8 @@ class App:
         self.stop_audio();self.manual_until=0.;self.manual_line='';self.reactions.current=None
         self.challenge_until=0.;self.pending_challenge=None;self.behavior_until=0.
         self.pet_layer.gesture_until=0.;self.pet_layer.release_at=None;self.pet_layer.set_talking(False)
+        self.pet_layer.resize_settle_at=None
+        self.pet_layer.render_current()
         self.behaviors.next_gesture=time.monotonic()+60
         self.behaviors.next_chatter=time.monotonic()+self.behaviors.rng.uniform(180,360)
         self.behaviors.defer_challenge(time.monotonic(),self.state.settings.challenge_interval_minutes)

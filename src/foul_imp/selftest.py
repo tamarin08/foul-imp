@@ -14,7 +14,7 @@ def run(report_path):
     from .sfx import scaled_wav
     from .windows import activate_existing
     from .app import activation_name
-    from .pet_window import TV_CORNERS
+    from .pet_window import TV_CORNERS,RESIZE_SETTLE_SECONDS,resize_settle
     from unittest.mock import patch
     report={'passed':False,'resource_root_available':ROOT.is_dir(),'checks':[]}
     app=None
@@ -78,9 +78,27 @@ def run(report_path):
             import time
             app.pet_tick(time.monotonic(),utcnow(),datetime.now().astimezone(),True)
             assert app.reactions.current.line_id.startswith('idle_proud.')
-            app.reactions.current=None;app.manual_until=time.monotonic()+2;app.manual_expression='smug';app.manual_line='Transparency check'
-            app.state.settings.pet_opacity=50;app.present();assert abs(float(app.bubble_window.attributes('-alpha'))-.5)<.01
-            app.manual_until=0;app.present()
+            app.reactions.current=None;app.manual_until=time.monotonic()+10;app.manual_expression='smug';app.manual_line='Transparency check'
+            import ctypes as C
+            from ctypes import wintypes as W
+            user=app.pet_layer.user
+            user.GetAncestor.argtypes=[W.HWND,W.UINT];user.GetAncestor.restype=W.HWND
+            user.GetLayeredWindowAttributes.argtypes=[W.HWND,C.POINTER(W.DWORD),C.POINTER(C.c_ubyte),C.POINTER(W.DWORD)]
+            def check_bubble_alpha():
+                app.bubble_window.update_idletasks()
+                hwnd=user.GetAncestor(app.bubble_window.winfo_id(),2)
+                alpha=C.c_ubyte();flags=W.DWORD()
+                assert user.GetLayeredWindowAttributes(hwnd,None,C.byref(alpha),C.byref(flags))
+                assert flags.value&2 and alpha.value==app.pet_layer.alpha_byte
+            app.opacity.set(50);app.apply_opacity();app.present()
+            check_bubble_alpha()
+            app.opacity.set(20);app.apply_opacity();check_bubble_alpha()
+            app.pet_layer.set_resting(True);check_bubble_alpha()
+            app.pet_layer.set_resting(False);check_bubble_alpha()
+            def bubble_font_size():
+                return abs(int(app.root.tk.splitlist(app.bubble.cget('font'))[1]))
+            font_before=bubble_font_size()
+            assert font_before>=18
             report['checks'].append('Native alpha window and arbitrary-size squish rendering')
             report['checks'].append('Talking animation starts and dozing stops its timer')
             assert activate_existing(activation_name(profile))
@@ -90,12 +108,24 @@ def run(report_path):
             pet.pointer_down(round(left+cx*width),round(top+cy*height),100,100);assert pet.resizing=='se'
             pet.pointer_move(150,140);grown=pet.size;assert grown>200
             assert pet.expression in {'smug','gloating','jovial'}
+            check_bubble_alpha()
+            assert bubble_font_size()>font_before
+            assert app.bubble.cget('text')=='Transparency check'
             app.present();assert pet.size==grown
             assert pet.expression in {'smug','gloating','jovial'}
             pet.pointer_up();event=app.commands.get_nowait();assert event[0]=='pet_resize'
+            assert pet.resize_direction==1 and pet.resize_settle_at is not None
+            assert pet._pose(pet.resize_settle_at+.06)[0]>1
             app.commit_pet_resize(*event[1:]);assert app.sprite_size.get()==grown
-            report['checks'].append('Native corner drag resizes, survives presentation ticks, and saves the size')
-            report['checks'].append('Idle chatter reaches dialogue routing; bubble alpha matches pet; resize faces change before release')
+            pet.finish_resize(-50)
+            assert pet._pose(pet.resize_settle_at+.06)[0]<1 and resize_settle(RESIZE_SETTLE_SECONDS,-1)==(1.,1.)
+            pet.resize_settle_at=None;pet.reduce_motion=True;pet.finish_resize(50)
+            assert pet.resize_settle_at is None
+            pet.reduce_motion=False
+            app.manual_until=0;app.present()
+            assert app.bubble_window.state()=='withdrawn'
+            report['checks'].append('Corner drag changes the expression live, saves the size and springs on release in either direction')
+            report['checks'].append('Dialogue type grows during a drag and native Windows alpha follows opacity and resting')
             from .core import AppGroup
             app.open_ban_manager()
             manager=app.ban_manager

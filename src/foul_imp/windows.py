@@ -132,6 +132,14 @@ class WindowsAdapter:
         pid=W.DWORD();self.user.GetWindowThreadProcessId(expected.hwnd,C.byref(pid))
         return pid.value==expected.pid and bool(self.user.IsIconic(expected.hwnd))
 
+    def window_dpi(self,hwnd):
+        get_dpi=getattr(self.user,'GetDpiForWindow',None) if self.available else None
+        if get_dpi is None:
+            return 96
+        get_dpi.argtypes=[W.HWND]
+        get_dpi.restype=W.UINT
+        return get_dpi(hwnd) or 96
+
     def work_area(self,x,y):
         if not self.available:return (0,0,1280,720)
         class Point(C.Structure):_fields_=[('x',W.LONG),('y',W.LONG)]
