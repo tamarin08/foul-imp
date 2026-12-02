@@ -15,6 +15,7 @@ from .browser_control import TARGETS as BROWSER_TARGETS
 
 UTC = timezone.utc
 REWARDS = {'small': (10, 5), 'medium': (20, 15), 'large': (30, 30)}
+DIALOGUE_SIZES = {'Standard': 1., 'Large': 1.25, 'Extra large': 1.5}
 PROTECTED_NAMES = frozenset({
     'taskmgr.exe', 'explorer.exe', 'cmd.exe', 'powershell.exe', 'pwsh.exe',
     'windowsterminal.exe', 'conhost.exe', 'systemsettings.exe', 'applicationframehost.exe',
@@ -130,6 +131,8 @@ class Settings:
     calendar_auto_sync: bool = False
     canvas_base_url: str = ''
     pet_opacity: int = 100
+    dialogue_size: str = 'Standard'
+    dialogue_follows_opacity: bool = True
     pet_behaviors: bool = True
     idle_chatter: bool = True
     arcade_invites: bool = True
@@ -215,7 +218,7 @@ class State:
         for key, low, high in [('satisfaction', 0, 100), ('credits', 0, 120), ('completed_count', 0, 10000000)]:
             if type(getattr(s, key)) is not int or not low <= getattr(s, key) <= high:
                 raise ValueError(f'Invalid {key}')
-        for name in ['enabled', 'preview_only', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites','idle_chatter','tv_voice']:
+        for name in ['enabled', 'preview_only', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites','idle_chatter','tv_voice','dialogue_follows_opacity']:
             if type(getattr(settings, name)) is not bool:
                 raise ValueError('Invalid settings boolean')
         for name, lo, hi in [('active_start',0,23),('active_end',0,23),('volume',0,100),('sfx_volume',0,100),
@@ -228,6 +231,8 @@ class State:
             raise ValueError('Thresholds must satisfy restrict < release <= warn')
         if settings.mode not in {'gentle','balanced','strict'} or type(settings.sprite_size) is not int or not 128<=settings.sprite_size<=768:
             raise ValueError('Invalid mode or sprite size')
+        if not isinstance(settings.dialogue_size,str) or settings.dialogue_size not in DIALOGUE_SIZES:
+            raise ValueError('Invalid dialogue size')
         if settings.voice_preset not in {'A','B','C'} or settings.voice_engine not in {'bundled','windows','espeak'}:
             raise ValueError('Invalid voice settings')
         if not isinstance(settings.espeak_path,str) or len(settings.espeak_path)>1024:

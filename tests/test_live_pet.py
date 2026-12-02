@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest,sys,random,io,wave,math
 from array import array
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from foul_imp.pet_window import in_dial,resize_corner,resize_expression
+from foul_imp.pet_window import RESIZE_SETTLE_SECONDS,in_dial,resize_corner,resize_expression,resize_settle
 from foul_imp.behaviors import BehaviorScheduler
 from foul_imp.voice import colour_voice,bundled_command
 from foul_imp.core import State
@@ -18,6 +18,15 @@ class LivePet(unittest.TestCase):
     def test_live_resize_faces_follow_direction_and_strength(self):
         self.assertEqual([resize_expression(x) for x in (5,40,100)],['smug','jovial','gloating'])
         self.assertEqual([resize_expression(x) for x in (-5,-40,-100)],['disappointed','peeved','frustrated'])
+    def test_resize_spring_scales_in_both_directions_and_settles(self):
+        at=.05
+        old_amplitude=.062*math.sin(at*23)*math.exp(-at*8)
+        self.assertAlmostEqual(resize_settle(at,1)[0]-1,old_amplitude)
+        self.assertLess(resize_settle(at,1)[0],resize_settle(at,160)[0])
+        self.assertLess(resize_settle(at,-160)[0],resize_settle(at,-1)[0])
+        self.assertEqual(resize_settle(at,320),resize_settle(at,640))
+        self.assertEqual(resize_settle(at,0),(1.,1.))
+        self.assertEqual(resize_settle(RESIZE_SETTLE_SECONDS,640),(1.,1.))
     def context(self):return dict(awake=True,paused=False,rest_hours=False,focus=False,obligations=False,leisure=False,busy=False,invites=False,enabled=False)
     def test_chatter_waits_then_varies_interval(self):
         scheduler=BehaviorScheduler(0,random.Random(4));self.assertTrue(180<=scheduler.next_chatter<=360)
@@ -38,6 +47,16 @@ class LivePet(unittest.TestCase):
         self.assertTrue(State.from_dict(raw).settings.idle_chatter)
         raw['settings']['idle_chatter']='yes'
         with self.assertRaises(ValueError):State.from_dict(raw)
+    def test_dialogue_preferences_default_to_matched_transparency(self):
+        raw=State().to_dict()
+        raw['settings'].pop('dialogue_size')
+        raw['settings'].pop('dialogue_follows_opacity')
+        settings=State.from_dict(raw).settings
+        self.assertEqual(settings.dialogue_size,'Standard')
+        self.assertTrue(settings.dialogue_follows_opacity)
+        for invalid in ({'dialogue_size':'Tiny'},{'dialogue_follows_opacity':0}):
+            with self.assertRaises(ValueError):
+                State.from_dict(raw|{'settings':raw['settings']|invalid})
     def test_coloration_preserves_timing_and_does_not_boost_or_clip(self):
         pcm=array('h',(round(12000*math.sin(i*.17)) for i in range(22050)))
         output=io.BytesIO()

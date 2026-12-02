@@ -1,4 +1,4 @@
-# Foul Imp 0.13.1
+# Foul Imp 0.14.0
 
 Open **EZ Ban Manager** from the pet's control panel or **Settings & voice**. Create groups such as Games or Streaming and switch each group on or off. Existing selections appear under **Ungrouped**. Add several EXEs at once, capture a running app, or move selected apps between groups. An app stays selected as long as it belongs to an enabled group or Ungrouped.
 
@@ -20,9 +20,9 @@ Bundled speech uses native, cancellable per-utterance PCM playback rather than s
 
 Dialogue rewrites are on hold pending owner examples. The character direction is recorded in docs/CHARACTER_AND_SOUND.md; the dialogue bank is unchanged in this release.
 
-The dialogue bubble uses larger semibold type. Text, padding and wrapping adapt to pet size and monitor DPI while you drag. The bubble stays centered where screen space permits and follows the pet's transparency, including the resting dim.
+The dialogue bubble uses bold, warm-white text on a near-black background. Text, padding and wrapping adapt to pet size and monitor DPI while you drag. Right-click the Imp and choose **Dialogue text**, or open the same controls in **Settings & voice**, to choose Standard, Large or Extra large and preview the result silently. **Match pet transparency** is on by default and includes the resting dim. Turn it off for solid dialogue on bright or busy backgrounds.
 
-Release a resize corner or the size slider to settle the TV with a short spring. Growing overshoots outward and shrinking tucks inward before landing at the saved size. Reduce Motion skips the spring.
+Release a resize corner or the size slider to settle the TV with a short spring. Small changes use a light wobble and larger changes get a stronger one. Growing overshoots outward and shrinking tucks inward before landing at the saved size. Reduce Motion skips the spring.
 
 B is the default voice style. A/B/C now share the faster, higher gremlin family. Each imp has a saved random voice seed controlling variant, pitch, speed and spacing. Adoption generates name and voice together; Summon another imp rerolls both, Hear the little menace previews the draft voice, and adoption saves exactly that seed. Existing imps receive a voice once on migration and start in style B; subsequent user choices persist.
 
@@ -60,7 +60,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.13.1/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.14.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 

@@ -17,7 +17,7 @@ from tkinter import font as tkfont
 import uuid
 import threading
 
-from .core import Engine,State,REWARDS,utcnow,stamp,instant,protected,exact_path
+from .core import DIALOGUE_SIZES,Engine,State,REWARDS,utcnow,stamp,instant,protected,exact_path
 from .storage import StateStore
 from .reactions import Reactions
 from .windows import WindowsAdapter,SingleInstance,activate_existing,quit_existing
@@ -67,8 +67,8 @@ class App:
         self.images={};self.thumbs={};self.expression='neutral';self.manual_until=0
         self.load_images()
         self.bubble_window=tk.Toplevel(self.root);self.bubble_window.withdraw();self.bubble_window.overrideredirect(True)
-        self.bubble_window.configure(bg=SCREEN);self.bubble_window.attributes('-topmost',True)
-        self.bubble=tk.Label(self.bubble_window,bg=SCREEN,fg='#edfff1',justify='center',highlightthickness=1,highlightbackground='#557a65')
+        self.bubble_window.configure(bg='#100d10');self.bubble_window.attributes('-topmost',True)
+        self.bubble=tk.Label(self.bubble_window,bg='#100d10',fg='#fffaf4',justify='left',highlightthickness=2,highlightbackground='#716075')
         self.bubble.pack(fill='x')
         self.bubble_line=''
         self.bubble_style=None
@@ -86,6 +86,15 @@ class App:
         self.menu.add_command(label='PET TRANSPARENCY',state='disabled')
         for value,label in [(100,'Solid'),(85,'15% transparent'),(70,'30% transparent'),(50,'50% transparent'),(35,'65% transparent'),(20,'80% transparent')]:
             self.menu.add_radiobutton(label=label,value=value,variable=self.opacity,command=self.apply_opacity)
+        self.dialogue_size=tk.StringVar(value=self.state.settings.dialogue_size)
+        self.dialogue_follows=tk.BooleanVar(value=self.state.settings.dialogue_follows_opacity)
+        dialogue_menu=tk.Menu(self.menu,tearoff=False,bg=PANEL,fg=TEXT)
+        for label in DIALOGUE_SIZES:
+            dialogue_menu.add_radiobutton(label=label,value=label,variable=self.dialogue_size,command=self.apply_dialogue_appearance)
+        dialogue_menu.add_separator()
+        dialogue_menu.add_checkbutton(label='Match pet transparency',variable=self.dialogue_follows,command=self.apply_dialogue_appearance)
+        dialogue_menu.add_command(label='Preview dialogue',command=self.preview_dialogue_appearance)
+        self.menu.add_cascade(label='Dialogue text',menu=dialogue_menu)
         self.panel=tk.Toplevel(self.root);self.panel.title('Foul Imp — Control Room');self.panel.configure(bg=BG)
         dpi_scale=max(1.0,self.root.winfo_fpixels('1i')/96)
         width=min(int(1060*dpi_scale),self.root.winfo_screenwidth()-80)
@@ -209,7 +218,7 @@ class App:
         self.home_image.pack(fill='x')
         self.pet_status=self.label(right,'',10,PURPLE,wraplength=240,justify='center')
         self.pet_status.pack(pady=(4,0))
-        self.subtitle=self.label(right,'',10,TEXT,wraplength=200,justify='center');self.subtitle.pack(pady=6)
+        self.subtitle=self.label(right,'',12,TEXT,wraplength=200,justify='left');self.subtitle.pack(pady=6)
         bottom=tk.Frame(self.home,bg=PANEL,padx=12,pady=8);bottom.pack(fill='x',padx=12,pady=(0,10))
         self.label(bottom,'FOCUS',9,PURPLE).grid(row=0,column=0,sticky='w')
         self.focus_minutes=tk.StringVar(value='25');ttk.Spinbox(bottom,from_=1,to=480,textvariable=self.focus_minutes,width=5).grid(row=1,column=0,padx=(0,8))
@@ -363,6 +372,27 @@ class App:
         self.challenge_interval=tk.StringVar(value=str(s.challenge_interval_minutes))
         ttk.Spinbox(row,from_=10,to=120,textvariable=self.challenge_interval,width=5).pack(side='left')
         self.label(a,'Invitations wait for free time or earned leisure.\nThey never open a game window by themselves.',9,DIM,justify='left').pack(anchor='w')
+        self.label(a,'DIALOGUE TEXT',10,PURPLE).pack(anchor='w',pady=(16,4))
+        row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=(0,6))
+        self.label(row,'Text size').pack(side='left',padx=(0,8))
+        sizes=ttk.Combobox(row,textvariable=self.dialogue_size,values=tuple(DIALOGUE_SIZES),state='readonly',width=12)
+        sizes.pack(side='left')
+        sizes.bind('<<ComboboxSelected>>',lambda event:self.apply_dialogue_appearance())
+        match=ttk.Checkbutton(a,text='Match pet transparency',variable=self.dialogue_follows,command=self.apply_dialogue_appearance)
+        match.pack(anchor='w')
+        preview_dialogue=self.button(a,'Preview dialogue',self.preview_dialogue_appearance)
+        preview_dialogue.pack(anchor='w',pady=6)
+        def reveal_dialogue_control(event):
+            widget=event.widget
+            start=canvas.canvasy(0)
+            y=widget.winfo_rooty()-canvas.winfo_rooty()+start
+            available=canvas.winfo_height()
+            if y<start:
+                canvas.yview_moveto(max(0,y-8)/body.winfo_height())
+            elif y+widget.winfo_height()>start+available:
+                canvas.yview_moveto((y+widget.winfo_height()-available+8)/body.winfo_height())
+        for control in (sizes,match,preview_dialogue):
+            control.bind('<FocusIn>',reveal_dialogue_control,add='+')
         row=tk.Frame(body,bg=BG);row.grid(row=1,column=0,columnspan=2,sticky='w',pady=18)
         self.button(row,'Save settings',self.apply_settings).pack(side='left',padx=(0,10))
         self.button(row,'Export local data…',self.export).pack(side='left',padx=(0,10))
@@ -579,6 +609,19 @@ class App:
 
     def apply_opacity(self):
         self.state.settings.pet_opacity=self.opacity.get();self.place_pet();self.persist()
+
+    def apply_dialogue_appearance(self):
+        settings=self.state.settings
+        settings.dialogue_size=self.dialogue_size.get()
+        settings.dialogue_follows_opacity=self.dialogue_follows.get()
+        self.layout_bubble()
+        self.persist()
+
+    def preview_dialogue_appearance(self):
+        self.manual_expression=self.expression
+        self.manual_line='I see you can read. There goes my last excuse for you.'
+        self.manual_until=time.monotonic()+8
+        self.present()
 
     def squish_reaction(self):
         score=self.state.satisfaction
@@ -860,13 +903,15 @@ class App:
         center=pet.x+pet.dimension/2
         left,top,right,bottom=self.adapter.work_area(round(center),pet.y+pet.dimension//2)
         dpi=self.adapter.window_dpi(pet.hwnd)/96
-        font_px=round(12*dpi+.036*size)
-        padx=round(max(12*dpi,size*.04))
-        pady=round(max(8*dpi,size*.025))
-        wrap=max(1,round(min(max(235*dpi,size*1.4),640*dpi,right-left-2*padx-4)))
+        settings=self.state.settings
+        text_scale=DIALOGUE_SIZES[settings.dialogue_size]
+        font_px=round((20*dpi+.031*size)*text_scale)
+        padx=round(max(16*dpi,size*.04))
+        pady=round(max(11*dpi,size*.025))
+        wrap=max(1,round(min(max(310*dpi,size*1.55)*text_scale,880*dpi,right-left-2*padx-8)))
         style=(self.bubble_line,font_px,wrap,padx,pady)
         if style!=self.bubble_style:
-            self.bubble.configure(text=self.bubble_line,font=('Segoe UI Semibold',-font_px),
+            self.bubble.configure(text=self.bubble_line,font=('Segoe UI',-font_px,'bold'),
                                   wraplength=wrap,padx=padx,pady=pady)
             self.bubble_style=style
         width=self.bubble.winfo_reqwidth()
@@ -884,9 +929,10 @@ class App:
             self.bubble_bounds=bounds
         if self.bubble_alpha is None:
             window.deiconify()
-        if self.bubble_alpha!=pet.alpha_byte:
-            window.attributes('-alpha',pet.alpha_byte/255)
-            self.bubble_alpha=pet.alpha_byte
+        alpha=pet.alpha_byte if settings.dialogue_follows_opacity else 255
+        if self.bubble_alpha!=alpha:
+            window.attributes('-alpha',alpha/255)
+            self.bubble_alpha=alpha
 
     def refresh(self):
         s=self.state;now=utcnow();local=datetime.now().astimezone()

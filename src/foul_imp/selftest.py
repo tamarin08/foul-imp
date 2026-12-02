@@ -84,12 +84,12 @@ def run(report_path):
             user=app.pet_layer.user
             user.GetAncestor.argtypes=[W.HWND,W.UINT];user.GetAncestor.restype=W.HWND
             user.GetLayeredWindowAttributes.argtypes=[W.HWND,C.POINTER(W.DWORD),C.POINTER(C.c_ubyte),C.POINTER(W.DWORD)]
-            def check_bubble_alpha():
+            def check_bubble_alpha(expected=None):
                 app.bubble_window.update_idletasks()
                 hwnd=user.GetAncestor(app.bubble_window.winfo_id(),2)
                 alpha=C.c_ubyte();flags=W.DWORD()
                 assert user.GetLayeredWindowAttributes(hwnd,None,C.byref(alpha),C.byref(flags))
-                assert flags.value&2 and alpha.value==app.pet_layer.alpha_byte
+                assert flags.value&2 and alpha.value==(app.pet_layer.alpha_byte if expected is None else expected)
             app.opacity.set(50);app.apply_opacity();app.present()
             check_bubble_alpha()
             app.opacity.set(20);app.apply_opacity();check_bubble_alpha()
@@ -98,7 +98,7 @@ def run(report_path):
             def bubble_font_size():
                 return abs(int(app.root.tk.splitlist(app.bubble.cget('font'))[1]))
             font_before=bubble_font_size()
-            assert font_before>=18
+            assert font_before>=24 and app.root.tk.splitlist(app.bubble.cget('font'))[2]=='bold'
             report['checks'].append('Native alpha window and arbitrary-size squish rendering')
             report['checks'].append('Talking animation starts and dozing stops its timer')
             assert activate_existing(activation_name(profile))
@@ -114,7 +114,7 @@ def run(report_path):
             app.present();assert pet.size==grown
             assert pet.expression in {'smug','gloating','jovial'}
             pet.pointer_up();event=app.commands.get_nowait();assert event[0]=='pet_resize'
-            assert pet.resize_direction==1 and pet.resize_settle_at is not None
+            assert pet.resize_delta==grown-200 and pet.resize_settle_at is not None
             assert pet._pose(pet.resize_settle_at+.06)[0]>1
             app.commit_pet_resize(*event[1:]);assert app.sprite_size.get()==grown
             pet.finish_resize(-50)
@@ -122,10 +122,16 @@ def run(report_path):
             pet.resize_settle_at=None;pet.reduce_motion=True;pet.finish_resize(50)
             assert pet.resize_settle_at is None
             pet.reduce_motion=False
+            app.preview_dialogue_appearance()
+            standard=bubble_font_size()
+            app.dialogue_size.set('Extra large');app.dialogue_follows.set(False);app.apply_dialogue_appearance()
+            assert bubble_font_size()>=standard*1.45
+            check_bubble_alpha(255)
+            assert pet.alpha_byte<255 and not app.voice.is_speaking
             app.manual_until=0;app.present()
             assert app.bubble_window.state()=='withdrawn'
             report['checks'].append('Corner drag changes the expression live, saves the size and springs on release in either direction')
-            report['checks'].append('Dialogue type grows during a drag and native Windows alpha follows opacity and resting')
+            report['checks'].append('Bold dialogue grows during a drag, follows Windows alpha by default, and previews extra-large solid text silently')
             from .core import AppGroup
             app.open_ban_manager()
             manager=app.ban_manager
@@ -219,6 +225,7 @@ def run(report_path):
             assert restored.pet.care_count==2
             assert sum(restored.focus_history.values())==2
             assert restored.settings.app_groups[0].name=='Steam games'
+            assert restored.settings.dialogue_size=='Extra large' and not restored.settings.dialogue_follows_opacity
             report['checks'].append('Task, idempotent reward, recurrence, transparency, pause, save and reload')
             secret=FeedSecret(profile/'synthetic.dpapi');value='https://example.invalid/synthetic.ics'
             secret.save(value);assert secret.load()==value;secret.clear()

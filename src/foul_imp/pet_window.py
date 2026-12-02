@@ -55,9 +55,10 @@ def spring(elapsed):
 RESIZE_SETTLE_SECONDS=.46
 
 
-def resize_settle(elapsed,direction):
-    if elapsed>=RESIZE_SETTLE_SECONDS:return (1.,1.)
-    overshoot=direction*.062*math.sin(elapsed*23)*math.exp(-elapsed*8)
+def resize_settle(elapsed,delta):
+    if not delta or elapsed>=RESIZE_SETTLE_SECONDS:return (1.,1.)
+    strength=1+1.3*min(1,(abs(delta)-1)/319)
+    overshoot=math.copysign(.062*strength,delta)*math.sin(elapsed*23)*math.exp(-elapsed*8)
     return (1+overshoot,1+.8*overshoot)
 
 
@@ -70,7 +71,7 @@ class NativePet:
         self.opacity=100
         self.resizing=None
         self.resize_settle_at=None
-        self.resize_direction=0
+        self.resize_delta=0
         self.down_flame=False
         self.level_provider=None
         self.on_layout=None
@@ -283,7 +284,7 @@ class NativePet:
 
     def finish_resize(self,delta):
         if delta and not self.reduce_motion:
-            self.resize_direction=1 if delta>0 else -1
+            self.resize_delta=delta
             self.resize_settle_at=time.monotonic()
             self._ensure_animation()
         self.render_current()
@@ -311,7 +312,7 @@ class NativePet:
     def _pose(self,now):
         if self.reduce_motion:return (1.,1.)
         if self.resize_settle_at is not None and now-self.resize_settle_at<RESIZE_SETTLE_SECONDS:
-            return resize_settle(now-self.resize_settle_at,self.resize_direction)
+            return resize_settle(now-self.resize_settle_at,self.resize_delta)
         if self.resting:return (1.,1.)
         if self.release_at is not None and now-self.release_at<.65:return spring(now-self.release_at)
         if self.gesture=='tippy' and now<self.gesture_until:return gesture_pose('tippy',now-self.gesture_started)
