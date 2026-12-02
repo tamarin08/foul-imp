@@ -1,4 +1,6 @@
-# Foul Imp 0.10.0
+# Foul Imp 0.11.0
+
+The Control Room uses a mahogany cabinet frame, recessed green readouts, and a scanline portrait display. Green highlights primary actions and amber identifies warnings. Activity uses aligned readouts and highlights today. Task entry, adoption, the arcade and the sound cabinet share the same trim. Use Ctrl+Tab to move through the Control Room tabs.
 
 The Activity tab shows the last seven days of focus time and completed tasks. Focus time counts when the timer advances and is stored locally for up to 90 recorded days. It starts recording in this release. Past task completions use their saved dates. Open Activity from the pet menu.
 
@@ -50,7 +52,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.10.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.11.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 

@@ -1,7 +1,7 @@
 """Pet-side adoption and lessons; no modal grabs or gameplay mutations."""
 import tkinter as tk
 import random
-from .theme import BG,PHOSPHOR,PURPLE,TEXT,MAHOGANY,GlassButton
+from .theme import BG,PHOSPHOR,PURPLE,TEXT,SCREEN,GlassButton,title_strip
 from .identity import generate_name
 
 LESSONS=[
@@ -25,15 +25,15 @@ class AdoptionGuide(tk.Toplevel):
     def render(self):
         for child in self.body.winfo_children():child.destroy()
         step=min(self.identity.tutorial_step,4);title,description,_=LESSONS[step]
-        tk.Label(self.body,text=f'{step+1} / 5   {title}',bg=MAHOGANY,fg=PHOSPHOR,font=('Segoe UI',13),padx=12,pady=10,wraplength=380).pack(fill='x')
+        title_strip(self.body,title,size=13)
         tk.Label(self.body,text=description,bg=BG,fg=TEXT,justify='left',wraplength=380,pady=14,font=('Segoe UI',10)).pack(anchor='w')
         if step==0:
-            tk.Entry(self.body,textvariable=self.name,bg='#302a32',fg=PHOSPHOR,insertbackground=PHOSPHOR,font=('Segoe UI',13)).pack(fill='x',pady=6)
+            tk.Entry(self.body,textvariable=self.name,bg=SCREEN,fg=PHOSPHOR,insertbackground=PHOSPHOR,font=('Segoe UI',13)).pack(fill='x',pady=6)
             GlassButton(self.body,'Summon another imp (name + voice)',self.reroll).pack(anchor='w',pady=4)
             if self.on_voice:GlassButton(self.body,'Hear the little menace',lambda:self.on_voice(self.name.get(),self.voice_seed)).pack(anchor='w',pady=4)
         tk.Label(self.body,textvariable=self.note,bg=BG,fg=PURPLE,wraplength=380).pack(anchor='w')
         row=tk.Frame(self.body,bg=BG);row.pack(fill='x',pady=10)
-        GlassButton(row,'Adopt this nuisance' if step==0 else 'Next / skip this trick',self.advance).pack(side='left',padx=(0,8))
+        GlassButton(row,'Adopt this nuisance' if step==0 else 'Next / skip this trick',self.advance,variant='primary').pack(side='left',padx=(0,8))
         GlassButton(row,'Later',self.close).pack(side='left')
         self.update_idletasks();self.reposition()
 

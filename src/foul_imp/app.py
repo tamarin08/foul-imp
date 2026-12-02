@@ -12,6 +12,7 @@ import sys
 import time
 import tkinter as tk
 from tkinter import ttk,filedialog,messagebox
+from tkinter import font as tkfont
 import uuid
 import threading
 
@@ -22,7 +23,7 @@ from .windows import WindowsAdapter,SingleInstance,activate_existing,quit_existi
 from .tray import Tray
 from .voice import Voice,AUDITION
 from .pet_window import NativePet
-from .theme import GlassButton,PortraitButton,BG,PANEL,PHOSPHOR,TEXT,DIM,PURPLE,MAHOGANY
+from .theme import GlassButton,PortraitButton,PetScreen,BG,PANEL,PHOSPHOR,TEXT,DIM,PURPLE,MAHOGANY,BEZEL,RIM,SCREEN,AMBER,MONO,title_strip
 from .calendar_sync import FeedSecret,fetch_calendar,parse_calendar
 from .sfx import SoundEffects
 from . import __version__
@@ -60,9 +61,9 @@ class App:
         self.images={};self.thumbs={};self.expression='neutral';self.manual_until=0
         self.load_images()
         self.bubble_window=tk.Toplevel(self.root);self.bubble_window.withdraw();self.bubble_window.overrideredirect(True)
-        self.bubble_window.configure(bg=BG);self.bubble_window.attributes('-topmost',True)
-        self.bubble=tk.Label(self.bubble_window,bg=PANEL,fg=MINT,font=('Segoe UI',10),wraplength=280,padx=12,pady=8,highlightthickness=1,highlightbackground=PURPLE)
-        self.bubble.pack(fill='x',padx=8)
+        self.bubble_window.configure(bg=SCREEN);self.bubble_window.attributes('-topmost',True)
+        self.bubble=tk.Label(self.bubble_window,bg=SCREEN,fg=MINT,font=('Segoe UI',10),wraplength=280,padx=12,pady=8,highlightthickness=1,highlightbackground='#557a65')
+        self.bubble.pack(fill='x')
         self.pet_layer=NativePet(self.root,ROOT/'assets/sprites',self.commands,activation_name(profile))
         self.pet_layer.level_provider=lambda:self.voice.speech_level
         self.menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=TEXT)
@@ -106,12 +107,14 @@ class App:
         style.map('TCombobox',fieldbackground=[('readonly','#322b34')],foreground=[('readonly',TEXT)])
         style.configure('TCheckbutton',background=BG,foreground=TEXT,padding=5)
         style.map('TCheckbutton',background=[('active',BG)])
-        style.configure('TNotebook',background=BG,borderwidth=0,bordercolor='#65556d',lightcolor='#65556d',darkcolor='#21191f')
-        style.configure('TNotebook.Tab',background=PANEL,foreground=DIM,padding=(20,10))
-        style.map('TNotebook.Tab',background=[('selected',MAHOGANY)],foreground=[('selected',MINT)])
-        style.configure('Treeview',background=PANEL,fieldbackground=PANEL,foreground=TEXT,rowheight=37,borderwidth=0,bordercolor='#65556d',lightcolor='#65556d',darkcolor='#21191f')
-        style.configure('Treeview.Heading',background='#40333e',foreground=PURPLE,padding=8)
-        style.map('Treeview',background=[('selected','#533c50')],foreground=[('selected',MINT)])
+        style.configure('TNotebook',background=BG,borderwidth=1,bordercolor=RIM,lightcolor=RIM,darkcolor=BG,tabmargins=(0,0,0,4))
+        style.configure('TNotebook.Tab',background=PANEL,foreground=DIM,padding=(14,8))
+        style.map('TNotebook.Tab',background=[('selected','#263c30'),('active','#382d3b')],foreground=[('selected',MINT)])
+        row_height=tkfont.Font(root=self.root,family='Segoe UI',size=10).metrics('linespace')+12
+        style.configure('Treeview',background=PANEL,fieldbackground=PANEL,foreground=TEXT,rowheight=row_height,borderwidth=1,bordercolor=RIM,lightcolor=RIM,darkcolor=BG)
+        style.configure('Treeview.Heading',background='#352b38',foreground=PURPLE,padding=(8,6),font=('Segoe UI Semibold',10))
+        style.map('Treeview',background=[('selected','#344a3b')],foreground=[('selected',MINT)])
+        style.configure('Activity.Treeview',font=(MONO,10))
         style.configure('Horizontal.TProgressbar',background=MINT,troughcolor='#383d32',borderwidth=0)
 
     def label(self,parent,text,size=10,color=TEXT,**kw):
@@ -122,14 +125,21 @@ class App:
         return GlassButton(parent,text,lambda:self.guard(command),**kw)
 
     def build_panel(self):
-        header=tk.Frame(self.panel,bg=MAHOGANY,padx=26,pady=16,highlightthickness=1,highlightbackground='#8a7187');header.pack(fill='x',padx=12,pady=(12,4))
-        self.brand_label=self.label(header,self.state.imp.name[:18].upper(),25,MINT);self.brand_label.pack(side='left')
-        self.label(header,'Control room',10,PURPLE,padx=12).pack(side='left')
-        self.button(header,'Quit',self.quit).pack(side='right',padx=(8,0))
-        self.button(header,'Disable enforcement',self.disable).pack(side='right',padx=8)
+        shell=tk.Frame(self.panel,bg=MAHOGANY,highlightthickness=1,highlightbackground=BEZEL)
+        shell.pack(fill='x',padx=16,pady=(12,12))
+        tk.Frame(shell,bg='#86634f',height=2).pack(fill='x')
+        header=tk.Frame(shell,bg=MAHOGANY,padx=14,pady=8)
+        header.pack(fill='x')
+        identity=tk.Frame(header,bg=MAHOGANY)
+        identity.pack(side='left',fill='x',expand=True)
+        self.label(identity,'Foul Imp  /  Control room',9,PURPLE,anchor='w').pack(fill='x')
+        self.brand_label=self.label(identity,self.state.imp.name[:18],20,MINT,anchor='w')
+        self.brand_label.pack(fill='x')
+        self.button(header,'Quit',self.quit).pack(side='right')
+        self.button(header,'Disable enforcement',self.disable,variant='warning').pack(side='right',padx=(6,6))
         self.button(header,'Pause 15 min',self.pause).pack(side='right')
-        self.button(header,'Mute all',self.mute_all).pack(side='right',padx=8)
-        self.notebook=ttk.Notebook(self.panel);self.notebook.pack(fill='both',expand=True,padx=24)
+        self.button(header,'Mute all',self.mute_all).pack(side='right',padx=(6,6))
+        self.notebook=ttk.Notebook(self.panel);self.notebook.pack(fill='both',expand=True,padx=16)
         self.home=ttk.Frame(self.notebook);self.settings_page=ttk.Frame(self.notebook);self.preview_page=ttk.Frame(self.notebook)
         self.calendar_page=ttk.Frame(self.notebook)
         self.arcade_page=ttk.Frame(self.notebook)
@@ -137,26 +147,30 @@ class App:
         self.build_home();self.build_settings();self.build_preview();self.build_arcade();self.build_calendar()
         self.activity_page=ttk.Frame(self.notebook)
         self.notebook.insert(1,self.activity_page,text='Activity')
+        self.notebook.enable_traversal()
         self.build_activity()
         self.notebook.bind('<<NotebookTabChanged>>',lambda event:self.refresh_activity())
-        self.footer=self.label(self.panel,'',9,DIM,anchor='w',padx=26,pady=10,wraplength=1000)
+        self.footer=self.label(self.panel,'',9,DIM,anchor='w',justify='left',padx=16,pady=6,wraplength=760)
         self.footer.pack(fill='x')
 
     def build_home(self):
-        summary=tk.Frame(self.home,bg=BG);summary.pack(fill='x',pady=14)
+        summary=tk.Frame(self.home,bg=BG);summary.pack(fill='x',padx=12,pady=(12,8))
         self.cards={}
-        for key,title in [('satisfaction','SATISFACTION'),('credits','LEISURE BANK'),('focus','FOCUS REMAINING')]:
-            card=tk.Frame(summary,bg=PANEL,padx=18,pady=12);card.pack(side='left',fill='both',expand=True,padx=(0,12))
-            self.label(card,title,9,DIM,anchor='w').pack(fill='x')
-            self.cards[key]=self.label(card,'—',24,MINT,anchor='w');self.cards[key].pack(fill='x')
-        policy=tk.Frame(self.home,bg=PANEL,padx=18,pady=10);policy.pack(fill='x')
+        for column,(key,title) in enumerate([('satisfaction','Satisfaction'),('credits','Leisure bank'),('focus','Focus remaining')]):
+            summary.columnconfigure(column,weight=1,uniform='readings')
+            card=tk.Frame(summary,bg=SCREEN,padx=12,pady=6,highlightthickness=1,highlightbackground='#355243')
+            card.grid(row=0,column=column,sticky='nsew',padx=(0,8 if column<2 else 0))
+            tk.Label(card,text=title,bg=SCREEN,fg=DIM,font=('Segoe UI',9),anchor='w').pack(fill='x')
+            self.cards[key]=tk.Label(card,text='—',bg=SCREEN,fg=MINT,font=(MONO,22),anchor='w')
+            self.cards[key].pack(fill='x')
+        policy=tk.Frame(self.home,bg=PANEL,padx=12,pady=6);policy.pack(fill='x',padx=12)
         self.policy_label=self.label(policy,'',11,MINT,anchor='w');self.policy_label.pack(fill='x')
         self.coverage_label=self.label(policy,'',9,DIM,anchor='w');self.coverage_label.pack(fill='x',pady=(3,0))
-        content=tk.Frame(self.home,bg=BG);content.pack(fill='both',expand=True,pady=14)
+        content=tk.Frame(self.home,bg=BG);content.pack(fill='both',expand=True,padx=12,pady=10)
         left=tk.Frame(content,bg=BG);left.pack(side='left',fill='both',expand=True,padx=(0,18))
         row=tk.Frame(left,bg=BG);row.pack(fill='x',pady=(0,10))
         self.label(row,'Tasks',14,MINT).pack(side='left')
-        self.button(row,'+ Add task',lambda:self.task_dialog()).pack(side='right')
+        self.button(row,'Add task',lambda:self.task_dialog(),variant='primary').pack(side='right')
         self.tree=ttk.Treeview(left,columns=('title','difficulty','status'),show='headings',selectmode='browse',height=6)
         for col,title,width in [('title','Task',260),('difficulty','Size',70),('status','Status',120)]:
             self.tree.heading(col,text=title);self.tree.column(col,width=width,minwidth=60,stretch=col=='title')
@@ -175,16 +189,18 @@ class App:
         buttons=tk.Frame(left,bg=BG);buttons.pack(fill='x',pady=(5,0))
         for label,command in [('Complete',self.complete),('Edit',lambda:self.task_dialog(self.selected())),('Defer 1 hr',self.defer),('Skip',self.skip)]:
             self.button(buttons,label,command).pack(side='left',padx=(0,6))
-        right=tk.Frame(content,bg=PANEL,width=280,padx=12,pady=10);right.pack(side='right',fill='y');right.pack_propagate(False)
-        self.home_image=tk.Label(right,bg=PANEL);self.home_image.pack()
+        right=tk.Frame(content,bg=PANEL,width=232,padx=10,pady=8,highlightthickness=1,highlightbackground=RIM)
+        right.pack(side='right',fill='y')
+        right.pack_propagate(False)
+        self.home_image=PetScreen(right)
+        self.home_image.pack(fill='x')
         self.pet_status=self.label(right,'',10,PURPLE,wraplength=240,justify='center')
         self.pet_status.pack(pady=(4,0))
-        self.subtitle=self.label(right,'I HAVE ARRIVED.',12,MINT,wraplength=250,justify='center');self.subtitle.pack(pady=8)
-        self.label(right,'Dial: quick actions. Flames: hush.\nPress to squish. Corners resize.',9,DIM,wraplength=250,justify='center').pack(side='bottom',pady=8)
-        bottom=tk.Frame(self.home,bg=PANEL,padx=16,pady=12);bottom.pack(fill='x',pady=(0,14))
+        self.subtitle=self.label(right,'',10,TEXT,wraplength=200,justify='center');self.subtitle.pack(pady=6)
+        bottom=tk.Frame(self.home,bg=PANEL,padx=12,pady=8);bottom.pack(fill='x',padx=12,pady=(0,10))
         self.label(bottom,'FOCUS',9,PURPLE).grid(row=0,column=0,sticky='w')
         self.focus_minutes=tk.StringVar(value='25');ttk.Spinbox(bottom,from_=1,to=480,textvariable=self.focus_minutes,width=5).grid(row=1,column=0,padx=(0,8))
-        self.button(bottom,'Start selected task',self.focus).grid(row=1,column=1,padx=5)
+        self.button(bottom,'Start focus',self.focus,variant='primary').grid(row=1,column=1,padx=5)
         self.button(bottom,'Stop timer',self.stop_focus).grid(row=1,column=2,padx=5)
         self.label(bottom,'EARNED LEISURE',9,PURPLE).grid(row=0,column=3,sticky='w',padx=(30,0))
         self.redeem_minutes=tk.StringVar(value='5');ttk.Spinbox(bottom,from_=5,to=30,textvariable=self.redeem_minutes,width=5).grid(row=1,column=3,padx=(30,8))
@@ -197,12 +213,15 @@ class App:
         self.label(body,'Last 7 days',17,MINT).pack(anchor='w')
         self.activity_summary=self.label(body,'',12,TEXT,anchor='w',pady=12)
         self.activity_summary.pack(fill='x')
-        self.activity_table=ttk.Treeview(body,columns=('day','focus','tasks'),show='headings',height=7,selectmode='none')
+        self.activity_table=ttk.Treeview(body,columns=('day','focus','tasks'),show='headings',height=7,selectmode='none',style='Activity.Treeview')
+        self.activity_table.tag_configure('today',background=SCREEN,foreground=MINT)
+        self.activity_table.tag_configure('alternate',background='#211b24')
         for key,label,width in (('day','Day',230),('focus','Focus time',150),('tasks','Tasks completed',150)):
             self.activity_table.heading(key,text=label)
             self.activity_table.column(key,width=width,anchor='w')
         for offset in range(7):
-            self.activity_table.insert('','end',iid=str(offset))
+            tags=('today',) if offset==0 else ('alternate',) if offset%2 else ()
+            self.activity_table.insert('','end',iid=str(offset),tags=tags)
         self.activity_table.pack(fill='x')
         self.label(body,'Focus history starts with this update. Completed tasks use your saved history.',9,DIM).pack(anchor='w',pady=10)
 
@@ -563,6 +582,7 @@ class App:
     def task_dialog(self,task=None):
         if task and task.status in {'completed','skipped'}:raise ValueError('Completed and skipped tasks are kept as history')
         win=tk.Toplevel(self.panel);win.title('Edit task' if task else 'Give the Imp an obligation');win.configure(bg=BG);win.resizable(False,False);win.transient(self.panel)
+        title_strip(win,'Edit task' if task else 'New task',size=14)
         body=tk.Frame(win,bg=BG,padx=24,pady=20);body.pack(fill='both',expand=True)
         title=tk.StringVar(value=task.title if task else '');difficulty=tk.StringVar(value=task.difficulty if task else 'medium')
         repeat=tk.StringVar(value=task.repeat if task else 'none')
@@ -792,8 +812,8 @@ class App:
         # Panel preview always stays 256 px regardless of pet scale.
         if not hasattr(self,'panel_images'):
             self.panel_images={k:image.subsample(2) for k,image in self.images.items()}
-        self.home_image.configure(image=self.panel_images[key])
-        self.subtitle.configure(text=line or self.state.imp.name+': small television, enormous ego.')
+        self.home_image.show(self.panel_images[key])
+        self.subtitle.configure(text=line)
         if line:
             alpha=s.pet_opacity/100*(.65 if self.pet_layer.resting else 1.)
             self.bubble_window.attributes('-alpha',alpha)
@@ -822,7 +842,7 @@ class App:
         remaining=int(s.focus_remaining);self.cards['focus'].configure(text=f'{remaining//60:02d}:{remaining%60:02d}' if s.focus_task else 'Ready')
         decision=self.engine.policy(now,local,available=self.adapter.available)
         prefix='PREVIEW' if s.settings.enabled and s.settings.preview_only else 'LIVE' if s.settings.enabled else 'OFF'
-        self.policy_label.configure(text=f'{prefix}  /  {decision.action.upper()}   ·   {decision.reason}')
+        self.policy_label.configure(text=f'{prefix}  /  {decision.action.upper()}   ·   {decision.reason}',fg=AMBER if decision.action in {'restrict','warn'} else MINT)
         self.coverage_label.configure(text=f'{len(s.settings.targets)} opted-in apps  ·  Websites: not connected  ·  Esc pauses  ·  Ctrl+Q quits')
         selection=self.tree.selection();existing=set(self.tree.get_children());wanted=set()
         for t in s.tasks:
@@ -941,7 +961,7 @@ class App:
         if voice_seed is not None:self.state.imp.voice_seed=voice_seed
         self.state.imp.name=validate_name(value);self.state.imp.adopted=True;self.persist()
         self.panel.title(self.state.imp.name+' — Foul Imp')
-        self.brand_label.configure(text=self.state.imp.name[:18].upper());self.present()
+        self.brand_label.configure(text=self.state.imp.name[:18]);self.present()
 
     def tutorial_progress(self,step):
         self.state.imp.tutorial_step=step;self.persist()
@@ -1017,8 +1037,8 @@ class App:
     def quick_task(self):
         if self.quick_window is not None and self.quick_window.winfo_exists():self.quick_window.lift();return
         win=tk.Toplevel(self.root);self.quick_window=win;win.title('A job for '+self.state.imp.name);win.configure(bg=BG);win.iconbitmap(str(ROOT/'assets/icon/foul-imp.ico'))
+        title_strip(win,'New task',size=14)
         body=tk.Frame(win,bg=BG,padx=20,pady=16);body.pack(fill='both',expand=True)
-        self.label(body,'Give the tiny tyrant something useful to supervise.',11,MINT).pack(anchor='w',pady=8)
         title=tk.StringVar();repeat=tk.StringVar(value='none');difficulty=tk.StringVar(value='medium')
         self.task_template_picker(body,title,difficulty,repeat)
         entry=ttk.Entry(body,textvariable=title,width=42);entry.pack(fill='x',pady=8)
@@ -1030,7 +1050,7 @@ class App:
         def save(focus):
             self.quick_add_task(title.get(),repeat.get(),focus,difficulty.get());win.destroy()
         self.button(actions,'Save for later',lambda:save(False)).pack(side='left',padx=(0,8))
-        self.button(actions,'Start 25 minutes',lambda:save(True)).pack(side='left')
+        self.button(actions,'Start 25 minutes',lambda:save(True),variant='primary').pack(side='left')
         win.bind('<Return>',lambda event:self.guard(lambda:save(True)))
         win.bind('<Escape>',lambda event:(win.destroy(),'break')[1]);entry.focus_set()
 

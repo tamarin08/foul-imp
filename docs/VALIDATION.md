@@ -2,6 +2,12 @@
 
 Host: Windows, Python 3.14.9 (Anaconda), Tk 9.0, Eastern Standard Time. No .NET SDK was available. The original artwork and PDN were not edited.
 
+## Version 0.11
+
+The visual pass draws on Vista's reflective surface treatment, green phosphor terminal displays, and the use of fixed-width numbers on instrument panels. The references informed the mahogany trim, tinted button highlights, recessed portrait, and numeric readouts. [Microsoft's Vista overview](https://news.microsoft.com/source/2006/02/26/microsoft-unveils-windows-vista-product-lineup/) · [Computer History Museum CRT archive](https://archive.computerhistory.org/resources/access/text/2024/05/102734460-05-0001-acc.pdf#page=191) · [NASA display standard](https://www.nasa.gov/reference/appendix-f-vol-2/)
+
+160 unit tests and the desktop controller check passed. A Windows layout probe mapped all six tabs at 920 × 700 and 1200 × 820, verified the portrait drew and the task grid and focus controls stayed visible, and checked that keyboard button activation fires once. This was a geometry and interaction check in Tk.
+
 ## Version 0.6 checks
 
 130 unit tests passed. Added checks cover varied valid generated names, independent identities, persisted adoption/progress, migration without mood/task changes, malformed identity rejection, matching bundled source/notices and actual A/B/C eSpeak synthesis with only Windows on PATH. Speech is synthesized in memory without playback; streaming WAV header sizes are verified after normalization.

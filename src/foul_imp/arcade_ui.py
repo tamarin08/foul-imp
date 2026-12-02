@@ -1,7 +1,7 @@
 """ASCII arcade in an ordinary local app window, with keyboard and button controls."""
 import tkinter as tk
 from .minigames import CasketStack,RockPaperScissors,SnakeVersus
-from .theme import BG,PANEL,PHOSPHOR,PURPLE,TEXT,MAHOGANY,GlassButton
+from .theme import BG,PANEL,PHOSPHOR,PURPLE,TEXT,SCREEN,RIM,MONO,GlassButton,title_strip
 
 
 class ArcadeWindow(tk.Toplevel):
@@ -14,9 +14,9 @@ class ArcadeWindow(tk.Toplevel):
         scale=max(1.,self.winfo_fpixels('1i')/96)
         width=min(round(750*scale),self.winfo_screenwidth()-80);height=min(round(760*scale),self.winfo_screenheight()-100)
         self.geometry(f'{width}x{height}');self.minsize(min(round(650*scale),width),min(round(620*scale),height))
-        tk.Label(self,text=game.name,bg=MAHOGANY,fg=PHOSPHOR,font=('Segoe UI',18),padx=18,pady=12).pack(fill='x')
+        title_strip(self,game.name.title())
         tk.Label(self,text=game.instructions,bg=BG,fg=PURPLE,font=('Segoe UI',10),wraplength=650,padx=16,pady=8).pack(fill='x')
-        self.screen=tk.Text(self,height=23,width=58,bg='#121413',fg=PHOSPHOR,font=('Consolas',12),borderwidth=1,relief='solid',padx=16,pady=12,wrap='none',takefocus=False)
+        self.screen=tk.Text(self,height=23,width=58,bg=SCREEN,fg=PHOSPHOR,font=(MONO,12),borderwidth=0,highlightthickness=1,highlightbackground=RIM,padx=16,pady=12,wrap='none',takefocus=False)
         self.screen.pack(fill='both',expand=True,padx=16,pady=6)
         self.message=tk.Label(self,text='',bg=BG,fg=TEXT,font=('Segoe UI',10),wraplength=650,padx=16,pady=8)
         self.message.pack(fill='x')
@@ -34,7 +34,7 @@ class ArcadeWindow(tk.Toplevel):
                 self.bind(key.upper(),lambda event,c=choice:self.throw(c))
             self.focus_job=self.after_idle(self.focus_set)
         elif isinstance(game,SnakeVersus):
-            self.pause_button=GlassButton(controls,'Start round',self.toggle_snake);self.pause_button.pack(side='left',padx=6)
+            self.pause_button=GlassButton(controls,'Start round',self.toggle_snake,variant='primary');self.pause_button.pack(side='left',padx=6)
             for direction in ('left','up','down','right'):
                 GlassButton(controls,direction.title(),lambda d=direction:self.steer(d)).pack(side='left',padx=3)
             for key,direction in {'Up':'up','Down':'down','Left':'left','Right':'right','w':'up','s':'down','a':'left','d':'right','W':'up','S':'down','A':'left','D':'right'}.items():

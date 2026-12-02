@@ -1,7 +1,7 @@
 """Cancellable pet invitations and a local reaction sound cabinet."""
 import tkinter as tk
 from tkinter import ttk
-from .theme import BG,PHOSPHOR,PURPLE,TEXT,MAHOGANY,GlassButton
+from .theme import BG,PHOSPHOR,PURPLE,TEXT,MAHOGANY,SCREEN,MONO,RIM,GlassButton,title_strip
 from .sound_rules import EVENT_SOUNDS
 
 
@@ -11,10 +11,10 @@ class HazardPrompt(tk.Toplevel):
         self.on_accept=on_accept;self.on_defer=on_defer
         self.title('Foul Imp — CONTAINMENT FAILURE');self.configure(bg=BG);self.iconbitmap(str(icon))
         self.resizable(False,False)
-        tk.Label(self,text='!!! CATASTROPHIC EGO PRESSURE !!!',bg=MAHOGANY,fg=PHOSPHOR,font=('Segoe UI',16),padx=24,pady=18).pack(fill='x')
+        title_strip(self,'Catastrophic ego pressure',warning=True)
         tk.Label(self,text='You have compressed an armed little nuisance.\nBragging rights are at immediate risk.\n\nThe Imp demands '+name+'.',bg=BG,fg=TEXT,font=('Segoe UI',11),padx=24,pady=20,wraplength=520).pack()
         row=tk.Frame(self,bg=BG);row.pack(padx=24,pady=10)
-        GlassButton(row,'ACCEPT THE CHALLENGE',self.accept).pack(side='left',padx=8)
+        GlassButton(row,'Accept challenge',self.accept,variant='warning').pack(side='left',padx=8)
         GlassButton(row,'Tell him to wait',self.defer).pack(side='left',padx=8)
         tk.Label(self,text='Click his flames to cancel the entire performance.',bg=BG,fg=PURPLE,pady=12).pack()
         self.protocol('WM_DELETE_WINDOW',self.defer);self.bind('<Escape>',lambda event:self.defer())
@@ -39,14 +39,14 @@ class SoundCabinet(tk.Toplevel):
         scale=max(1,self.winfo_fpixels('1i')/96)
         self.geometry(f'{min(round(700*scale),self.winfo_screenwidth()-80)}x{min(round(680*scale),self.winfo_screenheight()-100)}')
         self.protocol('WM_DELETE_WINDOW',self.close)
-        tk.Label(self,text='THE NOISE DEPARTMENT',bg=MAHOGANY,fg=PHOSPHOR,font=('Segoe UI',18),pady=14).pack(fill='x')
+        title_strip(self,'Sound cabinet')
         body=tk.Frame(self,bg=BG,padx=18,pady=12);body.pack(fill='both',expand=True)
         tk.Label(body,text='Preview any clip. Choose a reaction, then give it a sound.\nClips over two seconds are for previews; short reactions leave room for dialogue.',bg=BG,fg=TEXT,justify='left').pack(anchor='w',pady=8)
         self.event=tk.StringVar(value='squish_proud')
         events=ttk.Combobox(body,textvariable=self.event,values=list(EVENT_SOUNDS),state='readonly');events.pack(fill='x',pady=6)
         events.bind('<<ComboboxSelected>>',lambda event:self.refresh())
         row=tk.Frame(body,bg=BG);row.pack(fill='both',expand=True,pady=6)
-        self.catalog=tk.Listbox(row,bg='#171b18',fg=PHOSPHOR,selectbackground=MAHOGANY,exportselection=False,height=10,font=('Consolas',11))
+        self.catalog=tk.Listbox(row,bg=SCREEN,fg=PHOSPHOR,selectbackground=MAHOGANY,exportselection=False,height=10,font=(MONO,11),borderwidth=0,highlightthickness=1,highlightbackground=RIM,highlightcolor=PHOSPHOR)
         self.catalog.pack(side='left',fill='both',expand=True)
         scroll=ttk.Scrollbar(row,command=self.catalog.yview);scroll.pack(side='right',fill='y');self.catalog.configure(yscrollcommand=scroll.set)
         self.names=list(player.manifest)

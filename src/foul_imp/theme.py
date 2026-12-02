@@ -2,18 +2,61 @@
 import tkinter as tk
 from tkinter import font as tkfont
 
-BG='#181416'
-PANEL='#292329'
-MAHOGANY='#552c25'
-PHOSPHOR='#b7f7c6'
-PURPLE='#a79ab6'
-TEXT='#e6dfe8'
-DIM='#b3a7b8'
+BG='#171317'
+PANEL='#262028'
+MAHOGANY='#422620'
+PHOSPHOR='#baf4c5'
+PURPLE='#baa8c6'
+TEXT='#efe7ef'
+DIM='#bcb0c0'
+BEZEL='#54382f'
+RIM='#554459'
+SCREEN='#101a16'
+SCANLINE='#15221b'
+AMBER='#ffd0a0'
+MONO='Consolas'
+
+
+def title_strip(parent, text, *, warning=False, size=16):
+    """Give small windows the same cabinet trim and title treatment."""
+    frame=tk.Frame(parent,bg=MAHOGANY,highlightthickness=1,highlightbackground=BEZEL)
+    tk.Frame(frame,bg=AMBER if warning else '#729680',height=2).pack(fill='x')
+    tk.Label(frame,text=text,bg=MAHOGANY,fg=AMBER if warning else TEXT,
+             font=('Segoe UI Semibold',size),anchor='w',padx=16,pady=10).pack(fill='x')
+    frame.pack(fill='x')
+    return frame
+
+
+class PetScreen(tk.Canvas):
+    """A recessed portrait display with a static scanline texture."""
+    def __init__(self,parent):
+        super().__init__(parent,width=190,height=146,bg=PANEL,highlightthickness=0)
+        self.photo=None
+        self.bind('<Configure>',lambda event:self.draw())
+
+    def show(self,photo):
+        if photo is not self.photo:
+            self.photo=photo
+            self.draw()
+
+    def draw(self):
+        self.delete('all')
+        width=self.winfo_width()
+        height=self.winfo_height()
+        if min(width,height)<16:
+            return
+        self.create_rectangle(2,2,width-2,height-2,fill='#100e12',outline=RIM)
+        self.create_rectangle(6,6,width-6,height-6,fill=SCREEN,outline='#304b38')
+        for row in range(9,height-7,4):
+            self.create_line(8,row,width-8,row,fill=SCANLINE)
+        if self.photo:
+            self.create_image(width/2,height/2,image=self.photo)
 
 
 class GlassButton(tk.Canvas):
-    def __init__(self,parent,text,command,**kw):
-        self.font=tkfont.Font(family='Segoe UI',size=10)
+    def __init__(self,parent,text,command,variant='standard',**kw):
+        self.font=tkfont.Font(family='Segoe UI Semibold',size=10)
+        self.variant=variant
         self.caption=text;self.command=command;self.hover=False;self.down=False
         width=self.font.measure(text)+30;height=self.font.metrics('linespace')+18
         background=parent.cget('background') if 'background' in parent.keys() else BG
@@ -22,7 +65,7 @@ class GlassButton(tk.Canvas):
         self.bind('<Enter>',lambda e:self._state(hover=True));self.bind('<Leave>',lambda e:self._state(hover=False,down=False))
         self.bind('<ButtonPress-1>',lambda e:self._state(down=True))
         self.bind('<ButtonRelease-1>',self._release)
-        self.bind('<space>',lambda e:self.invoke());self.bind('<Return>',lambda e:self.invoke())
+        self.bind('<space>',lambda e:self.activate());self.bind('<Return>',lambda e:self.activate())
         self.bind('<FocusIn>',lambda e:self.draw());self.bind('<FocusOut>',lambda e:self.draw())
         self.draw()
 
@@ -37,19 +80,28 @@ class GlassButton(tk.Canvas):
 
     def invoke(self):self.command()
 
+    def activate(self):
+        self.invoke()
+        return 'break'
+
     def set_text(self,text):
         self.caption=text;self.configure(width=self.font.measure(text)+30);self.draw()
 
     def draw(self):
         self.delete('all');w=max(int(self.cget('width')),self.winfo_width());h=max(int(self.cget('height')),self.winfo_height());r=7
-        outline=PHOSPHOR if self.hover or self.focus_get()==self else '#796174'
+        focused=self.focus_get()==self
+        surface,glass,edge,ink={
+            'standard':('#302632','#403444','#66526a',TEXT),
+            'primary':('#263f31','#36533f','#69957a',PHOSPHOR),
+            'warning':('#452a22','#5b392c','#8c664c',AMBER),
+        }[self.variant]
+        outline=ink if self.hover or focused else edge
         points=[r,1,w-r,1,w-1,1,w-1,r,w-1,h-r,w-1,h-1,w-r,h-1,r,h-1,1,h-1,1,h-r,1,r,1,1]
-        self.create_polygon(points,smooth=True,splinesteps=16,fill='#422923' if self.down else '#5b342c' if self.hover else MAHOGANY,outline=outline,width=1)
-        # Narrow beveled highlights and a glass shoulder, with a seven-pixel radius.
-        self.create_line(r+1,3,w-r-1,3,fill='#9f8b9c' if self.hover else '#897481')
-        self.create_rectangle(4,r,w-4,h//2,fill='#654d55' if self.hover else '#51414a',outline='')
-        self.create_line(5,h//2,w-5,h//2,fill='#7b6270')
-        self.create_text(w//2,h//2+1+(1 if self.down else 0),text=self.caption,fill=PHOSPHOR,font=self.font)
+        self.create_polygon(points,smooth=True,splinesteps=16,fill='#201b23' if self.down else glass if self.hover else surface,outline=outline,width=1)
+        if not self.down:
+            self.create_line(r+1,3,w-r-1,3,fill=edge)
+            self.create_rectangle(4,r,w-4,h//2,fill=glass,outline='')
+        self.create_text(w//2,h//2+(1 if self.down else 0),text=self.caption,fill=ink,font=self.font)
 
 
 class PortraitButton(tk.Canvas):
