@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import ctypes
 from datetime import datetime,timedelta
 from dataclasses import asdict
@@ -23,7 +24,7 @@ from .reactions import Reactions
 from .windows import WindowsAdapter,SingleInstance,activate_existing,quit_existing
 from .tray import Tray
 from .voice import Voice,AUDITION
-from .pet_window import NativePet
+from .pet_window import NativePet,resize_release_speed
 from .theme import GlassButton,PortraitButton,PetScreen,BG,PANEL,PHOSPHOR,TEXT,DIM,PURPLE,MAHOGANY,BEZEL,RIM,SCREEN,AMBER,MONO,title_strip
 from .calendar_sync import FeedSecret,fetch_calendar,parse_calendar
 from .sfx import SoundEffects
@@ -65,6 +66,7 @@ class App:
         self.root.configure(bg=BG)
         self.root.iconbitmap(str(ROOT/'assets/icon/foul-imp.ico'))
         self.images={};self.thumbs={};self.expression='neutral';self.manual_until=0
+        self.size_slider_samples=None
         self.load_images()
         self.bubble_window=tk.Toplevel(self.root);self.bubble_window.withdraw();self.bubble_window.overrideredirect(True)
         self.bubble_window.configure(bg='#100d10');self.bubble_window.attributes('-topmost',True)
@@ -748,17 +750,27 @@ class App:
         if not hasattr(self,'sprite_size'):return
         old_size=self.state.settings.sprite_size
         self.state.settings.sprite_size=max(128,min(768,int(float(value))))
-        if self.state.settings.sprite_size!=old_size:self.size_feedback(self.state.settings.sprite_size>old_size)
+        size=self.state.settings.sprite_size
+        if size!=old_size:
+            if self.size_slider_samples is not None:self.size_slider_samples.append((time.monotonic(),size))
+            self.size_feedback(size>old_size)
         self.place_pet()
 
     def begin_size_slider(self,event):
         self.size_slider_start=self.state.settings.sprite_size
+        self.size_slider_samples=deque([(time.monotonic(),self.size_slider_start)],maxlen=32)
 
     def finish_size_slider(self,event):
+        samples=self.size_slider_samples
+        self.size_slider_samples=None
         size=self.sprite_size.get()
-        start=getattr(self,'size_slider_start',size)
+        released_at=time.monotonic()
+        if samples and samples[-1][1]!=size:
+            samples.append((released_at,size))
         self.apply_settings()
-        self.pet_layer.finish_resize(self.state.settings.sprite_size-start)
+        if samples:
+            self.pet_layer.finish_resize(self.state.settings.sprite_size-self.size_slider_start,
+                                         resize_release_speed(samples,released_at))
 
     def size_feedback(self,growing):
         reaction=self.preview_reactions.sample('size_up' if growing else 'size_down',time.monotonic())

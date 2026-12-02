@@ -215,6 +215,37 @@ def run(report_path):
             prompt=app.challenge_prompt;before_cancel=app.state.to_dict();app.cancel_performance();prompt.accept()
             assert prompt.closed and app.challenge_prompt is None and app.arcade_window is None and app.state.to_dict()==before_cancel
             report['checks'].append('Sound cabinet saves routing; flame cancellation dismisses hazard invitations and invalidates stale acceptance')
+            post=user.PostMessageW
+            post.argtypes=[W.HWND,W.UINT,W.WPARAM,W.LPARAM]
+            def mouse(message,x,y):
+                assert post(pet.hwnd,message,int(message!=0x202),(int(y)&65535)<<16|(int(x)&65535))
+            def wait_for(condition,seconds):
+                deadline=time.monotonic()+seconds
+                while not condition() and time.monotonic()<deadline:
+                    app.root.update()
+                    time.sleep(.006)
+                assert condition()
+            with patch.object(pet,'pointer_up',wraps=pet.pointer_up) as released:
+                for batch in range(10):
+                    left,top,width,height=pet.draw_rect
+                    for _ in range(24):
+                        mouse(0x201,left+width*.51,top+height*.65)
+                        mouse(0x202,left+width*.51,top+height*.65)
+                    wait_for(lambda:released.call_count==(batch+1)*24,2)
+            assert not pet.pressed and not pet.capturing
+            report['checks'].append('240 rapid native squishes run through the Tk event loop without a crash or lost releases')
+            pet.render()
+            left,top,width,height=pet.draw_rect
+            cx,cy=TV_CORNERS['se']
+            x,y=round(left+cx*width),round(top+cy*height)
+            mouse(0x201,x,y)
+            wait_for(lambda:pet.resizing=='se',1)
+            mouse(0x200,x+45,y+35)
+            mouse(0x202,x+45,y+35)
+            wait_for(lambda:pet.resize_settle_at is not None and pet.resize_speed>0,1)
+            wait_for(lambda:pet.draw_rect[2]>=pet.size*1.05,1)
+            wait_for(lambda:pet.animation_id is None and pet.draw_rect[2]==pet.size,2)
+            report['checks'].append('A native corner release draws a visibly wider spring frame and settles at the saved size')
             app.quit();app=None
             restored=StateStore(profile).load()
             assert restored.credits==15 and restored.completed_count==1

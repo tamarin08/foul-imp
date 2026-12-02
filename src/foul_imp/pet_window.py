@@ -1,6 +1,8 @@
 """Per-pixel-alpha Win32 pet. No chroma key, outline, or replacement artwork."""
 import ctypes as C
 from ctypes import wintypes as W
+from collections import deque
+from itertools import islice
 import math
 import os
 import time
@@ -52,13 +54,31 @@ def spring(elapsed):
     wave=math.cos(elapsed*19)*math.exp(-elapsed*7)
     return (1+.12*wave,1-.22*wave)
 
-RESIZE_SETTLE_SECONDS=.46
+RESIZE_SETTLE_SECONDS=.62
 
 
-def resize_settle(elapsed,delta):
+def resize_release_speed(samples,released_at):
+    """Average size velocity over the last 120 ms, including time held still."""
+    cutoff=released_at-.12
+    if len(samples)<2 or samples[-1][0]<=cutoff:
+        return 0.
+    end_size=samples[-1][1]
+    left=samples[0]
+    if left[0]>=cutoff:
+        return abs(end_size-left[1])/max(.016,released_at-left[0])
+    for right in islice(samples,1,None):
+        if right[0]>cutoff:
+            fraction=(cutoff-left[0])/(right[0]-left[0])
+            start_size=left[1]+fraction*(right[1]-left[1])
+            return abs(end_size-start_size)/.12
+        left=right
+    return 0.
+
+
+def resize_settle(elapsed,delta,speed=0.):
     if not delta or elapsed>=RESIZE_SETTLE_SECONDS:return (1.,1.)
-    strength=1+1.3*min(1,(abs(delta)-1)/319)
-    overshoot=math.copysign(.062*strength,delta)*math.sin(elapsed*23)*math.exp(-elapsed*8)
+    strength=1+1.25*min(1,(abs(delta)-1)/319)+.9*min(1,speed/750)
+    overshoot=math.copysign(.073*strength,delta)*math.sin(elapsed*21)*math.exp(-elapsed*5.5)
     return (1+overshoot,1+.8*overshoot)
 
 
@@ -72,6 +92,10 @@ class NativePet:
         self.resizing=None
         self.resize_settle_at=None
         self.resize_delta=0
+        self.resize_speed=0.
+        self.resize_samples=deque(maxlen=32)
+        self.pointer_events=deque()
+        self.capturing=False
         self.down_flame=False
         self.level_provider=None
         self.on_layout=None
@@ -81,6 +105,7 @@ class NativePet:
         self.activation_message=self.user.RegisterWindowMessageW(activation_message_name)
         self.activation_message_name=activation_message_name
         self._bind();self._start();self._window();self.render()
+        self.pointer_job=self.root.after(16,self.drain_pointer_events)
 
     def _bind(self):
         u,g,p,k=self.user,self.gdi,self.gdip,self.kernel
@@ -94,6 +119,7 @@ class NativePet:
         bind(u,'SetCapture',[W.HWND],W.HWND);bind(u,'ReleaseCapture',[])
         bind(u,'LoadCursorW',[W.HINSTANCE,C.c_void_p],W.HANDLE);bind(u,'SetCursor',[W.HANDLE],W.HANDLE)
         bind(u,'ScreenToClient',[W.HWND,C.POINTER(W.POINT)])
+        bind(u,'ClientToScreen',[W.HWND,C.POINTER(W.POINT)])
         self.cursors={key:u.LoadCursorW(None,C.c_void_p(value)) for key,value in {'arrow':32512,'nw':32642,'se':32642,'ne':32643,'sw':32643}.items()}
         bind(u,'UpdateLayeredWindow',[W.HWND,W.HDC,C.POINTER(W.POINT),C.POINTER(W.SIZE),W.HDC,C.POINTER(W.POINT),W.DWORD,C.c_void_p,W.DWORD])
         bind(g,'CreateCompatibleDC',[W.HDC],W.HDC)
@@ -142,7 +168,7 @@ class NativePet:
         left,top,width,height=self.draw_rect
         return resize_corner((x-left)/width,(y-top)/height,self.size)
 
-    def pointer_down(self,x,y,screen_x,screen_y):
+    def pointer_down(self,x,y,screen_x,screen_y,at=None):
         self.resizing=self._corner_point(x,y)
         self.resize_settle_at=None
         self.pressed=True;self.dragged=False
@@ -151,11 +177,12 @@ class NativePet:
         if self.down_flame:self.events.put('pet_flame')
         self.down_dial=not self.resizing and in_dial((x-left)/width,(y-top)/height)
         self.drag=(screen_x,screen_y,self.x,self.y);self.resize_start=self.size
-        self.user.SetCapture(self.hwnd)
+        self.resize_samples.clear()
+        if self.resizing:self.resize_samples.append((time.monotonic() if at is None else at,self.size))
         if self.resizing:self.render()
         elif not self.down_dial and not self.down_flame:self.render(1.10,.78)
 
-    def pointer_move(self,screen_x,screen_y):
+    def pointer_move(self,screen_x,screen_y,at=None):
         if not self.pressed:return
         dx=screen_x-self.drag[0];dy=screen_y-self.drag[1]
         if abs(dx)+abs(dy)>5:self.dragged=True
@@ -163,23 +190,26 @@ class NativePet:
         if self.resizing:
             previous=self.size
             self.size,self.x,self.y=resized_geometry(self.resize_start,self.drag[2],self.drag[3],self.resizing,dx,dy)
-            if self.size!=previous:self.expression=resize_expression((1 if self.size>previous else -1)*max(abs(self.size-self.resize_start),1))
+            if self.size!=previous:
+                self.resize_samples.append((time.monotonic() if at is None else at,self.size))
+                self.expression=resize_expression((1 if self.size>previous else -1)*max(abs(self.size-self.resize_start),1))
             self.render()
         else:
             self.x=self.drag[2]+dx;self.y=self.drag[3]+dy
             self.user.SetWindowPos(self.hwnd,None,self.x,self.y,0,0,0x1|0x4|0x10)
         if self.on_layout:self.on_layout()
 
-    def pointer_up(self,x=None,y=None,cancelled=False):
+    def pointer_up(self,x=None,y=None,cancelled=False,at=None):
         if not self.pressed:return
-        self.pressed=False;self.user.ReleaseCapture()
+        self.pressed=False
         if self.resizing:
             self.resizing=None
             self.events.put(('pet_resize',self.size,self.x,self.y))
             if cancelled or self.size==self.resize_start:
                 self.render_current()
             else:
-                self.finish_resize(self.size-self.resize_start)
+                speed=resize_release_speed(self.resize_samples,time.monotonic() if at is None else at)
+                self.finish_resize(self.size-self.resize_start,speed)
             return
         if self.dragged:self.events.put(('pet_move',self.x,self.y))
         elif not cancelled and self.down_dial and x is not None:
@@ -188,6 +218,35 @@ class NativePet:
         if not self.down_dial and not self.down_flame:
             self.squish()
             if not self.dragged and not cancelled:self.events.put('pet_squish')
+
+    def drain_pointer_events(self):
+        # Win32 can invoke the window procedure while Tcl is dispatching messages.
+        # Keep drawing, Tk timers and app callbacks on Tk's event loop.
+        try:
+            for _ in range(min(32,len(self.pointer_events))):
+                kind,x,y,screen_x,screen_y,at=self.pointer_events.popleft()
+                if kind=='down':
+                    self.pointer_down(x,y,screen_x,screen_y,at)
+                elif kind=='move':
+                    self.pointer_move(screen_x,screen_y,at)
+                elif kind=='up':
+                    if self.resizing:
+                        self.pointer_move(screen_x,screen_y,at)
+                    self.pointer_up(x,y,at=at)
+                else:
+                    self.pointer_up(cancelled=True,at=at)
+        finally:
+            if not self.closed:self.pointer_job=self.root.after(16,self.drain_pointer_events)
+
+    def queue_pointer(self,kind,hwnd,lp):
+        x,y=self._point(lp)
+        point=W.POINT(x,y)
+        self.user.ClientToScreen(hwnd,C.byref(point))
+        event=(kind,x,y,point.x,point.y,time.monotonic())
+        if kind=='move' and self.pointer_events and self.pointer_events[-1][0]=='move':
+            self.pointer_events[-1]=event
+        else:
+            self.pointer_events.append(event)
 
     def _proc(self,hwnd,msg,wp,lp):
         try:
@@ -198,16 +257,22 @@ class NativePet:
                 corner=self.resizing or self._corner_point(p.x,p.y)
                 self.user.SetCursor(self.cursors[corner or 'arrow']);return 1
             if msg==0x201:
-                p=W.POINT();self.user.GetCursorPos(C.byref(p));self.pointer_down(*self._point(lp),p.x,p.y)
+                self.queue_pointer('down',hwnd,lp)
+                self.capturing=True
+                self.user.SetCapture(hwnd)
                 return 0
-            if msg==0x200 and self.pressed:
-                p=W.POINT();self.user.GetCursorPos(C.byref(p));self.pointer_move(p.x,p.y)
+            if msg==0x200 and self.capturing:
+                self.queue_pointer('move',hwnd,lp)
                 return 0
-            if msg==0x202 and self.pressed:
-                self.pointer_up(*self._point(lp))
+            if msg==0x202 and self.capturing:
+                self.queue_pointer('up',hwnd,lp)
+                self.capturing=False
+                self.user.ReleaseCapture()
                 return 0
-            if msg==0x215 and self.pressed:
-                self.pointer_up(cancelled=True);return 0
+            if msg==0x215 and self.capturing:
+                self.capturing=False
+                self.queue_pointer('cancel',hwnd,0)
+                return 0
             if msg==0x205:
                 p=W.POINT();self.user.GetCursorPos(C.byref(p));self.events.put(('pet_menu',p.x,p.y));return 0
             if msg==0x10:self.events.put('quit');return 0
@@ -277,14 +342,14 @@ class NativePet:
         self.user.SetWindowPos(self.hwnd,W.HWND(-1 if self.topmost else -2),self.x,self.y,dim,dim,0x10|0x40)
 
     def squish(self):
-        if self.reduce_motion:self.render();return
-        self.release_at=time.monotonic()
-        if self.animation_id:self.root.after_cancel(self.animation_id)
-        self._animate()
+        if not self.reduce_motion:self.release_at=time.monotonic()
+        self.render_current()
+        self._ensure_animation()
 
-    def finish_resize(self,delta):
+    def finish_resize(self,delta,speed=0.):
         if delta and not self.reduce_motion:
             self.resize_delta=delta
+            self.resize_speed=speed
             self.resize_settle_at=time.monotonic()
             self._ensure_animation()
         self.render_current()
@@ -312,7 +377,7 @@ class NativePet:
     def _pose(self,now):
         if self.reduce_motion:return (1.,1.)
         if self.resize_settle_at is not None and now-self.resize_settle_at<RESIZE_SETTLE_SECONDS:
-            return resize_settle(now-self.resize_settle_at,self.resize_delta)
+            return resize_settle(now-self.resize_settle_at,self.resize_delta,self.resize_speed)
         if self.resting:return (1.,1.)
         if self.release_at is not None and now-self.release_at<.65:return spring(now-self.release_at)
         if self.gesture=='tippy' and now<self.gesture_until:return gesture_pose('tippy',now-self.gesture_started)
@@ -344,6 +409,7 @@ class NativePet:
     def close(self):
         if self.closed:return
         self.closed=True
+        self.root.after_cancel(self.pointer_job)
         if self.animation_id:self.root.after_cancel(self.animation_id)
         self.user.DestroyWindow(self.hwnd);self._dispose_surface()
         for image in self.images.values():self.gdip.GdipDisposeImage(image)

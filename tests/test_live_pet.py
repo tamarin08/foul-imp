@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest,sys,random,io,wave,math
 from array import array
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from foul_imp.pet_window import RESIZE_SETTLE_SECONDS,in_dial,resize_corner,resize_expression,resize_settle
+from foul_imp.pet_window import RESIZE_SETTLE_SECONDS,in_dial,resize_corner,resize_expression,resize_release_speed,resize_settle
 from foul_imp.behaviors import BehaviorScheduler
 from foul_imp.voice import colour_voice,bundled_command
 from foul_imp.core import State
@@ -20,13 +20,22 @@ class LivePet(unittest.TestCase):
         self.assertEqual([resize_expression(x) for x in (-5,-40,-100)],['disappointed','peeved','frustrated'])
     def test_resize_spring_scales_in_both_directions_and_settles(self):
         at=.05
-        old_amplitude=.062*math.sin(at*23)*math.exp(-at*8)
-        self.assertAlmostEqual(resize_settle(at,1)[0]-1,old_amplitude)
+        self.assertGreater(resize_settle(at,1)[0]-1,.04)
         self.assertLess(resize_settle(at,1)[0],resize_settle(at,160)[0])
         self.assertLess(resize_settle(at,-160)[0],resize_settle(at,-1)[0])
+        self.assertLess(resize_settle(at,160)[0],resize_settle(at,160,750)[0])
+        self.assertGreater(resize_settle(at,-160)[0],resize_settle(at,-160,750)[0])
+        self.assertEqual(resize_settle(at,160,750),resize_settle(at,160,1500))
         self.assertEqual(resize_settle(at,320),resize_settle(at,640))
         self.assertEqual(resize_settle(at,0),(1.,1.))
         self.assertEqual(resize_settle(RESIZE_SETTLE_SECONDS,640),(1.,1.))
+    def test_resize_release_speed_measures_recent_motion(self):
+        slow=[(0.,256),(.24,280),(.3,286)]
+        fast=[(0.,256),(.24,256),(.3,286)]
+        self.assertAlmostEqual(resize_release_speed(slow,.3),100)
+        self.assertAlmostEqual(resize_release_speed(fast,.3),250)
+        self.assertAlmostEqual(resize_release_speed([(0.,286),(.06,256)],.06),500)
+        self.assertEqual(resize_release_speed(fast,.5),0)
     def context(self):return dict(awake=True,paused=False,rest_hours=False,focus=False,obligations=False,leisure=False,busy=False,invites=False,enabled=False)
     def test_chatter_waits_then_varies_interval(self):
         scheduler=BehaviorScheduler(0,random.Random(4));self.assertTrue(180<=scheduler.next_chatter<=360)
