@@ -96,6 +96,39 @@ def run(report_path):
             app.commit_pet_resize(*event[1:]);assert app.sprite_size.get()==grown
             report['checks'].append('Native corner drag resizes, survives presentation ticks, and saves the size')
             report['checks'].append('Idle chatter reaches dialogue routing; bubble alpha matches pet; resize faces change before release')
+            from .core import AppGroup
+            app.open_ban_manager()
+            manager=app.ban_manager
+            manager.groups.append(AppGroup('Steam games'))
+            manager.index=1
+            library=profile/'Example Steam Library'
+            steamapps=library/'steamapps'
+            binaries=[]
+            for number,name in enumerate(('Example One','Example Two','Missing Executable')):
+                folder=steamapps/'common'/name
+                folder.mkdir(parents=True)
+                if number < 2:
+                    executable=folder/(name+'.exe')
+                    executable.touch()
+                    binaries.append(str(executable))
+                (steamapps/f'appmanifest_{number}.acf').write_text(
+                    f'"AppState"\n{{\n"name" "{name}"\n"installdir" "{name}"\n}}',encoding='utf-8')
+            with patch('foul_imp.ban_manager.steam_root',return_value=library):
+                manager.steam()
+                picker=manager.picker
+                deadline=time.monotonic()+5
+                while picker.wait_job is not None and time.monotonic()<deadline:
+                    picker.update()
+                    time.sleep(.02)
+            assert len(picker.games)==3 and len(picker.matches)==2
+            picker.select_all()
+            assert len(picker.tree.selection())==2
+            picker.add()
+            manager.add_paths([binaries[0].upper(),r'C:\Windows\Tool.exe'])
+            assert manager.paths()==binaries and not app.state.settings.app_groups
+            manager.save()
+            assert len(app.state.settings.selected_apps())==2
+            report['checks'].append('EZ Ban Manager scans a disposable Steam library, adds multiple matched games and saves the reviewed group')
             task=app.engine.add_task('Isolated packaged runtime check',repeat='daily')
             app.engine.start_focus(task.id,25)
             now=utcnow();local=now.astimezone()
@@ -155,6 +188,7 @@ def run(report_path):
             assert restored.imp.voice_seed==adopted_voice
             assert restored.pet.care_count==2
             assert sum(restored.focus_history.values())==2
+            assert restored.settings.app_groups[0].name=='Steam games'
             report['checks'].append('Task, idempotent reward, recurrence, transparency, pause, save and reload')
             secret=FeedSecret(profile/'synthetic.dpapi');value='https://example.invalid/synthetic.ics'
             secret.save(value);assert secret.load()==value;secret.clear()

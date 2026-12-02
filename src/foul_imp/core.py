@@ -50,6 +50,27 @@ def protected(path: str) -> bool:
     return (p.name.casefold() in PROTECTED_NAMES or
             any(x.casefold() in {'windows', 'windowsapps'} for x in p.parts))
 
+def validate_target(path):
+    if not isinstance(path,str) or len(path)>1024 or not PureWindowsPath(path).is_absolute() or PureWindowsPath(path).suffix.lower()!='.exe' or protected(path):
+        raise ValueError('Invalid or protected executable target')
+
+
+@dataclass
+class AppGroup:
+    name: str
+    enabled: bool = True
+    paths: list[str] = field(default_factory=list)
+
+    def validate(self):
+        if not isinstance(self.name,str) or not self.name.strip() or len(self.name)>48 or any(ord(c)<32 for c in self.name):
+            raise ValueError('Use a group name of 1–48 characters')
+        if type(self.enabled) is not bool or not isinstance(self.paths,list) or len(self.paths)>1024:
+            raise ValueError('Invalid app group')
+        for path in self.paths:
+            validate_target(path)
+        if len({exact_path(path) for path in self.paths})!=len(self.paths):
+            raise ValueError('Duplicate apps in group')
+
 
 @dataclass
 class Task:
@@ -83,6 +104,8 @@ class Settings:
     active_start: int = 8
     active_end: int = 22
     targets: list[str] = field(default_factory=list)
+    app_groups: list[AppGroup] = field(default_factory=list)
+
     topmost: bool = True
     sprite_size: int = 256
     pet_x: int | None = None
@@ -111,6 +134,13 @@ class Settings:
     idle_chatter: bool = True
     arcade_invites: bool = True
     challenge_interval_minutes: int = 30
+
+    def selected_apps(self):
+        selected={exact_path(path) for path in self.targets}
+        for group in self.app_groups:
+            if group.enabled:
+                selected.update(exact_path(path) for path in group.paths)
+        return selected
 
     def active_hours(self, local: datetime) -> bool:
         if self.active_start == self.active_end:
@@ -152,7 +182,15 @@ class State:
         settings_data = data.pop('settings')
         if not isinstance(settings_data, dict):
             raise ValueError('Invalid settings')
-        settings = Settings(**settings_data)
+        settings_data = dict(settings_data)
+        groups = settings_data.pop('app_groups',[])
+        if not isinstance(groups,list) or len(groups)>32 or any(not isinstance(group,dict) for group in groups):
+            raise ValueError('Invalid app groups')
+        settings = Settings(**settings_data,app_groups=[AppGroup(**group) for group in groups])
+        for group in settings.app_groups:
+            group.validate()
+        if len({group.name.strip().casefold() for group in settings.app_groups})!=len(groups):
+            raise ValueError('Duplicate app group names')
         sites = settings.browser_targets
         if not isinstance(sites,list) or len(sites)>len(BROWSER_TARGETS) or any(not isinstance(site,str) or site not in BROWSER_TARGETS for site in sites) or len(set(sites))!=len(sites):
             raise ValueError('Invalid browser targets')
@@ -207,8 +245,7 @@ class State:
         if not isinstance(settings.targets,list) or len(settings.targets)>100:
             raise ValueError('Invalid targets')
         for p in settings.targets:
-            if not isinstance(p,str) or len(p)>1024 or not PureWindowsPath(p).is_absolute() or PureWindowsPath(p).suffix.lower()!='.exe' or protected(p):
-                raise ValueError('Invalid or protected executable target')
+            validate_target(p)
         if type(s.latched) is not bool or not isinstance(s.focus_remaining,(int,float)) or isinstance(s.focus_remaining,bool) or not math.isfinite(s.focus_remaining) or not 0<=s.focus_remaining<=8*3600:
             raise ValueError('Invalid runtime state')
         instant(s.leisure_until); instant(s.pause_until)
@@ -270,7 +307,7 @@ class Engine:
         if not available: return Decision('allow','Activity adapter unavailable; allowing access')
         if self.paused(now): return Decision('allow','Paused for you')
         if not cfg.active_hours(local): return Decision('allow','Outside active hours')
-        if target is not None and (protected(target) or exact_path(target) not in {exact_path(x) for x in cfg.targets}):
+        if target is not None and (protected(target) or exact_path(target) not in cfg.selected_apps()):
             return Decision('allow','Unselected or protected application')
         if self.leisure(now): return Decision('allow','Earned leisure is active')
         if not self.obligations(now): return Decision('allow','No active obligations')

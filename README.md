@@ -1,4 +1,8 @@
-# Foul Imp 0.12.0
+# Foul Imp 0.13.0
+
+Open **EZ Ban Manager** from the pet's control panel or **Settings & voice**. Create groups such as Games or Streaming and switch each group on or off. Existing selections appear under **Ungrouped**. Add several EXEs at once, capture a running app, or move selected apps between groups. An app stays selected as long as it belongs to an enabled group or Ungrouped.
+
+The **Steam library** picker discovers installed games from local Steam manifests on each player's PC. Use **Choose library folder** for a custom location. Search by game name, choose **Select matched games** to select the visible matches in bulk, and use **Choose another EXE** if a suggestion points to a launcher. Review the exact paths, add the selections to the current group, then choose **Save changes**. Games installed later can be added by reopening the picker. Foul Imp needs no Steam account credentials and applies the existing focus and Preview settings to saved groups.
 
 Opt-in Chrome site controls are available in **Settings & voice → Chrome site controls**. Select and save the sites you want, then choose **Set up Chrome**. Load the copied extension folder from chrome://extensions with Developer mode enabled. In **Foul Imp Focus**, grant access to the selected sites and turn on controls. Enable desktop enforcement and turn Preview off when ready. See [Browser setup and coverage](docs/BROWSER_CONTROLS.md).
 
@@ -54,11 +58,13 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.12.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.13.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 
 Releases are stored in versioned folders so a running older EXE cannot block the new build. `dist/latest.json` identifies the latest release, and `dist/Foul Imp.exe` is refreshed as a convenience alias when Windows permits it. Build metadata includes the release EXE's SHA-256 hash.
+
+Share the versioned EXE to distribute the Windows x64 app. Each Windows account creates its own local profile on first launch. Steam libraries, selected apps and other user settings are read or saved at runtime.
 
 **Start Foul Imp.vbs** now prefers the built EXE and falls back to Python when no build exists. Developers can use **Start Foul Imp.cmd** or the command below to run from source with diagnostics; source execution needs Python 3.11+ with Tk. The desktop pet works offline; only an explicitly configured calendar-feed scan uses the network.
 

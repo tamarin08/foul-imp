@@ -1,0 +1,407 @@
+"""Review and edit opted-in executable groups without changing runtime policy."""
+from copy import deepcopy
+from pathlib import Path, PureWindowsPath
+from queue import Queue, Empty
+import threading
+import tkinter as tk
+from tkinter import ttk, filedialog, simpledialog, messagebox
+
+from .core import AppGroup, exact_path, validate_target
+from .steam_library import scan_library, steam_root
+from .theme import BG, PANEL, TEXT, PHOSPHOR, GlassButton, title_strip
+
+
+class BanManager(tk.Toplevel):
+    def __init__(self,parent,settings,on_save,foreground,icon):
+        super().__init__(parent)
+        self.title('EZ Ban Manager')
+        self.configure(bg=BG)
+        self.iconbitmap(str(icon))
+        self.on_save=on_save
+        self.foreground=foreground
+        self.direct=deepcopy(settings.targets)
+        self.groups=deepcopy(settings.app_groups)
+        self.index=0
+        self.capture_job=None
+        self.picker=None
+        width=min(900,self.winfo_screenwidth()-60)
+        height=min(610,self.winfo_screenheight()-90)
+        self.geometry(f'{width}x{height}')
+        self.protocol('WM_DELETE_WINDOW',self.close)
+        self.bind('<Escape>',lambda event:self.close())
+        title_strip(self,'EZ Ban Manager')
+        body=tk.Frame(self,bg=BG,padx=14,pady=12)
+        body.pack(fill='both',expand=True)
+        columns=tk.Frame(body,bg=BG)
+        columns.pack(fill='both',expand=True)
+        sidebar=tk.Frame(columns,bg=BG)
+        sidebar.pack(side='left',fill='y',padx=(0,12))
+        tk.Label(sidebar,text='Groups',bg=BG,fg=PHOSPHOR,anchor='w').pack(fill='x')
+        self.group_list=tk.Listbox(sidebar,width=25,bg=PANEL,fg=TEXT,exportselection=False)
+        self.group_list.pack(fill='both',expand=True,pady=6)
+        self.group_list.bind('<<ListboxSelect>>',self.select_group)
+        for label,action in [('New group…',self.new_group),('Rename…',self.rename),('Enable / disable',self.toggle),('Delete group…',self.delete_group)]:
+            GlassButton(sidebar,label,action).pack(anchor='w',pady=2)
+        main=tk.Frame(columns,bg=BG)
+        main.pack(side='left',fill='both',expand=True)
+        header=tk.Frame(main,bg=BG)
+        header.pack(fill='x',pady=(0,6))
+        self.heading=tk.Label(header,bg=BG,fg=PHOSPHOR,anchor='w',font=('Segoe UI Semibold',12))
+        self.heading.pack(side='left')
+        GlassButton(header,'Steam library…',self.steam,variant='primary').pack(side='right')
+        table=tk.Frame(main,bg=BG)
+        table.pack(fill='both',expand=True)
+        self.apps=ttk.Treeview(table,columns=('app','path'),show='headings',selectmode='extended')
+        self.apps.heading('app',text='Executable')
+        self.apps.heading('path',text='Exact path')
+        self.apps.column('app',width=130,stretch=False)
+        self.apps.column('path',width=390,minwidth=120)
+        scroll=ttk.Scrollbar(table,command=self.apps.yview)
+        self.apps.configure(yscrollcommand=scroll.set)
+        scroll.pack(side='right',fill='y')
+        horizontal=ttk.Scrollbar(table,orient='horizontal',command=self.apps.xview)
+        self.apps.configure(xscrollcommand=horizontal.set)
+        horizontal.pack(side='bottom',fill='x')
+        self.apps.pack(fill='both',expand=True)
+        row=tk.Frame(main,bg=BG)
+        row.pack(fill='x',pady=8)
+        for label,action in [('Browse EXEs…',self.browse),('Capture app',self.capture),('Move selected…',self.move),('Remove',self.remove)]:
+            GlassButton(row,label,action).pack(side='left',padx=(0,5))
+        self.note=tk.Label(body,bg=BG,fg=TEXT,anchor='w',justify='left',wraplength=max(380,width-45))
+        self.note.pack(fill='x',pady=6)
+        actions=tk.Frame(body,bg=BG)
+        actions.pack(fill='x')
+        GlassButton(actions,'Save changes',self.save,variant='primary').pack(side='right')
+        GlassButton(actions,'Cancel',self.close).pack(side='right',padx=8)
+        self.render()
+        self.note.configure(text='Select a group, then add apps. Saved groups follow your existing focus and Preview settings.')
+
+    def paths(self,index=None):
+        index=self.index if index is None else index
+        return self.direct if index==0 else self.groups[index-1].paths
+
+    def render(self):
+        self.group_list.delete(0,'end')
+        self.group_list.insert('end',f'Ungrouped  ({len(self.direct)})')
+        for group in self.groups:
+            self.group_list.insert('end',f'{group.name}  ({len(group.paths)})'+(' · Off' if not group.enabled else ''))
+        self.group_list.selection_set(self.index)
+        self.heading.configure(text='Ungrouped apps' if self.index==0 else self.groups[self.index-1].name)
+        self.apps.delete(*self.apps.get_children())
+        for index,path in enumerate(self.paths()):
+            self.apps.insert('','end',iid=str(index),values=(PureWindowsPath(path).name,path))
+
+    def select_group(self,event=None):
+        selection=self.group_list.curselection()
+        if selection and selection[0]!=self.index:
+            self.index=selection[0]
+            self.render()
+
+    def name_prompt(self,initial=''):
+        value=simpledialog.askstring('Group name','Name this group',initialvalue=initial,parent=self)
+        if value is None:
+            return None
+        value=value.strip()
+        try:
+            AppGroup(value).validate()
+            if any(group.name.casefold()==value.casefold() and group.name!=initial for group in self.groups):
+                raise ValueError('A group already has that name.')
+        except ValueError as error:
+            self.note.configure(text=str(error))
+            return None
+        return value
+
+    def new_group(self):
+        if len(self.groups)>=32:
+            self.note.configure(text='You can keep up to 32 groups.')
+            return
+        name=self.name_prompt()
+        if name:
+            self.groups.append(AppGroup(name))
+            self.index=len(self.groups)
+            self.render()
+
+    def rename(self):
+        if self.index:
+            group=self.groups[self.index-1]
+            name=self.name_prompt(group.name)
+            if name:
+                group.name=name
+                self.render()
+
+    def toggle(self):
+        if self.index:
+            group=self.groups[self.index-1]
+            group.enabled=not group.enabled
+            self.render()
+
+    def delete_group(self):
+        if self.index and messagebox.askyesno('Delete group','Remove this group and its app selections?',parent=self):
+            del self.groups[self.index-1]
+            self.index=max(0,self.index-1)
+            self.render()
+
+    def add_paths(self,paths,index=None,*,show_note=True):
+        index=self.index if index is None else index
+        target=self.paths(index)
+        limit=100 if index==0 else 1024
+        known={exact_path(path) for path in target}
+        before=len(target)
+        for value in paths:
+            path=str(value)
+            try:
+                validate_target(path)
+            except ValueError:
+                continue
+            key=exact_path(path)
+            if key not in known and len(target)<limit:
+                target.append(path)
+                known.add(key)
+        self.render()
+        if show_note:
+            self.note.configure(text=f'Added {len(target)-before}. Duplicates, protected apps and apps over the group limit were skipped.')
+
+    def browse(self):
+        paths=filedialog.askopenfilenames(parent=self,title='Choose executables',filetypes=[('Windows executables','*.exe')])
+        if paths:
+            self.add_paths(paths)
+
+    def capture(self):
+        if self.capture_job is not None:
+            return
+        destination=self.paths()
+        self.note.configure(text='Switch to the app you want to add within 5 seconds.')
+        def identify():
+            self.capture_job=None
+            app=self.foreground()
+            index=next((i for i in range(len(self.groups)+1) if self.paths(i) is destination),None)
+            if app and index is not None:
+                self.add_paths([app.path],index)
+            else:
+                self.note.configure(text='No eligible foreground app found. Try again or browse for its EXE.')
+        self.capture_job=self.after(5000,identify)
+
+    def move(self):
+        indexes=[int(iid) for iid in self.apps.selection()]
+        if not indexes:
+            return
+        options=['Ungrouped']+[group.name for group in self.groups]
+        window=tk.Toplevel(self)
+        window.title('Move selected apps')
+        window.configure(bg=BG)
+        available=[i for i in range(len(options)) if i!=self.index]
+        if not available:
+            window.destroy()
+            self.note.configure(text='Create a group before moving apps.')
+            return
+        choice=ttk.Combobox(window,values=[options[i] for i in available],state='readonly')
+        choice.pack(padx=14,pady=12,fill='x')
+        choice.current(0)
+        source_index=self.index
+        selection=[self.paths(source_index)[i] for i in indexes]
+        def transfer():
+            target_index=available[choice.current()]
+            self.add_paths(selection,target_index,show_note=False)
+            keys={exact_path(path) for path in self.paths(target_index)}
+            moved={exact_path(path) for path in selection if exact_path(path) in keys}
+            original=self.paths(source_index)
+            original[:]=[path for path in original if exact_path(path) not in moved]
+            window.destroy()
+            self.render()
+            self.note.configure(text=f'Moved {len(moved)} selected apps.')
+        GlassButton(window,'Move apps',transfer,variant='primary').pack(padx=14,pady=(0,12))
+        window.transient(self)
+        window.grab_set()
+
+    def remove(self):
+        paths=self.paths()
+        for index in sorted(map(int,self.apps.selection()),reverse=True):
+            del paths[index]
+        self.render()
+
+    def steam(self):
+        if self.picker is not None and self.picker.winfo_exists():
+            self.picker.lift()
+            return
+        self.picker=SteamPicker(self,self.add_paths)
+        self.picker.transient(self)
+        self.picker.grab_set()
+
+    def save(self):
+        try:
+            self.on_save(self.direct,self.groups)
+        except (OSError,ValueError) as error:
+            self.note.configure(text=str(error))
+            return
+        self.close()
+
+    def close(self):
+        if self.capture_job is not None:
+            self.after_cancel(self.capture_job)
+        if self.picker is not None and self.picker.winfo_exists():
+            self.picker.close()
+        self.destroy()
+        return 'break'
+
+
+class SteamPicker(tk.Toplevel):
+    def __init__(self,parent,on_add):
+        super().__init__(parent)
+        self.title('Steam library')
+        self.configure(bg=BG)
+        self.on_add=on_add
+        self.results=Queue()
+        self.games=[]
+        self.matches={}
+        self.wait_job=None
+        self.protocol('WM_DELETE_WINDOW',self.close)
+        self.bind('<Escape>',lambda event:self.close())
+        title_strip(self,'Steam library')
+        body=tk.Frame(self,bg=BG,padx=14,pady=12)
+        body.pack(fill='both',expand=True)
+        self.geometry(f'{min(940,self.winfo_screenwidth()-60)}x{min(580,self.winfo_screenheight()-90)}')
+        controls=tk.Frame(body,bg=BG)
+        controls.pack(fill='x')
+        self.query=tk.StringVar(master=self)
+        tk.Label(controls,text='Find a game',bg=BG,fg=TEXT).pack(side='left',padx=(0,8))
+        ttk.Entry(controls,textvariable=self.query).pack(side='left',fill='x',expand=True,padx=(0,8))
+        GlassButton(controls,'Choose library folder…',self.pick_folder).pack(side='right')
+        self.query.trace_add('write',lambda *args:self.render())
+        table=tk.Frame(body,bg=BG)
+        table.pack(fill='both',expand=True,pady=8)
+        self.tree=ttk.Treeview(table,columns=('game','exe','path'),show='headings',selectmode='extended')
+        for key,label,width in [('game','Game',200),('exe','Suggested EXE',180),('path','Exact path',480)]:
+            self.tree.heading(key,text=label)
+            self.tree.column(key,width=width)
+        scroll=ttk.Scrollbar(table,command=self.tree.yview)
+        self.tree.configure(yscrollcommand=scroll.set)
+        scroll.pack(side='right',fill='y')
+        horizontal=ttk.Scrollbar(table,orient='horizontal',command=self.tree.xview)
+        self.tree.configure(xscrollcommand=horizontal.set)
+        horizontal.pack(side='bottom',fill='x')
+        self.tree.pack(fill='both',expand=True)
+        self.tree.bind('<Double-1>',lambda event:self.alternatives())
+        self.tree.bind('<Control-a>',lambda event:self.select_all())
+        self.note=tk.Label(body,bg=BG,fg=TEXT,anchor='w',wraplength=690,justify='left')
+        self.note.pack(fill='x')
+        actions=tk.Frame(body,bg=BG)
+        actions.pack(fill='x',pady=(8,0))
+        GlassButton(actions,'Choose another EXE…',self.alternatives).pack(side='left')
+        GlassButton(actions,'Select matched games',self.select_all).pack(side='left',padx=8)
+        GlassButton(actions,'Add selected games',self.add,variant='primary').pack(side='right')
+        self.scan()
+
+    def scan(self,folder=None):
+        if self.wait_job is not None:
+            return
+        self.note.configure(text='Reading local Steam manifests…')
+        def work():
+            try:
+                root=folder or steam_root()
+                self.results.put((scan_library(root) if root else [],None))
+            except (OSError,ValueError) as error:
+                self.results.put(([],str(error)))
+        threading.Thread(target=work,daemon=True).start()
+        self.wait_job=self.after(100,self.poll)
+
+    def pick_folder(self):
+        if self.wait_job is None:
+            folder=filedialog.askdirectory(parent=self,title='Choose a Steam library or steamapps folder')
+            if folder:
+                self.scan(Path(folder))
+
+    def poll(self):
+        self.wait_job=None
+        try:
+            self.games,error=self.results.get_nowait()
+        except Empty:
+            self.wait_job=self.after(100,self.poll)
+            return
+        self.matches={i:game.executables[0] for i,game in enumerate(self.games) if game.executables}
+        self.note.configure(text=error or (f'{len(self.games)} installed games. Review suggested paths, then Ctrl-click or Shift-click to add several.' if self.games else 'No installed games found. Choose a Steam library folder.'))
+        self.render()
+
+    def render(self):
+        query=self.query.get().strip().casefold()
+        self.tree.delete(*self.tree.get_children())
+        for index,game in enumerate(self.games):
+            if query and query not in game.name.casefold():
+                continue
+            match=self.matches.get(index)
+            self.tree.insert('','end',iid=str(index),values=(game.name,match.name if match else 'Choose EXE',str(match or game.folder)))
+
+    def alternatives(self):
+        selection=self.tree.selection()
+        if len(selection)!=1:
+            self.note.configure(text='Select one game to choose its executable.')
+            return
+        index=int(selection[0])
+        game=self.games[index]
+        dialog=tk.Toplevel(self)
+        dialog.title(f'Executable for {game.name}')
+        dialog.configure(bg=BG)
+        title_strip(dialog,'Choose the game executable',size=14)
+        choices=tk.Listbox(dialog,width=76,height=8,bg=PANEL,fg=TEXT,exportselection=False)
+        choices.pack(fill='both',expand=True,padx=12,pady=10)
+        for candidate in game.executables:
+            choices.insert('end',str(candidate.relative_to(game.folder)))
+        if game.executables:
+            choices.selection_set(0)
+        row=tk.Frame(dialog,bg=BG)
+        row.pack(fill='x',padx=12,pady=(0,12))
+        dialog.transient(self)
+        dialog.grab_set()
+
+        def close():
+            dialog.destroy()
+            self.grab_set()
+
+        def save(path):
+            try:
+                validate_target(str(path))
+            except ValueError as error:
+                self.note.configure(text=str(error))
+                close()
+                return
+            self.matches[index]=Path(path)
+            close()
+            self.render()
+            self.tree.selection_set(str(index))
+
+        def choose():
+            selected=choices.curselection()
+            if selected:
+                save(game.executables[selected[0]])
+
+        def browse():
+            path=filedialog.askopenfilename(parent=dialog,title=f'Choose EXE for {game.name}',initialdir=str(game.folder),filetypes=[('Windows executables','*.exe')])
+            if path:
+                save(path)
+
+        GlassButton(row,'Use selected',choose,variant='primary').pack(side='left')
+        GlassButton(row,'Browse…',browse).pack(side='left',padx=8)
+        GlassButton(row,'Cancel',close).pack(side='right')
+        dialog.protocol('WM_DELETE_WINDOW',close)
+        dialog.bind('<Escape>',lambda event:(close(),'break')[1])
+        choices.bind('<Double-1>',lambda event:choose())
+
+    def select_all(self):
+        self.tree.selection_set([key for key in self.tree.get_children() if int(key) in self.matches])
+        return 'break'
+
+    def add(self):
+        indexes=[int(key) for key in self.tree.selection()]
+        if not indexes:
+            self.note.configure(text='Select games to add to this group.')
+            return
+        if any(index not in self.matches for index in indexes):
+            self.note.configure(text='Choose an executable for every selected game first.')
+            return
+        self.on_add([self.matches[index] for index in indexes])
+        self.close()
+
+    def close(self):
+        if self.wait_job is not None:
+            self.after_cancel(self.wait_job)
+        self.destroy()
+        return 'break'

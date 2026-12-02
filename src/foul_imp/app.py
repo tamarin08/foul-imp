@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 from datetime import datetime,timedelta
+from dataclasses import asdict
 import json
 import logging
 import os
@@ -36,6 +37,7 @@ from .identity import validate_name
 from .pet_life import PetCare,disposition
 from .activity import TASK_TEMPLATES, recent_activity
 from .browser_control import BrowserPublisher, TARGETS as BROWSER_TARGETS, setup_browser, disconnect_browser, browser_folder
+from .ban_manager import BanManager
 
 ROOT=Path(sys._MEIPASS) if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[2]
 MINT=PHOSPHOR
@@ -45,6 +47,7 @@ class App:
     def __init__(self,profile:Path):
         self.browser_policy=BrowserPublisher(profile)
         self.browser_window=None
+        self.ban_manager=None
         self.store=StateStore(profile);self.state=self.store.load();self.engine=Engine(self.state);self.pet_care=PetCare(self.state.pet);self.last_pet_tick=time.monotonic()
         self.adapter=WindowsAdapter();self.commands=queue.Queue();self.tray=Tray(ROOT/'assets/icon/foul-imp.ico',self.commands)
         self.voice=Voice(ROOT,self.state.settings,self.state.imp)
@@ -297,14 +300,8 @@ class App:
         for label,value in [('Warn',s.warn_below),('Restrict',s.restrict_below),('Release',s.release_at)]:
             self.label(row,label).pack(side='left',padx=(0,5));var=tk.StringVar(value=str(value));self.threshold_vars.append(var)
             ttk.Spinbox(row,from_=0,to=100,textvariable=var,width=3).pack(side='left',padx=(0,10))
-        self.label(a,'EXACT EXECUTABLE TARGETS',10,PURPLE).pack(anchor='w',pady=(14,8))
-        self.targets=tk.Listbox(a,height=5,bg=PANEL,fg=TEXT,selectbackground='#40513d',borderwidth=0,highlightthickness=1,highlightbackground='#41463b',font=('Segoe UI',9))
-        self.targets.pack(fill='x')
-        for p in s.targets:self.targets.insert('end',p)
-        row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=8)
-        self.button(row,'Choose .exe…',self.add_target).pack(side='left',padx=(0,8))
-        self.button(row,'Remove selected',self.remove_target).pack(side='left')
-        self.label(a,'Browsers, system tools, and accessibility apps are protected.\nWebsite enforcement is not included in this prototype.',9,DIM,justify='left',wraplength=440).pack(anchor='w')
+        self.button(a,'EZ Ban Manager…',self.open_ban_manager,variant='primary').pack(anchor='w',pady=(14,6))
+        self.label(a,'Choose apps and Steam games, then organize them into groups.',9,DIM,justify='left',wraplength=440).pack(anchor='w')
         self.label(b,'OFFLINE VOICE AUDITION',12,PURPLE).pack(anchor='w',pady=(0,8))
         self.sound=tk.BooleanVar(value=s.sound)
         ttk.Checkbutton(b,text='Enable character speech',variable=self.sound,command=self.apply_settings).pack(anchor='w')
@@ -676,17 +673,21 @@ class App:
             self.persist();self.status_text='Settings saved locally.';self.refresh()
         self.guard(apply)
 
-    def add_target(self):
-        path=filedialog.askopenfilename(parent=self.panel,title='Choose an app to opt in',filetypes=[('Windows executable','*.exe')])
-        if not path:return
-        if protected(path):raise ValueError('System, browser, recovery, and accessibility apps are protected')
-        if exact_path(path) not in {exact_path(x) for x in self.state.settings.targets}:
-            self.state.settings.targets.append(str(Path(path)));self.targets.insert('end',path);self.persist()
+    def open_ban_manager(self):
+        if self.ban_manager is not None and self.ban_manager.winfo_exists():
+            self.ban_manager.lift()
+            return
+        self.ban_manager=BanManager(self.root,self.state.settings,self.save_app_groups,self.adapter.foreground,ROOT/'assets/icon/foul-imp.ico')
 
-    def remove_target(self):
-        selected=self.targets.curselection()
-        if selected:
-            index=selected[0];self.state.settings.targets.pop(index);self.targets.delete(index);self.persist()
+    def save_app_groups(self,paths,groups):
+        raw=self.state.to_dict()
+        raw['settings'].update(targets=list(paths),app_groups=[asdict(group) for group in groups])
+        candidate=State.from_dict(raw)
+        self.store.save(candidate)
+        self.state.settings.targets=candidate.settings.targets
+        self.state.settings.app_groups=candidate.settings.app_groups
+        self.status_text='App groups saved.'
+        self.refresh()
 
     def choose_espeak(self):
         path=filedialog.askopenfilename(parent=self.panel,title='Choose your installed eSpeak NG',filetypes=[('Executable','*.exe')])
@@ -848,7 +849,7 @@ class App:
         decision=self.engine.policy(now,local,available=self.adapter.available)
         prefix='PREVIEW' if s.settings.enabled and s.settings.preview_only else 'LIVE' if s.settings.enabled else 'OFF'
         self.policy_label.configure(text=f'{prefix}  /  {decision.action.upper()}   ·   {decision.reason}',fg=AMBER if decision.action in {'restrict','warn'} else MINT)
-        self.coverage_label.configure(text=f'{len(s.settings.targets)} selected apps  ·  {len(s.settings.browser_targets)} selected site patterns  ·  Esc pauses  ·  Ctrl+Q quits')
+        self.coverage_label.configure(text=f'{len(s.settings.selected_apps())} selected apps  ·  {sum(group.enabled for group in s.settings.app_groups)} enabled groups  ·  {len(s.settings.browser_targets)} site patterns')
         selection=self.tree.selection();existing=set(self.tree.get_children());wanted=set()
         for t in s.tasks:
             wanted.add(t.id)
@@ -923,7 +924,7 @@ class App:
         current=self.adapter.foreground()
         if not current:return
         decision=self.engine.policy(now,local,current.path,self.adapter.available)
-        if exact_path(current.path) not in {exact_path(p) for p in s.targets}:return
+        if exact_path(current.path) not in s.selected_apps():return
         self.status_text=f'{"Preview" if s.preview_only else "Detected"}: {Path(current.path).name} · {decision.action} · {decision.reason}'
         if decision.action!='restrict' or s.preview_only or current.elevated:return
         def permitted():
@@ -1017,6 +1018,7 @@ class App:
         menu.add_separator();menu.add_command(label='Speech: '+('on' if self.state.settings.sound else 'off')+' — toggle',command=self.toggle_pet_speech)
         menu.add_command(label='Name & tutorial…',command=self.open_tutorial)
         menu.add_command(label='Control room…',command=self.open_panel)
+        menu.add_command(label='EZ Ban Manager…',command=self.open_ban_manager)
         menu.add_command(label='View activity…',command=self.open_activity)
         menu.add_command(label='Pause 15 minutes',command=self.pause);menu.add_command(label='Quit',command=self.quit)
         x=(self.state.settings.pet_x or 0)+self.state.settings.sprite_size//2;y=(self.state.settings.pet_y or 0)+self.state.settings.sprite_size//2
