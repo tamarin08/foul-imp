@@ -69,8 +69,8 @@ class App:
         self.size_slider_samples=None
         self.load_images()
         self.bubble_window=tk.Toplevel(self.root);self.bubble_window.withdraw();self.bubble_window.overrideredirect(True)
-        self.bubble_window.configure(bg='#100d10');self.bubble_window.attributes('-topmost',True)
-        self.bubble=tk.Label(self.bubble_window,bg='#100d10',fg='#fffaf4',justify='left',highlightthickness=2,highlightbackground='#716075')
+        self.bubble_window.configure(bg=SCREEN);self.bubble_window.attributes('-topmost',True)
+        self.bubble=tk.Label(self.bubble_window,bg=SCREEN,fg=MINT,justify='center',highlightthickness=1,highlightbackground='#557a65')
         self.bubble.pack(fill='x')
         self.bubble_line=''
         self.bubble_style=None
@@ -918,13 +918,13 @@ class App:
         dpi=self.adapter.window_dpi(pet.hwnd)/96
         settings=self.state.settings
         text_scale=DIALOGUE_SIZES[settings.dialogue_size]
-        font_px=round((20*dpi+.031*size)*text_scale)
-        padx=round(max(16*dpi,size*.04))
-        pady=round(max(11*dpi,size*.025))
-        wrap=max(1,round(min(max(310*dpi,size*1.55)*text_scale,880*dpi,right-left-2*padx-8)))
+        font_px=round(max(9,round(size*.05))*text_scale)
+        padx=max(6,round(size*.04))
+        pady=max(4,round(size*.025))
+        wrap=max(1,round(min(max(150,size*1.45)*text_scale,right-left-2*padx-4)))
         style=(self.bubble_line,font_px,wrap,padx,pady)
         if style!=self.bubble_style:
-            self.bubble.configure(text=self.bubble_line,font=('Segoe UI',-font_px,'bold'),
+            self.bubble.configure(text=self.bubble_line,font=('Segoe UI',-font_px),
                                   wraplength=wrap,padx=padx,pady=pady)
             self.bubble_style=style
         width=self.bubble.winfo_reqwidth()

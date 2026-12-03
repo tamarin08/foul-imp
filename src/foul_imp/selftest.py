@@ -97,8 +97,12 @@ def run(report_path):
             app.pet_layer.set_resting(False);check_bubble_alpha()
             def bubble_font_size():
                 return abs(int(app.root.tk.splitlist(app.bubble.cget('font'))[1]))
+            for size, pixels in ((128,9),(256,13),(512,26),(200,10)):
+                app.state.settings.sprite_size=size
+                app.present()
+                assert bubble_font_size()==pixels
+                assert len(app.root.tk.splitlist(app.bubble.cget('font')))==2
             font_before=bubble_font_size()
-            assert font_before>=24 and app.root.tk.splitlist(app.bubble.cget('font'))[2]=='bold'
             report['checks'].append('Native alpha window and arbitrary-size squish rendering')
             report['checks'].append('Talking animation starts and dozing stops its timer')
             assert activate_existing(activation_name(profile))
@@ -126,13 +130,13 @@ def run(report_path):
             app.preview_dialogue_appearance()
             standard=bubble_font_size()
             app.dialogue_size.set('Extra large');app.dialogue_follows.set(False);app.apply_dialogue_appearance()
-            assert bubble_font_size()>=standard*1.45
+            assert bubble_font_size()==round(standard*1.5)
             check_bubble_alpha(255)
             assert pet.alpha_byte<255 and not app.voice.is_speaking
             app.manual_until=0;app.present()
             assert app.bubble_window.state()=='withdrawn'
             report['checks'].append('Corner drag changes the expression live, saves the size and draws the initial spring frame on release in either direction')
-            report['checks'].append('Bold dialogue grows during a drag, follows Windows alpha by default, and previews extra-large solid text silently')
+            report['checks'].append('Compact regular dialogue uses 9/13/26 px at 128/256/512 px, scales during drag and follows Windows opacity')
             from .core import AppGroup
             app.open_ban_manager()
             manager=app.ban_manager
