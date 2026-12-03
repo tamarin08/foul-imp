@@ -1,4 +1,4 @@
-# Foul Imp 0.14.4
+# Foul Imp 0.15.0
 
 Open **EZ Ban Manager** from the pet's control panel or **Settings & voice**. Create groups such as Games or Streaming and switch each group on or off. Existing selections appear under **Ungrouped**. Add several EXEs at once, capture a running app, or move selected apps between groups. An app stays selected as long as it belongs to an enabled group or Ungrouped.
 
@@ -60,7 +60,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.14.4/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.15.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 
@@ -74,7 +74,9 @@ Share the versioned EXE to distribute the Windows x64 app. Each Windows account 
 python run.py
 ```
 
-Click the TV's **dial/channel-switcher zone** to open the control room. Press elsewhere on its opaque artwork to squish it, or drag to move it. Right-click the pet to choose transparency (solid through 80% transparent). The notification-area icon provides Open, Pause, Disable and Quit. Closing the control room leaves the pet running. Quit actually exits. Escape pauses and Ctrl+Q quits while an Imp window has keyboard focus; these are not global keyboard hooks.
+Click the TV's **dial/channel-switcher zone** to open the pet menu. Press elsewhere on its opaque artwork to squish it, or drag to move it. Right-click the pet to choose transparency (solid through 80% transparent). Right-click the Windows notification-area icon for **New task**, **EZ Ban Manager**, **Mute**, **Unmute**, **Cancel pet performance**, **Pause**, **Disable enforcement** and **Quit**. With the keyboard, press **Win+B**, select Foul Imp, then press **Shift+F10** for the menu or **Enter** to open the Control Room. If the icon is hidden, open the tray overflow and select it there. [Windows keyboard shortcuts](https://support.microsoft.com/en-us/accessibility/windows/keyboard-shortcuts-in-windows)
+
+Closing the Control Room leaves the pet running. Quit exits the app. Escape pauses and Ctrl+Q quits while an Imp window has keyboard focus.
 
 Resize by dragging any of the **four wooden TV frame corners**; the cursor changes to a diagonal resize arrow. Proportions stay fixed, the opposite corner stays anchored until screen-edge clamping is needed, and the final size is saved and reflected in Settings. The range is 128–768 pixels, also available through the size slider. The dial still opens the panel, body presses squish, body drags move, and right-click still adjusts transparency. Native Windows per-pixel alpha replaces the magenta color key, so soft PNG edges do not acquire a pink outline. Squish stretches the existing sprite and springs back in about 0.65 seconds, with no generated artwork or extra sprite files. A squish may trigger a proud, peeved or outraged expression/line based on the current satisfaction context; it has no mechanical penalty or reward. Reduce Motion removes the spring animation. There is no idle click-to-open header; the separate bubble appears only for actual dialogue or an explicit preview.
 

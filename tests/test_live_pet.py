@@ -3,12 +3,21 @@ import unittest,sys,random,io,wave,math
 from array import array
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 from foul_imp.pet_window import RESIZE_SETTLE_SECONDS,in_dial,resize_corner,resize_expression,resize_release_speed,resize_settle
+from foul_imp.tray import TRAY_ICON_ID,tray_event
 from foul_imp.behaviors import BehaviorScheduler
 from foul_imp.voice import colour_voice,bundled_command
 from foul_imp.core import State
 ROOT=Path(__file__).resolve().parents[1]
 
 class LivePet(unittest.TestCase):
+    def test_tray_notification_routes_keyboard_activation_and_context_menu(self):
+        icon=TRAY_ICON_ID<<16
+        self.assertEqual(tray_event(0,icon|0x401,True),'open')
+        self.assertEqual(tray_event(0,icon|0x7b,True),'menu')
+        self.assertIsNone(tray_event(0,icon|0x205,True))
+        self.assertIsNone(tray_event(0,0x7b,True))
+        self.assertEqual(tray_event(TRAY_ICON_ID,0x205,False),'menu')
+        self.assertEqual(tray_event(TRAY_ICON_ID,0x203,False),'open')
     def test_entire_control_panel_is_menu_even_at_small_size(self):
         for x in (.811,.85,.913):
             for y in (.361,.45,.60,.80,.886):

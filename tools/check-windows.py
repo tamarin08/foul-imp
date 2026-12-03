@@ -1,5 +1,7 @@
 """Read-only Windows adapter probe plus offline speech-to-WAV validation."""
 from pathlib import Path
+import ctypes
+from ctypes import wintypes
 import json
 import subprocess
 import sys
@@ -11,7 +13,7 @@ import time
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'src'))
 from foul_imp.windows import WindowsAdapter
-from foul_imp.tray import Tray
+from foul_imp.tray import TRAY_CALLBACK, TRAY_ICON_ID, Tray
 from foul_imp.calendar_sync import FeedSecret
 
 adapter=WindowsAdapter()
@@ -20,12 +22,19 @@ print('Awake session:',adapter.awake(300))
 fg=adapter.foreground()
 print('Foreground identity resolvable:',fg is not None)  # no unrelated titles or paths
 print('Primary work area:',adapter.work_area(0,0))
-tray=Tray(root/'assets/icon/foul-imp.ico',queue.Queue())
+commands=queue.Queue()
+tray=Tray(root/'assets/icon/foul-imp.ico',commands)
 try:
     for _ in range(20):
         if tray.status!='Tray starting':break
         time.sleep(.05)
     print('Notification area:',tray.status)
+    if tray.status=='Tray ready' and tray.version4:
+        post=ctypes.windll.user32.PostMessageW
+        post.argtypes=[wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM]
+        assert post(tray.hwnd,TRAY_CALLBACK,0,(TRAY_ICON_ID<<16)|0x401)
+        assert commands.get(timeout=2)=='open'
+        print('Explorer registered the accessible tray icon and its keyboard activation reached the app queue.')
 finally:
     tray.close()
     tray.thread.join(timeout=2)

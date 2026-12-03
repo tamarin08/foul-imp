@@ -138,7 +138,10 @@ def run(report_path):
             report['checks'].append('Corner drag changes the expression live, saves the size and draws the initial spring frame on release in either direction')
             report['checks'].append('Compact bold dialogue uses 10/14/27 px at 128/256/512 px, scales during drag and follows Windows opacity')
             from .core import AppGroup
-            app.open_ban_manager()
+            app.desktop_command('new_task')
+            assert app.quick_window.winfo_exists() and app.panel.state()=='withdrawn'
+            app.quick_window.destroy();app.quick_window=None
+            app.desktop_command('ban_manager')
             manager=app.ban_manager
             manager.groups.append(AppGroup('Steam games'))
             manager.index=1
@@ -170,6 +173,7 @@ def run(report_path):
             manager.save()
             assert len(app.state.settings.selected_apps())==2
             report['checks'].append('EZ Ban Manager scans a disposable Steam library, adds multiple matched games and saves the reviewed group')
+            report['checks'].append('Tray commands open quick task and EZ Ban Manager with the Control Room closed')
             task=app.engine.add_task('Isolated packaged runtime check',repeat='daily')
             app.engine.start_focus(task.id,25)
             now=utcnow();local=now.astimezone()
@@ -182,8 +186,8 @@ def run(report_path):
             assert app.state.credits==15 and len(app.state.tasks)==2
             app.state.settings.pet_opacity=50;app.place_pet()
             app.pause();assert app.engine.paused(utcnow()) and not app.state.settings.enabled
-            app.unmute_all();app.update_audio_menu();assert app.menu.entrycget(1,'state')=='disabled'
-            app.mute_all();app.update_audio_menu();assert app.menu.entrycget(0,'state')=='disabled'
+            app.desktop_command('unmute');app.update_audio_menu();assert app.menu.entrycget(1,'state')=='disabled'
+            app.desktop_command('mute');app.update_audio_menu();assert app.menu.entrycget(0,'state')=='disabled'
             from .behaviors import talk_pose
             for expression in app.images:
                 pet=app.pet_layer;pet.expression=expression;pet.talking=True;pet.talk_started=0

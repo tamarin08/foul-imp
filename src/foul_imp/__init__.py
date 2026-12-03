@@ -1,2 +1,2 @@
 """Foul Imp: a local, voluntary Windows desktop companion."""
-__version__ = '0.14.4'
+__version__ = '0.15.0'

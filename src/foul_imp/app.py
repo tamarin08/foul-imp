@@ -987,6 +987,22 @@ class App:
         self.footer.configure(text=self.status_text+'  ·  '+self.tray.status)
         self.present()
 
+    def desktop_command(self,command):
+        actions={
+            'open':self.open_panel,
+            'new_task':self.quick_task,
+            'ban_manager':self.open_ban_manager,
+            'mute':self.mute_all,
+            'unmute':self.unmute_all,
+            'pause':self.pause,
+            'disable':self.disable,
+            'quit':self.quit,
+            'pet_squish':self.challenge_squish,
+            'pet_flame':self.cancel_performance,
+            'pet_dial':self.open_pet_menu,
+        }
+        actions[command]()
+
     def tick(self):
         if self.shutting_down:return
         try:
@@ -1000,7 +1016,7 @@ class App:
                     elif command[0]=='calendar_result' and command[2]==self.sync_generation:self.sync_busy=False;self.show_calendar(command[1])
                     elif command[0]=='calendar_error' and command[2]==self.sync_generation:self.sync_busy=False;self.sync_status.configure(text=command[1])
                     continue
-                {'open':self.open_panel,'pause':self.pause,'disable':self.disable,'quit':self.quit,'pet_squish':self.challenge_squish,'pet_flame':self.cancel_performance,'pet_dial':self.open_pet_menu}[command]()
+                self.desktop_command(command)
                 if self.shutting_down:return
             mono=time.monotonic();elapsed=mono-self.last_tick;self.last_tick=mono
             now=utcnow();local=datetime.now().astimezone();awake=self.adapter.awake(self.state.settings.idle_seconds)

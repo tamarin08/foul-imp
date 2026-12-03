@@ -5,6 +5,35 @@ import os
 import threading
 
 
+TRAY_CALLBACK=0x8001
+TRAY_ICON_ID=1
+TRAY_ACTIONS=(
+    ('open','&Open Foul Imp'),
+    ('new_task','&New task…'),
+    ('ban_manager','EZ &Ban Manager…'),
+    None,
+    ('mute','&Mute speech and sounds'),
+    ('unmute','&Unmute speech and sounds'),
+    ('pet_flame','Cancel pet per&formance'),
+    None,
+    ('pause','&Pause for 15 minutes'),
+    ('disable','&Disable enforcement'),
+    ('quit','&Quit Foul Imp'),
+)
+
+
+def tray_event(wparam,lparam,version4):
+    icon_id=(lparam>>16)&0xffff if version4 else wparam
+    if icon_id!=TRAY_ICON_ID:
+        return None
+    notification=lparam&0xffff
+    if notification in (0x203,0x400,0x401):
+        return 'open'
+    if notification==(0x7b if version4 else 0x205):
+        return 'menu'
+    return None
+
+
 class Tray:
     def __init__(self,icon,commands):
         self.commands=commands;self.hwnd=None;self.status='Tray starting'
@@ -29,6 +58,8 @@ class Tray:
             _fields_=[('style',W.UINT),('proc',callback),('clsExtra',C.c_int),('wndExtra',C.c_int),('instance',W.HINSTANCE),('icon',W.HICON),('cursor',W.HANDLE),('background',W.HBRUSH),('menu',W.LPCWSTR),('name',W.LPCWSTR)]
         class IconData(C.Structure):
             _fields_=[('size',W.DWORD),('window',W.HWND),('id',W.UINT),('flags',W.UINT),('message',W.UINT),('icon',W.HICON),('tip',W.WCHAR*128),('state',W.DWORD),('mask',W.DWORD),('info',W.WCHAR*256),('version',W.UINT),('title',W.WCHAR*64),('infoFlags',W.DWORD),('guid',C.c_byte*16),('balloon',W.HICON)]
+        class IconIdentifier(C.Structure):
+            _fields_=[('size',W.DWORD),('window',W.HWND),('id',W.UINT),('guid',C.c_byte*16)]
         user.DefWindowProcW.argtypes=[W.HWND,W.UINT,W.WPARAM,W.LPARAM];user.DefWindowProcW.restype=C.c_ssize_t
         user.CreateWindowExW.argtypes=[W.DWORD,W.LPCWSTR,W.LPCWSTR,W.DWORD,C.c_int,C.c_int,C.c_int,C.c_int,W.HWND,W.HMENU,W.HINSTANCE,C.c_void_p];user.CreateWindowExW.restype=W.HWND
         user.LoadImageW.argtypes=[W.HINSTANCE,W.LPCWSTR,W.UINT,C.c_int,C.c_int,W.UINT];user.LoadImageW.restype=W.HANDLE
@@ -37,25 +68,52 @@ class Tray:
         user.TrackPopupMenu.argtypes=[W.HMENU,W.UINT,C.c_int,C.c_int,C.c_int,W.HWND,C.c_void_p];user.TrackPopupMenu.restype=W.UINT
         user.DestroyMenu.argtypes=[W.HMENU];user.DestroyWindow.argtypes=[W.HWND]
         user.DestroyIcon.argtypes=[W.HICON];user.SetForegroundWindow.argtypes=[W.HWND]
+        user.PostMessageW.argtypes=[W.HWND,W.UINT,W.WPARAM,W.LPARAM]
         kernel.GetModuleHandleW.argtypes=[W.LPCWSTR];kernel.GetModuleHandleW.restype=W.HINSTANCE
         shell.Shell_NotifyIconW.argtypes=[W.DWORD,C.POINTER(IconData)]
+        shell.Shell_NotifyIconGetRect.argtypes=[C.POINTER(IconIdentifier),C.POINTER(W.RECT)]
+        shell.Shell_NotifyIconGetRect.restype=W.LONG
         self.taskbar_message=user.RegisterWindowMessageW('TaskbarCreated')
+        self.version4=False
+
+        def add_icon():
+            if not shell.Shell_NotifyIconW(0,C.byref(self.data)):
+                return False
+            self.data.version=4
+            self.version4=bool(shell.Shell_NotifyIconW(4,C.byref(self.data)))
+            return True
+
         def menu(hwnd):
             popup=user.CreatePopupMenu()
+            if not popup:return
             try:
-                for item,title in [(1,'Open Foul Imp'),(2,'Pause for 15 minutes'),(3,'Disable enforcement'),(4,'Quit Foul Imp')]:
-                    user.AppendMenuW(popup,0,item,title)
-                point=W.POINT();user.GetCursorPos(C.byref(point));user.SetForegroundWindow(hwnd)
+                for item,action in enumerate(TRAY_ACTIONS,1):
+                    if action is None:
+                        user.AppendMenuW(popup,0x800,0,None)
+                    else:
+                        user.AppendMenuW(popup,0,item,action[1])
+                point=W.POINT()
+                identifier=IconIdentifier(C.sizeof(IconIdentifier),hwnd,TRAY_ICON_ID)
+                bounds=W.RECT()
+                if self.version4 and shell.Shell_NotifyIconGetRect(C.byref(identifier),C.byref(bounds))==0:
+                    point.x=(bounds.left+bounds.right)//2
+                    point.y=(bounds.top+bounds.bottom)//2
+                else:
+                    user.GetCursorPos(C.byref(point))
+                user.SetForegroundWindow(hwnd)
                 choice=user.TrackPopupMenu(popup,0x100|2,point.x,point.y,0,hwnd,None)
-                if choice:self.commands.put({1:'open',2:'pause',3:'disable',4:'quit'}[choice])
+                user.PostMessageW(hwnd,0,0,0)
+                shell.Shell_NotifyIconW(3,C.byref(self.data))
+                if choice:self.commands.put(TRAY_ACTIONS[choice-1][0])
             finally:user.DestroyMenu(popup)
         def proc(hwnd,msg,wp,lp):
             if msg==self.taskbar_message and hasattr(self,'data'):
-                shell.Shell_NotifyIconW(0,C.byref(self.data));return 0
-            if msg==0x8001:
-                event=lp&0xffff
-                if event in (0x203,0x400,0x401):self.commands.put('open')
-                elif event in (0x205,0x7b):menu(hwnd)
+                self.status='Tray ready' if add_icon() else 'Tray unavailable after Explorer restarted'
+                return 0
+            if msg==TRAY_CALLBACK:
+                action=tray_event(wp,lp,self.version4)
+                if action=='open':self.commands.put(action)
+                elif action=='menu':menu(hwnd)
                 return 0
             if msg==0x10:user.DestroyWindow(hwnd);return 0
             if msg==2:
@@ -70,15 +128,13 @@ class Tray:
         if not self.hwnd:raise OSError(C.get_last_error())
         icon=user.LoadImageW(None,self.icon_path,1,32,32,0x10)
         self.data=IconData();self.data.size=C.sizeof(self.data);self.data.window=self.hwnd
-        self.data.id=1;self.data.flags=1|2|4;self.data.message=0x8001;self.data.icon=icon
-        self.data.tip='Foul Imp — right-click for pause, disable, or quit'
+        self.data.id=TRAY_ICON_ID;self.data.flags=1|2|4|0x80;self.data.message=TRAY_CALLBACK;self.data.icon=icon
+        self.data.tip='Foul Imp — open or use the context menu for quick actions'
         if not icon:raise OSError(f'Cannot load tray icon (Windows error {C.get_last_error()})')
-        if not shell.Shell_NotifyIconW(0,C.byref(self.data)):
+        if not add_icon():
             error=C.get_last_error()
             user.DestroyWindow(self.hwnd);self.hwnd=None;user.DestroyIcon(icon)
             raise OSError(f'Cannot add notification icon (Windows error {error}, structure {C.sizeof(self.data)} bytes)')
-        # Legacy callback semantics deliberately selected (version 0).
-        self.data.version=0;shell.Shell_NotifyIconW(4,C.byref(self.data))
         self.status='Tray ready'
         msg=W.MSG()
         while user.GetMessageW(C.byref(msg),None,0,0)>0:
