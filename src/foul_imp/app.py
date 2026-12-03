@@ -767,10 +767,11 @@ class App:
         released_at=time.monotonic()
         if samples and samples[-1][1]!=size:
             samples.append((released_at,size))
-        self.apply_settings()
         if samples:
-            self.pet_layer.finish_resize(self.state.settings.sprite_size-self.size_slider_start,
-                                         resize_release_speed(samples,released_at))
+            if self.state.settings.sprite_size!=size:
+                self.preview_size(size)
+            self.pet_layer.finish_resize(size-self.size_slider_start,resize_release_speed(samples,released_at))
+        self.apply_settings()
 
     def size_feedback(self,growing):
         reaction=self.preview_reactions.sample('size_up' if growing else 'size_down',time.monotonic())

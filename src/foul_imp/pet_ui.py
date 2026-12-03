@@ -12,7 +12,7 @@ class HazardPrompt(tk.Toplevel):
         self.title('Foul Imp — CONTAINMENT FAILURE');self.configure(bg=BG);self.iconbitmap(str(icon))
         self.resizable(False,False)
         title_strip(self,'Catastrophic ego pressure',warning=True)
-        tk.Label(self,text='You have compressed an armed little nuisance.\nBragging rights are at immediate risk.\n\nThe Imp demands '+name+'.',bg=BG,fg=TEXT,font=('Segoe UI',11),padx=24,pady=20,wraplength=520).pack()
+        tk.Label(self,text='Bragging rights are at immediate risk.\n\nYou compressed me. I demand '+name+'.',bg=BG,fg=TEXT,font=('Segoe UI',11),padx=24,pady=20,wraplength=520).pack()
         row=tk.Frame(self,bg=BG);row.pack(padx=24,pady=10)
         GlassButton(row,'Accept challenge',self.accept,variant='warning').pack(side='left',padx=8)
         GlassButton(row,'Tell him to wait',self.defer).pack(side='left',padx=8)

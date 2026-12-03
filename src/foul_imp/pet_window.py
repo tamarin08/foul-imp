@@ -78,7 +78,8 @@ def resize_release_speed(samples,released_at):
 def resize_settle(elapsed,delta,speed=0.):
     if not delta or elapsed>=RESIZE_SETTLE_SECONDS:return (1.,1.)
     strength=1+1.25*min(1,(abs(delta)-1)/319)+.9*min(1,speed/750)
-    overshoot=math.copysign(.073*strength,delta)*math.sin(elapsed*21)*math.exp(-elapsed*5.5)
+    phase=max(0.,elapsed-.035)
+    overshoot=math.copysign(.073*strength,delta)*math.cos(phase*21)*math.exp(-phase*5.5)
     return (1+overshoot,1+.8*overshoot)
 
 
@@ -188,8 +189,10 @@ class NativePet:
         if abs(dx)+abs(dy)>5:self.dragged=True
         if not self.dragged:return
         if self.resizing:
-            previous=self.size
+            previous_geometry=(self.size,self.x,self.y)
             self.size,self.x,self.y=resized_geometry(self.resize_start,self.drag[2],self.drag[3],self.resizing,dx,dy)
+            if previous_geometry==(self.size,self.x,self.y):return
+            previous=previous_geometry[0]
             if self.size!=previous:
                 self.resize_samples.append((time.monotonic() if at is None else at,self.size))
                 self.expression=resize_expression((1 if self.size>previous else -1)*max(abs(self.size-self.resize_start),1))
@@ -350,9 +353,11 @@ class NativePet:
         if delta and not self.reduce_motion:
             self.resize_delta=delta
             self.resize_speed=speed
+            self.render(*resize_settle(0.,delta,speed))
             self.resize_settle_at=time.monotonic()
             self._ensure_animation()
-        self.render_current()
+        else:
+            self.render_current()
 
     def set_talking(self,active):
         active=bool(active) and not self.resting

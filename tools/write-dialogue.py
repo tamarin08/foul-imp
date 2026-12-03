@@ -30,7 +30,7 @@ smug|A beautiful result. Shame about the person trying to take my credit.
 jovial|Tick the box. Close the coffin. Bring me the next one.
 smug|I supervised so hard that your hands did something useful.
 neutral|Work completed. My contribution has been rounded up to one hundred percent.
-gloating|Another miracle performed by a television with no qualifications.'''),
+gloating|I performed another miracle without a single qualification.'''),
 'last_complete':(60,2,'''peeved|All done? Well. There goes my entire reason to be a bastard.
 at_a_loss|You finished EVERYTHING? I had a whole speech about your inevitable collapse.
 peeved|My little dictatorship died doing what it loved: inconveniencing you.
@@ -40,7 +40,7 @@ at_a_loss|You have murdered my authority with competent scheduling. Rude.
 peeved|Fine. Go enjoy yourself. I shall be here, writing a very small obituary.
 smug|I have released you. The fact that the rules required it is irrelevant.
 disappointed|Nothing left to supervise. I'll have to develop an actual personality.
-peeved|Well done. You've made a perfectly good tyrant temporarily unemployed.
+peeved|Well done. I am temporarily unemployed. I hope you're pleased with yourself.
 at_a_loss|I prepared a dungeon and you brought a finished checklist. Awkward.
 smug|You've earned your freedom. I have earned the right to take credit for it.'''),
 'denial':(80,30,'''gloating|HA! Minimized. A tiny funeral for your immediate plans.
@@ -92,7 +92,7 @@ disappointed|I had plans for these minutes. Petty ones. Beautiful ones.
 smug|Your break is valid. I shall spend it preparing the sequel: Get Back Here.
 peeved|Rest while you can. That is a timer description, not a legal threat.'''),
 'leisure_expired':(40,2,'''questioning|Break's over. Let's see whether the task has decomposed.
-smug|TIME'S UP. Your regularly scheduled gremlin has returned.
+smug|TIME'S UP. I'm back, right on schedule. I hate being reliable.
 neutral|The break has ended. Checking the rules before I embarrass myself.
 questioning|Welcome back. I kept the resentment warm.
 smug|Leisure expired. A small candle goes out in my imaginary empathy department.
@@ -100,7 +100,7 @@ neutral|That's the timer. Further tyranny depends on the actual settings.
 questioning|Back so soon? Of course you are. That's how clocks work. I invented those.
 smug|The little holiday is over. I have prepared a reception. It is mostly ME.'''),
 'focus':(40,2,'''smug|Begin. I want this task cold and in the ground before lunch.
-gloating|One task. One timer. One absolutely insufferable supervisor.
+gloating|One task. One timer. I intend to be insufferable for every second.
 smug|Concentrate. We are giving procrastination a closed-casket service.
 questioning|Ready? Neither am I. Fortunately, confidence is cheaper than competence.
 smug|Work begins now. My contribution will be hostile ambiance.
@@ -110,7 +110,7 @@ neutral|Focus session started. The actual limits are on the panel. The theatrics
 smug|I believe in you. Mostly because failure reflects terribly on ME.
 questioning|Settle in. The task isn't going to bury itself.
 gloating|Today we turn dread into paperwork. I am a visionary.
-smug|Do the work. I'll provide the sensation of being managed by a haunted toaster.'''),
+smug|Do the work. I'll supervise from inside this glorified toaster.'''),
 'focus_finished':(50,2,'''questioning|Timer done. Is the work finished, or merely older?
 smug|Time served. Mark completion yourself; I am evil, not clairvoyant.
 questioning|The timer rang. Did we accomplish anything worth stealing credit for?
@@ -128,7 +128,7 @@ at_a_loss|The machinery has failed me. I shall be unbearable about this later.
 peeved|Read the actual error status. My version will involve sabotage.
 neutral|Technical problem. The app will tell you plainly. I will lie about my involvement.'''),
 'squish_proud':(35,5,'''jovial|HA! Even compressed, I contain more ego than you can legally store.
-smug|You've flattened a genius. The warranty calls that a personality improvement.
+smug|You've flattened me. My warranty calls that a personality improvement.
 gloating|Still magnificent. Now available in landscape.
 questioning|Was that affection? Disgusting. Do it with more respect.
 smug|Go on. Squeeze. There's no conscience in here to rupture.
@@ -141,16 +141,16 @@ gloating|Like a stress ball, but the stress is mutual.
 questioning|Do you squeeze every tyrant you meet, or am I your first?'''),
 'squish_peeved':(35,5,'''peeved|Excuse you. That is where I keep the lack of remorse.
 questioning|Do I LOOK like a button? Don't answer. I have several.
-at_a_loss|You've flattened management. The workforce will be insufferable about this.
+at_a_loss|You've flattened me. I'll be insufferable about this at your performance review.
 peeved|Careful. My dignity is held together with hot glue and threats.
 smug|A pressure test. My idea. Your fingerprints are a coincidence.
 peeved|Stop kneading me. I am not a pizza with a disciplinary policy.
 questioning|Are you comforting me, or checking for valuables?
 peeved|That casing is older than several failed relationships. Show some respect.
 at_a_loss|I appear to have become wider. This will be blamed on the camera.
-peeved|Keep your hands off the tiny war criminal aesthetic.
+peeved|Keep your hands off me. I worked hard on this tiny war criminal aesthetic.
 questioning|Does this help you focus? Or have we opened a very disappointing petting zoo?
-peeved|You are touching a delicate instrument of completely unnecessary authority.'''),
+peeved|You're touching me. My completely unnecessary authority is delicate.'''),
 'squish_outraged':(35,5,'''frustrated|MY CASING! MY DIGNITY! BOTH OUT OF WARRANTY!
 sobbing|A monster, reduced to a novelty sponge. They'll laugh at the funeral.
 frustrated|I AM NOT A STRESS BALL WITH A CRIMINAL RECORD!

@@ -2,6 +2,8 @@
 
 The requested direction is cheesy theatrical evil with deliberate execution. The Imp is a hateable little television with an ego far beyond its authority. He wants credit, attention and the pleasure of a petty victory. When his authority ends, he reacts as if his entire regime has suffered a personal bereavement.
 
+When the Imp speaks or comments during a game, he refers to himself in the first person. Use I, me, my or mine, including in jokes about his body, rank or reputation.
+
 ## Dialogue delivered
 
 The bank introduced in v0.2 has 156 original lines in 14 event groups. Each line has a stable ID, an existing expression, a weight and an event cooldown. Frequent events have 10–16 alternatives, rare events have eight, and the three squish temperaments each have twelve. The last three lines are avoided when alternatives are available. Version 0.2.1 applies independent preview history in Character Lab and offers an explicit Speak this line action, so authoring/audition does not disturb live reaction priorities or cooldowns.

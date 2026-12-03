@@ -115,10 +115,11 @@ def run(report_path):
             assert pet.expression in {'smug','gloating','jovial'}
             pet.pointer_up();event=app.commands.get_nowait();assert event[0]=='pet_resize'
             assert pet.resize_delta==grown-200 and pet.resize_settle_at is not None
-            assert pet._pose(pet.resize_settle_at+.06)[0]>1
+            assert pet.draw_rect[2]>grown and pet._pose(pet.resize_settle_at+.06)[0]>1
             app.commit_pet_resize(*event[1:]);assert app.sprite_size.get()==grown
             pet.finish_resize(-50)
-            assert pet._pose(pet.resize_settle_at+.06)[0]<1 and resize_settle(RESIZE_SETTLE_SECONDS,-1)==(1.,1.)
+            assert pet.draw_rect[2]<grown and pet._pose(pet.resize_settle_at+.06)[0]<1
+            assert resize_settle(RESIZE_SETTLE_SECONDS,-1)==(1.,1.)
             pet.resize_settle_at=None;pet.reduce_motion=True;pet.finish_resize(50)
             assert pet.resize_settle_at is None
             pet.reduce_motion=False
@@ -130,7 +131,7 @@ def run(report_path):
             assert pet.alpha_byte<255 and not app.voice.is_speaking
             app.manual_until=0;app.present()
             assert app.bubble_window.state()=='withdrawn'
-            report['checks'].append('Corner drag changes the expression live, saves the size and springs on release in either direction')
+            report['checks'].append('Corner drag changes the expression live, saves the size and draws the initial spring frame on release in either direction')
             report['checks'].append('Bold dialogue grows during a drag, follows Windows alpha by default, and previews extra-large solid text silently')
             from .core import AppGroup
             app.open_ban_manager()
@@ -231,7 +232,9 @@ def run(report_path):
                     for _ in range(24):
                         mouse(0x201,left+width*.51,top+height*.65)
                         mouse(0x202,left+width*.51,top+height*.65)
-                    wait_for(lambda:released.call_count==(batch+1)*24,2)
+                    expected=(batch+1)*24
+                    wait_for(lambda:released.call_count>=expected,4)
+                    assert released.call_count==expected
             assert not pet.pressed and not pet.capturing
             report['checks'].append('240 rapid native squishes run through the Tk event loop without a crash or lost releases')
             pet.render()

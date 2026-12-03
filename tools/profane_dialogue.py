@@ -39,8 +39,8 @@ LINES={
 "That was my spleen, you desktop pervert.",
 "Harder. Maybe this time you'll crush my will to complain. HA! No."],
 'game_imp_win':[
-"HAHA! Beaten by furniture! Put THAT on your fucking resume!",
-"You lost to a box with no hands. I need a minute. This is delicious.",
+"HAHA! I beat you without moving a single inch of furniture. Put THAT on your fucking resume!",
+"I beat you without hands. I need a minute. This is delicious.",
 "Again? Good. The humiliation was getting cold.",
 "Hold still. I'm mentally framing the exact face you just made."],
 'game_user_win':[

@@ -150,7 +150,7 @@
       {
         "id": "complete.016",
         "expression": "gloating",
-        "text": "Another miracle performed by a television with no qualifications.",
+        "text": "I performed another miracle without a single qualification.",
         "weight": 1
       }
     ]
@@ -216,7 +216,7 @@
       {
         "id": "last_complete.010",
         "expression": "peeved",
-        "text": "Well done. You've made a perfectly good tyrant temporarily unemployed.",
+        "text": "Well done. I am temporarily unemployed. I hope you're pleased with yourself.",
         "weight": 1
       },
       {
@@ -558,7 +558,7 @@
       {
         "id": "leisure_expired.002",
         "expression": "smug",
-        "text": "TIME'S UP. Your regularly scheduled gremlin has returned.",
+        "text": "TIME'S UP. I'm back, right on schedule. I hate being reliable.",
         "weight": 1
       },
       {
@@ -612,7 +612,7 @@
       {
         "id": "focus.002",
         "expression": "gloating",
-        "text": "One task. One timer. One absolutely insufferable supervisor.",
+        "text": "One task. One timer. I intend to be insufferable for every second.",
         "weight": 1
       },
       {
@@ -672,7 +672,7 @@
       {
         "id": "focus.012",
         "expression": "smug",
-        "text": "Do the work. I'll provide the sensation of being managed by a haunted toaster.",
+        "text": "Do the work. I'll supervise from inside this glorified toaster.",
         "weight": 1
       }
     ]
@@ -798,7 +798,7 @@
       {
         "id": "squish_proud.002",
         "expression": "smug",
-        "text": "You've flattened a genius. The warranty calls that a personality improvement.",
+        "text": "You've flattened me. My warranty calls that a personality improvement.",
         "weight": 1
       },
       {
@@ -882,7 +882,7 @@
       {
         "id": "squish_peeved.003",
         "expression": "at_a_loss",
-        "text": "You've flattened management. The workforce will be insufferable about this.",
+        "text": "You've flattened me. I'll be insufferable about this at your performance review.",
         "weight": 1
       },
       {
@@ -924,7 +924,7 @@
       {
         "id": "squish_peeved.010",
         "expression": "peeved",
-        "text": "Keep your hands off the tiny war criminal aesthetic.",
+        "text": "Keep your hands off me. I worked hard on this tiny war criminal aesthetic.",
         "weight": 1
       },
       {
@@ -936,7 +936,7 @@
       {
         "id": "squish_peeved.012",
         "expression": "peeved",
-        "text": "You are touching a delicate instrument of completely unnecessary authority.",
+        "text": "You're touching me. My completely unnecessary authority is delicate.",
         "weight": 1
       }
     ]
@@ -1044,7 +1044,7 @@
       {
         "id": "game_offer.004",
         "expression": "smug",
-        "text": "A friendly game? No. A game with a deeply unpleasant friend? Yes.",
+        "text": "A friendly game? I'd have to be friendly. Pick a game anyway.",
         "weight": 1
       },
       {
@@ -1098,7 +1098,7 @@
       {
         "id": "game_start.004",
         "expression": "smug",
-        "text": "Two minds enter. One of them is a television with a persecution complex.",
+        "text": "Two minds enter. I brought a persecution complex and a power cord.",
         "weight": 1
       },
       {
@@ -1164,7 +1164,7 @@
       {
         "id": "game_user_win.006",
         "expression": "at_a_loss",
-        "text": "You won? Against the enormous brain in the small wooden box?",
+        "text": "You beat me? I put my entire enormous brain into this.",
         "weight": 1
       },
       {
@@ -1188,13 +1188,13 @@
       {
         "id": "game_imp_win.001",
         "expression": "gloating",
-        "text": "HAHA! Beaten by furniture! Put THAT on your fucking resume!",
+        "text": "HAHA! I beat you without moving a single inch of furniture. Put THAT on your fucking resume!",
         "weight": 3
       },
       {
         "id": "game_imp_win.002",
         "expression": "smug",
-        "text": "You lost to a box with no hands. I need a minute. This is delicious.",
+        "text": "I beat you without hands. I need a minute. This is delicious.",
         "weight": 3
       },
       {
@@ -1212,7 +1212,7 @@
       {
         "id": "game_imp_win.005",
         "expression": "smug",
-        "text": "Behold: a television wins an argument without a comments section.",
+        "text": "I won an argument without a comments section. It can be done.",
         "weight": 1
       },
       {

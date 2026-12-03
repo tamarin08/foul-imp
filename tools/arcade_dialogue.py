@@ -44,7 +44,7 @@ sobbing|We have both died on the same hill. Mine had better parking.'''),
 'game_offer':(15,60,'''smug|I challenge you to the ASCII Arcade. Winner gets custody of my enormous ego.
 questioning|Your obligations are quiet. Come lose a small, beautifully rendered argument.
 gloating|Face me in the arcade. I have reduced the graphics budget to punctuation.
-smug|A friendly game? No. A game with a deeply unpleasant friend? Yes.
+smug|A friendly game? I'd have to be friendly. Pick a game anyway.
 jovial|I have prepared a challenge. The graveyard uses an excellent monospace font.
 questioning|Care for a duel? The weapons are numbers and questionable sportsmanship.
 smug|Come to the ASCII Arcade. I'm overdue for a petty triumph.
@@ -52,7 +52,7 @@ gloating|My polygon count is zero. My confidence remains medically interesting.'
 'game_start':(40,5,'''smug|The rules are fair. My commentary is a separate service.
 gloating|Begin! I have already practiced the expression I'll use when you lose.
 questioning|You accepted? I must remember to stop being charming.
-smug|Two minds enter. One of them is a television with a persecution complex.
+smug|Two minds enter. I brought a persecution complex and a power cord.
 jovial|A little competition. Like a funeral, but the snacks are imaginary.
 smug|I shall be gracious in victory. That was a lie. A short one.
 gloating|Let the ASCII violence begin. Tastefully. Within the grid.
@@ -62,14 +62,14 @@ at_a_loss|That was a tutorial. You have beaten the tutorial. I wrote it. Apparen
 frustrated|A clerical error has occurred in the universe. You may keep the trophy.
 disappointed|Fine. A victory for you. A small memorial service for ME.
 peeved|Enjoy this. I will be converting the memory into a personality defect.
-at_a_loss|You won? Against the enormous brain in the small wooden box?
+at_a_loss|You beat me? I put my entire enormous brain into this.
 smug|I allowed that. No, there is no setting for it. Don't look.
 sobbing|My empire has fallen to someone pressing three perfectly ordinary buttons.'''),
 'game_imp_win':(60,4,'''gloating|HAHA! My victory speech has a victory speech!
 smug|I would be humble, but the part was discontinued in 1978.
 jovial|A tiny loss for you. A catastrophically enlarged ego for ME.
 gloating|The ASCII crown is mine. It is made of brackets and poor judgment.
-smug|Behold: a television wins an argument without a comments section.
+smug|I won an argument without a comments section. It can be done.
 jovial|Excellent sport. Horrible company. That's my business model.
 gloating|I have buried your chances in a remarkably tasteful monospace coffin.
 smug|You may request a rematch. I may request a parade. We all have dreams.''')}

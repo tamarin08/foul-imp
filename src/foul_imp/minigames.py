@@ -32,11 +32,11 @@ class CasketStack:
         if type(amount) is not int or not 1<=amount<=min(3,self.remaining):raise ValueError('Take 1–3 caskets, within the remaining stack')
         self.remaining-=amount;self.turns.append(('you',amount))
         if self.remaining==0:
-            self.status='won';self.message='You took the last casket. The Imp has suffered a management crisis.';return True
+            self.status='won';self.message='You took the last casket. I am having a management crisis.';return True
         take=self.remaining%4 or self.rng.randint(1,min(3,self.remaining))
         take=min(take,self.remaining);self.remaining-=take;self.turns.append(('imp',take))
-        self.message=f'You took {amount}. The Imp took {take}. Your turn.'
-        if self.remaining==0:self.status='lost';self.message='The Imp took the last casket. He is already commissioning a statue.'
+        self.message=f'You took {amount}. I took {take}. Your turn.'
+        if self.remaining==0:self.status='lost';self.message="I took the last casket. I'm already commissioning a statue."
         return True
 
     def ascii(self):
@@ -62,7 +62,7 @@ class HauntedSignal:
         rng=rng or random.Random();self.id=str(uuid.uuid4())
         self.secret=secret if secret is not None else ''.join(str(rng.randint(1,6)) for _ in range(3))
         if not isinstance(self.secret,str) or len(self.secret)!=3 or any(x not in '123456' for x in self.secret):raise ValueError('Invalid channel code')
-        self.status='playing';self.attempts=[];self.message='Three digits. Six guesses. One deeply irritating television.'
+        self.status='playing';self.attempts=[];self.message='Three digits. Six guesses. I hope you find this deeply irritating.'
 
     @staticmethod
     def score(secret,guess):
@@ -76,8 +76,8 @@ class HauntedSignal:
         value=value.strip()
         if len(value)!=3 or any(x not in '123456' for x in value):raise ValueError('Enter exactly 3 digits from 1 to 6. Repeats are allowed.')
         exact,misplaced=self.score(self.secret,value);self.attempts.append((value,exact,misplaced))
-        if exact==3:self.status='won';self.message='Signal cracked. The Imp insists this was a loyalty test.'
-        elif len(self.attempts)>=6:self.status='lost';self.message=f'The channel was {self.secret}. The Imp will be impossible about this.'
+        if exact==3:self.status='won';self.message='Signal cracked. I insist this was a loyalty test.'
+        elif len(self.attempts)>=6:self.status='lost';self.message=f"The channel was {self.secret}. I'm going to be impossible about this."
         else:self.message=f'{exact} exact; {misplaced} right digit, wrong place. {6-len(self.attempts)} guesses left.'
         return True
 
@@ -124,9 +124,9 @@ class RockPaperScissors:
         self.rounds.append((choice,imp,outcome))
         if outcome=='you':self.your_score+=1
         elif outcome=='imp':self.imp_score+=1
-        self.message=f'You: {choice}. Imp: {imp}. '+{'tie':'A tie. Two egos, no progress.','you':'Your point. His grievance.','imp':'His point. He will mention it again.'}[outcome]
-        if self.your_score==3:self.status='won';self.message='You won the match. His reign has been folded like cheap paper.'
-        elif self.imp_score==3:self.status='lost';self.message='The Imp won the match. Prepare for a historically disproportionate parade.'
+        self.message=f'You threw {choice}. I threw {imp}. '+{'tie':'A tie. Two egos, no progress.','you':'Your point. My grievance.','imp':"My point. I'll mention it again."}[outcome]
+        if self.your_score==3:self.status='won';self.message='You won the match. I can hear my empire folding like cheap paper.'
+        elif self.imp_score==3:self.status='lost';self.message='I won the match. Prepare for a historically disproportionate parade.'
         else:self._committed=self.rng.choice(self.choices)
         return True
 
@@ -205,14 +205,14 @@ class SnakeVersus:
         self.ticks+=1
         if player_dead or imp_dead:
             self.status='draw' if player_dead and imp_dead else 'lost' if player_dead else 'won'
-            self.message={'draw':'A mutual funeral. Call it a draw.','lost':'You crashed. The Imp has become a public nuisance.','won':'The Imp crashed. His obituary blames the architecture.'}[self.status]
+            self.message={'draw':'A mutual funeral. Call it a draw.','lost':'You crashed. I am about to become a public nuisance.','won':'I crashed. My obituary blames the architecture.'}[self.status]
             return True
         self.player=[player_head]+(self.player if player_grows else self.player[:-1])
         self.imp=[imp_head]+(self.imp if imp_grows else self.imp[:-1])
         if player_grows or imp_grows:self.food=self._new_food()
         if self.ticks>=self.limit or self.food is None:
             self.status='won' if len(self.player)>len(self.imp) else 'lost' if len(self.player)<len(self.imp) else 'draw'
-            self.message=f'Time! You: {len(self.player)}. Imp: {len(self.imp)}. '+{'won':'Your victory. His nervous breakdown.','lost':'His victory speech has already exceeded the time limit.','draw':'A draw. He is demanding a recount.'}[self.status]
+            self.message=f'Time! You have {len(self.player)}. I have {len(self.imp)}. '+{'won':'Your victory. My nervous breakdown.','lost':'My victory speech has already exceeded the time limit.','draw':'A draw. I demand a recount.'}[self.status]
         else:self.message='Eat * to grow. Survive the other snake. Space pauses.'
         return True
 
