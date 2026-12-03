@@ -258,6 +258,9 @@ def run(report_path):
             wait_for(lambda:app.state.settings.sprite_size==pet.size,2)
             # Separate spring completion from the independent talking animation.
             app.manual_until=0
+            app.reactions.current=None
+            pet.gesture_until=0
+            pet.release_at=None
             app.present()
             wait_for(lambda:pet.animation_id is None and pet.draw_rect[2]==pet.size,2)
             report['checks'].append('A native corner release draws a visibly wider spring frame and settles at the saved size')

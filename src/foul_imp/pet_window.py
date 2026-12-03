@@ -394,12 +394,12 @@ class NativePet:
         if self.gesture and now<self.gesture_until:return gesture_pose(self.gesture,now-self.gesture_started)
         return (1.,1.)
 
-    def render_current(self):
-        if not self.pressed:self.render(*self._pose(time.monotonic()))
+    def render_current(self,now=None):
+        if not self.pressed:self.render(*self._pose(time.monotonic() if now is None else now))
 
-    def _ensure_animation(self):
+    def _ensure_animation(self,now=None):
         if self.closed:return
-        now=time.monotonic()
+        if now is None:now=time.monotonic()
         settling=self.resize_settle_at is not None and now-self.resize_settle_at<RESIZE_SETTLE_SECONDS
         performance=not self.resting and (self.talking or now<self.gesture_until or (self.release_at is not None and now-self.release_at<.65))
         needed=not self.reduce_motion and (settling or performance)
@@ -409,7 +409,8 @@ class NativePet:
 
     def _animate(self):
         if self.closed:return
-        self.animation_id=None;self.render_current();self._ensure_animation()
+        now=time.monotonic()
+        self.animation_id=None;self.render_current(now);self._ensure_animation(now)
 
     def close(self):
         if self.closed:return
