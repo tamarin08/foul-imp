@@ -6,10 +6,12 @@ import shutil
 import subprocess
 import sys
 import hashlib
+from zipfile import ZipFile
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
 from foul_imp import __version__
+from foul_imp.update import EXECUTABLE,MANIFEST
 
 
 def main():
@@ -60,7 +62,12 @@ def main():
             'executable':'Foul Imp.exe','mode':'single-file Windows GUI application; asInvoker; PerMonitorV2',
             'runtime_dependencies':'Python and Tk bundled; no external Python required. Offline eSpeak NG, voice data, runtime DLLs, notices and corresponding source are bundled.',
             'sha256':hashlib.sha256(exe.read_bytes()).hexdigest()}
-    instructions=f'FOUL IMP {__version__}\n\nDouble-click Foul Imp.exe. Python is bundled; no commands or administrator access are required.\nSettings > Add app shortcuts creates a per-user installed copy and Desktop / Start Menu icons.\nUse Uninstall Foul Imp from the Start menu to remove the installed app and keep your profile.\nQuit an older version from its tray menu before upgrading. Reopening the same version brings up its existing control room.\n\nClick anywhere in the dark-brown TV control panel for quick tasks, focus, breaks, games and help. Choose Control room for advanced settings.\nOpen EZ Ban Manager from the pet menu to create app groups, capture an app, or bulk-add games discovered from your own Steam libraries. Press the TV body to squish; drag to move.\nDrag any wooden cabinet corner to resize (128-768 px, proportions fixed).\nRight-click the pet for Mute, Unmute, transparency and dialogue appearance. A pet-side adoption guide appears on first use. Settings controls size, voice, sound effects and optional task imports.\nASCII Arcade: Rock / Paper / Scissors (R/P/S), Snake versus the Imp (Arrows/WASD, Space pauses), Casket Stack and Haunted Signal.\nSnake starts when you choose Start round and pauses when you switch away.\nCharacter Lab offers silent previews and an explicit Speak this line audition.\nMute all and Pause are always available in the control room; the tray also offers quick task entry, EZ Ban Manager, audio and recovery actions. Use Win+B to reach the tray with the keyboard.\n\nEnforcement starts disabled and Preview starts enabled. Canvas is unconnected by default.\n\nProfile and bounded logs: %LOCALAPPDATA%\\FoulImp\nOriginal royalty-free sound-effect license: SOUND-LICENSE.txt\nBundled runtime notices are included inside the executable.\n'
+    update_bundle=release/f'Foul-Imp-{__version__}-update.zip'
+    with ZipFile(update_bundle,'w') as bundle:
+        bundle.writestr(MANIFEST,json.dumps({'format':1,'product':'Foul Imp','version':__version__,
+                                            'bytes':exe.stat().st_size,'sha256':report['sha256']}))
+        bundle.write(exe,EXECUTABLE)
+    instructions=f'FOUL IMP {__version__}\n\nDouble-click Foul Imp.exe. Python is bundled; no commands or administrator access are required.\nSettings > Add app shortcuts creates a per-user installed copy and Desktop / Start Menu icons.\nUse Uninstall Foul Imp from the Start menu to remove the installed app and keep your profile.\nSettings > Install update from file applies a newer Foul Imp release ZIP.\nQuit an older version from its tray menu before upgrading. Reopening the same version brings up its existing control room.\n\nClick anywhere in the dark-brown TV control panel for quick tasks, focus, breaks, games and help. Choose Control room for advanced settings.\nOpen EZ Ban Manager from the pet menu to create app groups, capture an app, or bulk-add games discovered from your own Steam libraries. Press the TV body to squish; drag to move.\nDrag any wooden cabinet corner to resize (128-768 px, proportions fixed).\nRight-click the pet for Mute, Unmute, transparency and dialogue appearance. A pet-side adoption guide appears on first use. Settings controls size, voice, sound effects and optional task imports.\nASCII Arcade: Rock / Paper / Scissors (R/P/S), Snake versus the Imp (Arrows/WASD, Space pauses), Casket Stack and Haunted Signal.\nSnake starts when you choose Start round and pauses when you switch away.\nCharacter Lab offers silent previews and an explicit Speak this line audition.\nMute all and Pause are always available in the control room; the tray also offers quick task entry, EZ Ban Manager, audio and recovery actions. Use Win+B to reach the tray with the keyboard.\n\nEnforcement starts disabled and Preview starts enabled. Canvas is unconnected by default.\n\nProfile and bounded logs: %LOCALAPPDATA%\\FoulImp\nOriginal royalty-free sound-effect license: SOUND-LICENSE.txt\nBundled runtime notices are included inside the executable.\n'
     for directory in (release,ROOT/'dist'):
         (directory/'build-info.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
         shutil.copy2(ROOT/'assets/audio/LICENSE.txt',directory/'SOUND-LICENSE.txt')

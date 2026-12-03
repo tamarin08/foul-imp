@@ -10,6 +10,7 @@ import logging
 import os
 from pathlib import Path
 import queue
+import subprocess
 import sys
 import time
 import tkinter as tk
@@ -402,6 +403,7 @@ class App:
         self.button(row,'Export local data…',self.export).pack(side='left',padx=(0,10))
         self.button(row,'Return pet to screen',lambda:self.place_pet(reset=True)).pack(side='left')
         self.button(row,'Add app shortcuts',self.install_shortcuts).pack(side='left',padx=(10,0))
+        self.button(body,'Install update from file…',self.install_update).grid(row=2,column=0,sticky='w',pady=(0,10))
 
     def build_arcade(self):
         body=tk.Frame(self.arcade_page,bg=BG,padx=18,pady=18);body.pack(fill='both',expand=True)
@@ -495,6 +497,27 @@ class App:
         result=install_application(Path(sys.executable),ROOT)
         self.status_text='App installed for your Windows account. Desktop and Start menu shortcuts are ready.'
         self.refresh()
+
+    def install_update(self):
+        from .update import read_update,version_parts
+
+        chosen=filedialog.askopenfilename(parent=self.panel,title='Choose a Foul Imp update ZIP',
+                                          filetypes=[('Foul Imp update ZIP','*.zip')])
+        if not chosen:return
+        try:
+            with read_update(Path(chosen)) as update:
+                if version_parts(update.version)<=version_parts(__version__):
+                    raise ValueError('Choose a release newer than the running version.')
+                confirmed=messagebox.askyesno('Install Foul Imp update',
+                    f'Install Foul Imp {update.version} from this file? Only continue if you trust its source.\n\n'
+                    'Foul Imp will close after installation. Reopen it from your usual shortcut.',
+                    parent=self.panel,default=messagebox.NO)
+                if not confirmed:return
+                update.install(ROOT)
+        except (OSError,ValueError,subprocess.SubprocessError) as error:
+            messagebox.showerror('Foul Imp update',str(error),parent=self.panel)
+            return
+        self.quit()
 
     def build_preview(self):
         self.label(self.preview_page,'CHARACTER LAB',14,PURPLE).pack(anchor='w',pady=(16,4))

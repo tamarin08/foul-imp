@@ -10,6 +10,7 @@ import re
 import shutil
 import stat
 import subprocess
+from tempfile import NamedTemporaryFile
 from . import __version__
 
 VERSION_DIRECTORY=re.compile(r'\d+\.\d+\.\d+-[0-9a-f]{8}',re.IGNORECASE)
@@ -28,8 +29,18 @@ def known_folder(identifier):
 def install_folders():
     return {'local':known_folder(0x1c),'desktop':known_folder(0x10),'programs':known_folder(0x02)}
 
+def file_digest(path):
+    with path.open('rb') as stream:
+        return sha256_file(stream)
 
-def install_application(executable,resources,folders=None,create_shortcuts=True):
+def sha256_file(stream):
+    digest=sha256()
+    for chunk in iter(lambda:stream.read(1024*1024),b''):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
+def install_application(executable,resources,folders=None,create_shortcuts=True,*,version=__version__,expected_digest=None):
     source=Path(executable).resolve()
     if not source.is_file() or source.suffix.casefold()!='.exe':raise ValueError('A built Windows executable is required')
     folders=folders or install_folders()
@@ -37,12 +48,25 @@ def install_application(executable,resources,folders=None,create_shortcuts=True)
     if marker.exists():
         previous=json.loads(marker.read_text(encoding='utf-8'))
         if not isinstance(previous,dict) or previous.get('app')!='Foul Imp':raise ValueError('This install folder contains an unrecognized installation record')
-    digest=sha256(source.read_bytes()).hexdigest()
-    destination=app_root/f'{__version__}-{digest[:8]}'/'Foul Imp.exe'
+    if not re.fullmatch(r'[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}',version):
+        raise ValueError('Invalid release version')
+    digest=file_digest(source)
+    if expected_digest is not None and digest!=expected_digest:
+        raise ValueError('The update executable changed before installation.')
+    destination=app_root/f'{version}-{digest[:8]}'/'Foul Imp.exe'
     destination.parent.mkdir(parents=True,exist_ok=True)
     if destination.exists():
-        if sha256(destination.read_bytes()).hexdigest()!=digest:raise ValueError('The existing app copy is different; it has been left untouched')
-    else:shutil.copy2(source,destination)
+        if file_digest(destination)!=digest:raise ValueError('The existing app copy is different; it has been left untouched')
+    else:
+        with NamedTemporaryFile(dir=destination.parent,delete=False) as staged:
+            temporary_path=Path(staged.name)
+        try:
+            shutil.copy2(source,temporary_path)
+            if file_digest(temporary_path)!=digest:
+                raise ValueError('The executable changed while being copied.')
+            temporary_path.replace(destination)
+        finally:
+            temporary_path.unlink(missing_ok=True)
     license_path=Path(resources)/'assets/audio/LICENSE.txt'
     if license_path.exists():shutil.copy2(license_path,destination.parent/'SOUND-LICENSE.txt')
     links=[]
@@ -57,7 +81,7 @@ def install_application(executable,resources,folders=None,create_shortcuts=True)
         created=json.loads(result.stdout.decode('utf-8-sig'))
         links=created['shortcuts']
         uninstall_link=created.get('uninstallShortcut')
-    record={'app':'Foul Imp','version':__version__,'executable':str(destination),'sha256':digest,
+    record={'app':'Foul Imp','version':version,'executable':str(destination),'sha256':digest,
             'shortcuts':links,'uninstall_shortcut':uninstall_link}
     temporary=marker.with_suffix('.tmp');temporary.write_text(json.dumps(record,indent=2)+'\n',encoding='utf-8');temporary.replace(marker)
     return record
@@ -81,11 +105,7 @@ def uninstall_plan(folders):
             continue
         executable=child/'Foul Imp.exe'
         if executable.is_file() and ordinary(executable):
-            with executable.open('rb') as stream:
-                digest=sha256()
-                for chunk in iter(lambda:stream.read(1024*1024),b''):
-                    digest.update(chunk)
-            if digest.hexdigest().startswith(child.name[-8:].lower()):
+            if file_digest(executable).startswith(child.name[-8:].lower()):
                 targets.append(str(executable))
     return {'appRoot':str(app_root),'desktop':str(folders['desktop']),'programs':str(folders['programs']),
             'targets':targets}
