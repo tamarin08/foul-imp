@@ -42,6 +42,8 @@ from .ban_manager import BanManager
 
 ROOT=Path(sys._MEIPASS) if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[2]
 MINT=PHOSPHOR
+DIALOGUE_BACKGROUND='#0b1410'
+DIALOGUE_FOREGROUND='#effff1'
 
 
 class App:
@@ -69,8 +71,8 @@ class App:
         self.size_slider_samples=None
         self.load_images()
         self.bubble_window=tk.Toplevel(self.root);self.bubble_window.withdraw();self.bubble_window.overrideredirect(True)
-        self.bubble_window.configure(bg=SCREEN);self.bubble_window.attributes('-topmost',True)
-        self.bubble=tk.Label(self.bubble_window,bg=SCREEN,fg=MINT,justify='center',highlightthickness=1,highlightbackground='#557a65')
+        self.bubble_window.configure(bg=DIALOGUE_BACKGROUND);self.bubble_window.attributes('-topmost',True)
+        self.bubble=tk.Label(self.bubble_window,bg=DIALOGUE_BACKGROUND,fg=DIALOGUE_FOREGROUND,justify='center',highlightthickness=1,highlightbackground='#557a65')
         self.bubble.pack(fill='x')
         self.bubble_line=''
         self.bubble_style=None
@@ -918,13 +920,13 @@ class App:
         dpi=self.adapter.window_dpi(pet.hwnd)/96
         settings=self.state.settings
         text_scale=DIALOGUE_SIZES[settings.dialogue_size]
-        font_px=round(max(9,round(size*.05))*text_scale)
+        font_px=round(max(9,round(size*.05))*text_scale)+1
         padx=max(6,round(size*.04))
         pady=max(4,round(size*.025))
         wrap=max(1,round(min(max(150,size*1.45)*text_scale,right-left-2*padx-4)))
         style=(self.bubble_line,font_px,wrap,padx,pady)
         if style!=self.bubble_style:
-            self.bubble.configure(text=self.bubble_line,font=('Segoe UI',-font_px),
+            self.bubble.configure(text=self.bubble_line,font=('Segoe UI',-font_px,'bold'),
                                   wraplength=wrap,padx=padx,pady=pady)
             self.bubble_style=style
         width=self.bubble.winfo_reqwidth()
