@@ -255,6 +255,10 @@ def run(report_path):
             mouse(0x202,x+45,y+35)
             wait_for(lambda:pet.resize_settle_at is not None and pet.resize_speed>0,1)
             wait_for(lambda:pet.draw_rect[2]>=pet.size*1.05,1)
+            wait_for(lambda:app.state.settings.sprite_size==pet.size,2)
+            # Separate spring completion from the independent talking animation.
+            app.manual_until=0
+            app.present()
             wait_for(lambda:pet.animation_id is None and pet.draw_rect[2]==pet.size,2)
             report['checks'].append('A native corner release draws a visibly wider spring frame and settles at the saved size')
             app.quit();app=None
