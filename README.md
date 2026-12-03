@@ -1,4 +1,4 @@
-# Foul Imp 0.15.0
+# Foul Imp 0.16.0
 
 Open **EZ Ban Manager** from the pet's control panel or **Settings & voice**. Create groups such as Games or Streaming and switch each group on or off. Existing selections appear under **Ungrouped**. Add several EXEs at once, capture a running app, or move selected apps between groups. An app stays selected as long as it belongs to an enabled group or Ungrouped.
 
@@ -60,7 +60,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.15.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.16.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings tab offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 
@@ -146,7 +146,9 @@ python run.py --profile .runtime\my-test-profile
 
 Each profile is separate; automated/visual QA profiles are not your normal profile. Leisure expiry persists across restarts; focus resumes from saved active time with no offline catch-up. Decay is -2 per 15 minutes of active unfinished obligations, awake/non-idle time only. Missed deadlines deduct -10 once during an eligible tick. No decay is charged for pauses, rest, lock, idle, leisure, offline time or dropped ticks longer than five seconds. Local active hours use the Windows timezone (this machine: Eastern Standard Time), including overnight ranges. Due dates are stored in UTC. Windows resolves ambiguous/nonexistent DST local input; use an unambiguous date/time for scheduling around clock changes.
 
-Export your profile from Settings. Installation only copies app files and creates user shortcuts; there is no startup registration, native browser host, telemetry, service or registry change. To uninstall, quit and remove `%LOCALAPPDATA%\Programs\Foul Imp` and its Desktop / Start Menu shortcuts, or just remove the EXE for a portable copy. Remove `%LOCALAPPDATA%\FoulImp` separately if you want to erase your own profile. Removing this source project is optional. Do not delete the supplied source art in Pictures.
+After installing, use **Start → Uninstall Foul Imp** and confirm removal. Foul Imp closes, removes the installed copies and their shortcuts, and disconnects its Chrome native bridge if configured. The Chrome extension can be removed separately in Chrome. Your pet, tasks, settings and unrelated files are kept. You can export your profile from Settings before uninstalling.
+
+For a portable copy, quit the pet and delete its EXE. To remove an older installation manually, quit the pet, disconnect the Chrome bridge from **Settings & voice → Chrome site controls** if you set it up, then remove the Foul Imp shortcuts and the app files in `%LOCALAPPDATA%\Programs\Foul Imp`. The saved profile is under `%LOCALAPPDATA%\FoulImp`.
 
 ## Reference plan and decisions
 

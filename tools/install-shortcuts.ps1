@@ -30,4 +30,20 @@ foreach ($folder in @([string]$payload.desktop,$menu)) {
   if (-not [IO.File]::Exists($chosen) -or $check.TargetPath -ne [string]$payload.target -or $check.Arguments -ne '') {throw 'Shortcut verification failed.'}
   $created+=$chosen
 }
-@{shortcuts=$created} | ConvertTo-Json -Compress
+$uninstall=Join-Path $menu 'Uninstall Foul Imp.lnk'
+if ([IO.File]::Exists($uninstall)) {
+  $old=$shell.CreateShortcut($uninstall)
+  if (-not $old.TargetPath.StartsWith($rootPrefix,[StringComparison]::OrdinalIgnoreCase) -or $old.Arguments -ne '--uninstall') {$uninstall=$null}
+}
+if ($uninstall) {
+  $link=$shell.CreateShortcut($uninstall)
+  $link.TargetPath=[string]$payload.target
+  $link.Arguments='--uninstall'
+  $link.WorkingDirectory=Split-Path -Parent ([string]$payload.target)
+  $link.IconLocation=([string]$payload.target)+',0'
+  $link.Description='Remove the installed copy of Foul Imp'
+  $link.Save()
+  $check=$shell.CreateShortcut($uninstall)
+  if ($check.TargetPath -ne [string]$payload.target -or $check.Arguments -ne '--uninstall') {throw 'Uninstall shortcut verification failed.'}
+}
+@{shortcuts=$created; uninstallShortcut=$uninstall} | ConvertTo-Json -Compress

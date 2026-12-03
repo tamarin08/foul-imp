@@ -276,6 +276,26 @@ def run(report_path):
             assert restored.settings.app_groups[0].name=='Steam games'
             assert restored.settings.dialogue_size=='Extra large' and not restored.settings.dialogue_follows_opacity
             report['checks'].append('Task, idempotent reward, recurrence, transparency, pause, save and reload')
+            from .install import install_application,powershell_path,uninstall_plan
+            folders={name:profile/'uninstall-test'/name for name in ('local','desktop','programs')}
+            fake=profile/'Fixture executable.exe'
+            fake.write_bytes(b'Disposable executable fixture')
+            install_application(fake,ROOT,folders)
+            fake.write_bytes(b'Second disposable executable fixture')
+            installation=install_application(fake,ROOT,folders)
+            plan=uninstall_plan(folders)
+            assert len(plan['targets'])==2 and installation['uninstall_shortcut']
+            notes=Path(plan['appRoot'])/'unrelated.txt'
+            notes.write_text('Keep this file',encoding='utf-8')
+            cleanup=subprocess.run([powershell_path(),'-NoProfile','-NonInteractive','-Command',
+                                    (ROOT/'tools/uninstall.ps1').read_text(encoding='utf-8')],
+                                   input=json.dumps({**plan,'quiet':True}).encode('utf-8'),
+                                   capture_output=True,timeout=20,creationflags=subprocess.CREATE_NO_WINDOW)
+            assert cleanup.returncode==0,cleanup.stdout.decode(errors='replace')
+            removed=plan['targets']+installation['shortcuts']+[installation['uninstall_shortcut']]
+            assert all(not Path(path).exists() for path in removed)
+            assert notes.is_file() and StateStore(profile).load().imp.name=='Grimwick'
+            report['checks'].append('Per-user uninstall removes two disposable installs and their shortcuts while keeping the profile and unrelated files')
             secret=FeedSecret(profile/'synthetic.dpapi');value='https://example.invalid/synthetic.ics'
             secret.save(value);assert secret.load()==value;secret.clear()
             report['checks'].append('User-scoped credential encryption with synthetic data only')

@@ -1337,9 +1337,24 @@ def main():
     parser.add_argument('--profile',type=Path,help='Use a separate local data folder')
     parser.add_argument('--self-test',type=Path,metavar='REPORT.json',help='Validate bundled runtime using disposable data and no audio playback')
     parser.add_argument('--install',action='store_true',help='Install a per-user app copy and Desktop/Start-menu shortcuts')
+    parser.add_argument('--uninstall',action='store_true',help='Confirm removal of the per-user Foul Imp installation')
     parser.add_argument('--quit',action='store_true',help='Save and close the pet running under this profile')
     parser.add_argument('--install-report',type=Path,help='Write the one-time shortcut installation result as JSON')
     args=parser.parse_args()
+    if args.uninstall:
+        from .install import install_folders,start_uninstall,uninstall_plan
+        message=ctypes.windll.user32.MessageBoxW
+        try:
+            folders=install_folders()
+            plan=uninstall_plan(folders)
+            if message(None,'Remove the installed Foul Imp copies and shortcuts? Your pet, tasks and settings will be kept.',
+                       'Uninstall Foul Imp',0x124)==6:
+                quit_existing(activation_name(folders['local']/'FoulImp'))
+                disconnect_browser()
+                start_uninstall(ROOT,plan)
+        except (OSError,ValueError) as error:
+            message(None,str(error),'Uninstall Foul Imp',0x10)
+        return
     if args.quit:
         profile=args.profile or Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'FoulImp'
         if not quit_existing(activation_name(profile)):raise SystemExit('The pet did not acknowledge shutdown. Use its tray Quit action.')
