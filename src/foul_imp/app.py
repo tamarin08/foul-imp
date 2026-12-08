@@ -33,7 +33,7 @@ from . import __version__
 from .behaviors import BehaviorScheduler,mood_label,mood_expression
 from .minigames import make_game,record_result,GAME_NAMES
 from .arcade_ui import ArcadeWindow
-from .pet_ui import HazardPrompt,SoundCabinet
+from .pet_ui import FocusNotice,HazardPrompt,SoundCabinet
 from .adoption_ui import AdoptionGuide
 from .identity import validate_name
 from .pet_life import PetCare,disposition
@@ -113,6 +113,7 @@ class App:
         self.root.bind_all('<Control-q>',lambda e:self.quit())
         self.configure_style();self.build_panel()
         self.pending_denial=None;self.last_tick=time.monotonic();self.last_save=self.last_tick
+        self.focus_notice=None;self.notice_path=None;self.notice_action=None;self.next_focus_warning=0.
         self.status_text=self.store.status;self.last_policy=None;self.shutting_down=False
         self.place_pet()
         self.update_browser_policy(force_allow=True)
@@ -722,10 +723,12 @@ class App:
 
     def pause(self):
         self.cancel_performance()
+        self.close_focus_notice()
         self.state.pause_until=stamp(utcnow()+timedelta(minutes=15));self.pending_denial=None;self.stop_audio();self.reactions.current=None
         self.status_text='Paused for 15 minutes. Focus time and decay are suspended.';self.persist();self.refresh()
 
     def disable(self):
+        self.close_focus_notice()
         self.state.settings.enabled=False;self.enabled.set(False);self.pending_denial=None;self.stop_audio();self.reactions.current=None
         self.status_text='Enforcement disabled.';self.persist();self.refresh()
 
@@ -1062,22 +1065,71 @@ class App:
             self.status_text='Runtime error: enforcement disabled. See the local log.'
         self.root.after(500,self.tick)
 
+    def close_focus_notice(self):
+        notice=self.focus_notice
+        if notice is not None:
+            notice.close()
+
+    def show_focus_notice(self,expected,decision):
+        self.close_focus_notice()
+        pet=self.pet_layer
+        left,top,right,bottom=self.adapter.work_area(pet.x+pet.dimension//2,pet.y+pet.dimension//2)
+        def position(width,height):
+            return max(left,right-width-16),max(top,bottom-height-16)
+        def tasks():
+            self.close_focus_notice()
+            self.open_panel()
+            self.notebook.select(self.home)
+        def earned_break():
+            self.close_focus_notice()
+            self.guard(self.quick_break)
+        self.focus_notice=FocusNotice(self.root,Path(expected.path).name,decision.reason,decision.action=='restrict',
+                                      self.state.credits,position,tasks,earned_break,self.pause,
+                                      lambda:setattr(self,'focus_notice',None))
+        self.notice_path=expected.path
+        self.notice_action=decision.action
+
     def enforce(self,now,local,awake):
         s=self.state.settings
+        live=awake and s.enabled and not s.preview_only
+        if self.focus_notice is not None:
+            decision=self.engine.policy(now,local,self.notice_path,self.adapter.available)
+            if not live or decision.action!=self.notice_action:
+                self.close_focus_notice()
+            else:
+                self.focus_notice.update_credits(self.state.credits)
+        mono=time.monotonic()
         if self.pending_denial:
             expected,deadline=self.pending_denial
-            if time.monotonic()<=deadline and self.adapter.minimized(expected) and s.enabled and not s.preview_only and self.engine.policy(now,local,expected.path).action=='restrict':
-                self.status_text='Selected app minimized: '+Path(expected.path).name;self.react('denial',confirmed=True);self.pending_denial=None
-            elif time.monotonic()>deadline:self.status_text='Minimization was not confirmed. No escalation.';self.pending_denial=None
+            decision=self.engine.policy(now,local,expected.path,self.adapter.available)
+            if not live or decision.action!='restrict':
+                self.pending_denial=None
+            elif mono>deadline:
+                self.pending_denial=None
+                self.status_text='Minimization was not confirmed.'
+                return
+            elif self.adapter.minimized(expected):
+                self.pending_denial=None
+                self.status_text='Selected app minimized: '+Path(expected.path).name
+                self.react('denial',confirmed=True)
+                self.show_focus_notice(expected,decision)
+                return
+            else:
+                return
         if not awake or not s.enabled:return
         current=self.adapter.foreground()
         if not current:return
         decision=self.engine.policy(now,local,current.path,self.adapter.available)
         if exact_path(current.path) not in s.selected_apps():return
         self.status_text=f'{"Preview" if s.preview_only else "Detected"}: {Path(current.path).name} · {decision.action} · {decision.reason}'
+        if live and decision.action=='warn' and self.focus_notice is None and mono>=self.next_focus_warning:
+            self.next_focus_warning=mono+30
+            self.show_focus_notice(current,decision)
         if decision.action!='restrict' or s.preview_only or current.elevated:return
         def permitted():
-            return self.state.settings.enabled and not self.state.settings.preview_only and self.engine.policy(utcnow(),datetime.now().astimezone(),current.path,self.adapter.available).action=='restrict'
+            return (self.state.settings.enabled and not self.state.settings.preview_only and
+                    self.adapter.awake(self.state.settings.idle_seconds) and
+                    self.engine.policy(utcnow(),datetime.now().astimezone(),current.path,self.adapter.available).action=='restrict')
         if self.adapter.minimize(current,permitted):self.pending_denial=(current,time.monotonic()+2)
 
     def commit_pet_resize(self,size,x,y):
@@ -1342,6 +1394,7 @@ class App:
 
     def quit(self):
         if self.shutting_down:return
+        self.close_focus_notice()
         self.update_browser_policy(force_allow=True)
         if self.arcade_window is not None:self.arcade_window.close()
         if self.welcome_job:self.root.after_cancel(self.welcome_job);self.welcome_job=None

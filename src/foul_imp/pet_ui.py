@@ -5,6 +5,43 @@ from .theme import BG,PHOSPHOR,PURPLE,TEXT,MAHOGANY,SCREEN,MONO,RIM,GlassButton,
 from .sound_rules import EVENT_SOUNDS
 
 
+class FocusNotice(tk.Toplevel):
+    def __init__(self,parent,app_name,reason,restricted,credits,position,on_tasks,on_break,on_pause,on_close):
+        super().__init__(parent)
+        self.withdraw()
+        self.overrideredirect(True)
+        self.attributes('-topmost',True)
+        self.configure(bg=MAHOGANY,padx=1,pady=1)
+        self.on_close=on_close
+        body=tk.Frame(self,bg=BG,padx=12,pady=10)
+        body.pack(fill='both',expand=True)
+        title_strip(body,'Selected app minimized' if restricted else 'Focus reminder',size=12,warning=restricted)
+        tk.Label(body,text=f'{app_name}\n{reason}',bg=BG,fg=TEXT,justify='left',anchor='w',
+                 wraplength=290,font=('Segoe UI',10)).pack(fill='x',pady=(0,6))
+        actions=tk.Frame(body,bg=BG)
+        actions.pack(fill='x')
+        for label,command in [('Tasks',on_tasks),('Take 5 min',on_break),('Pause 15 min',on_pause),('Dismiss',self.close)]:
+            button=ttk.Button(actions,text=label,command=command,width=len(label)+1)
+            button.pack(side='left',padx=(0,3))
+            if command==on_break:
+                self.break_button=button
+        self.update_credits(credits)
+        self.bind('<Escape>',lambda event:(self.close(),'break')[1])
+        self.update_idletasks()
+        x,y=position(self.winfo_reqwidth(),self.winfo_reqheight())
+        self.geometry(f'+{x}+{y}')
+        self.deiconify()
+        self.expiry=self.after(14_000,self.close)
+
+    def update_credits(self,credits):
+        self.break_button.state(['!disabled' if credits>=5 else 'disabled'])
+
+    def close(self):
+        self.after_cancel(self.expiry)
+        self.destroy()
+        self.on_close()
+
+
 class HazardPrompt(tk.Toplevel):
     def __init__(self,parent,name,on_accept,on_defer,icon):
         super().__init__(parent);self.closed=False

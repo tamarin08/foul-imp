@@ -2,6 +2,12 @@
 
 Host: Windows, Python 3.14.9 (Anaconda), Tk 9.0, Eastern Standard Time. No .NET SDK was available. The original artwork and PDN were not edited.
 
+## Version 0.18.0 focus recovery checks
+
+`python -m unittest discover -s tests -q` passed all 173 tests. `python run.py --self-test .runtime\focus-notice-source.json` passed the preview, confirmation, warning throttle and policy-release checks with a simulated foreground adapter. A separate Windows controller check verified that the notice appeared without changing the foreground window and that the break and pause buttons worked.
+
+Real minimization against Steam, elevated applications and exclusive fullscreen applications remains a manual check.
+
 ## Version 0.11
 
 The visual pass draws on Vista's reflective surface treatment, green phosphor terminal displays, and the use of fixed-width numbers on instrument panels. The references informed the mahogany trim, tinted button highlights, recessed portrait, and numeric readouts. [Microsoft's Vista overview](https://news.microsoft.com/source/2006/02/26/microsoft-unveils-windows-vista-product-lineup/) · [Computer History Museum CRT archive](https://archive.computerhistory.org/resources/access/text/2024/05/102734460-05-0001-acc.pdf#page=191) · [NASA display standard](https://www.nasa.gov/reference/appendix-f-vol-2/)

@@ -177,6 +177,36 @@ def run(report_path):
             task=app.engine.add_task('Isolated packaged runtime check',repeat='daily')
             app.engine.start_focus(task.id,25)
             now=utcnow();local=now.astimezone()
+            from .windows import Foreground
+            target=Foreground(123,456,binaries[0],False)
+            settings=app.state.settings
+            with patch.object(app.adapter,'foreground',return_value=target), \
+                 patch.object(app.adapter,'minimize',return_value=True) as minimize, \
+                 patch.object(app.adapter,'minimized',return_value=False) as minimized, \
+                 patch.object(app,'react') as react:
+                settings.enabled=True;settings.preview_only=True;settings.mode='strict'
+                app.enforce(now,local,True)
+                assert app.focus_notice is None and not minimize.called
+                settings.preview_only=False
+                app.enforce(now,local,True)
+                app.enforce(now,local,True)
+                assert app.focus_notice is None and minimize.call_count==1 and not react.called
+                minimized.return_value=True
+                app.enforce(now,local,True)
+                assert app.focus_notice is not None and app.focus_notice.break_button.instate(['disabled'])
+                assert app.focus_notice.overrideredirect()
+                react.assert_called_once_with('denial',confirmed=True)
+                app.enforce(now,local,False)
+                assert app.focus_notice is None
+                settings.mode='gentle';app.state.satisfaction=55
+                app.enforce(now,local,True)
+                assert app.notice_action=='warn' and app.focus_notice is not None and minimize.call_count==1
+                app.focus_notice.close()
+                app.enforce(now,local,True)
+                assert app.focus_notice is None
+                app.state.satisfaction=70
+                settings.enabled=False;settings.preview_only=True;settings.mode='balanced'
+            report['checks'].append('Preview stays quiet, confirmed minimization offers recovery, and live warnings are throttled without minimizing')
             app.engine.tick(2,now,local)
             assert app.state.focus_history[local.date().isoformat()]==2
             app.notebook.select(app.activity_page);app.refresh_activity()
