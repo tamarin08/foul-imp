@@ -108,6 +108,13 @@ def run(report_path):
             assert activate_existing(activation_name(profile))
             assert app.commands.get_nowait()=='open'
             report['checks'].append('Profile-specific Windows reopen message acknowledged without broadcast')
+            pet=app.pet_layer
+            left,top,width,height=pet.draw_rect
+            x,y=round(left+.328*width),round(top+.204*height)
+            pet.pointer_down(x,y,100,100)
+            pet.pointer_up(x,y)
+            assert app.commands.get_nowait()=='imp_calendar'
+            report['checks'].append('The antenna opens Imp Calendar independently from the flame and dial')
             pet=app.pet_layer;pet.render();left,top,width,height=pet.draw_rect;cx,cy=TV_CORNERS['se']
             pet.pointer_down(round(left+cx*width),round(top+cy*height),100,100);assert pet.resizing=='se'
             pet.pointer_move(150,140);grown=pet.size;assert grown>200
@@ -314,7 +321,7 @@ def run(report_path):
             fake.write_bytes(b'Second disposable executable fixture')
             installation=install_application(fake,ROOT,folders)
             plan=uninstall_plan(folders)
-            assert len(plan['targets'])==2 and installation['uninstall_shortcut']
+            assert len(plan['targets'])==2 and installation['uninstall_shortcut'] and installation['calendar_shortcut']
             notes=Path(plan['appRoot'])/'unrelated.txt'
             notes.write_text('Keep this file',encoding='utf-8')
             cleanup=subprocess.run([powershell_path(),'-NoProfile','-NonInteractive','-Command',
@@ -322,10 +329,36 @@ def run(report_path):
                                    input=json.dumps({**plan,'quiet':True}).encode('utf-8'),
                                    capture_output=True,timeout=20,creationflags=subprocess.CREATE_NO_WINDOW)
             assert cleanup.returncode==0,cleanup.stdout.decode(errors='replace')
-            removed=plan['targets']+installation['shortcuts']+[installation['uninstall_shortcut']]
+            removed=plan['targets']+installation['shortcuts']+[installation['uninstall_shortcut'],installation['calendar_shortcut']]
             assert all(not Path(path).exists() for path in removed)
             assert notes.is_file() and StateStore(profile).load().imp.name=='Grimwick'
             report['checks'].append('Per-user uninstall removes two disposable installs and their shortcuts while keeping the profile and unrelated files')
+            from .calendar_ui import ImpCalendar
+            from .imp_calendar import CalendarStore,sync_tasks as sync_calendar
+            from .core import Engine
+            import tkinter as tk
+            calendar_root=tk.Tk()
+            calendar_root.withdraw()
+            calendar_store=CalendarStore(profile/'calendar-check')
+            view=ImpCalendar(calendar_root,calendar_store,ROOT/'assets/icon/foul-imp.ico')
+            try:
+                view.agendas[0][2].set('Today entry')
+                view.add_short(0)
+                view.agendas[1][2].set('Tomorrow entry before 5 PM')
+                view.agendas[1][4].set(True)
+                view.add_short(1)
+                assert len(view.agendas[0][-1].get_children())==len(view.agendas[1][-1].get_children())==1
+                view.query.set('tomorrow entry')
+                assert len(view.events.get_children())==1
+                view.go()
+                assert view.day==view.tomorrow
+                calendar_engine=Engine(State())
+                assert sync_calendar(calendar_engine,calendar_store,utcnow())
+                assert len(calendar_engine.state.tasks)==2 and calendar_engine.state.tasks[-1].ultra_vital
+                assert calendar_store.records()[-1].clock=='17:00'
+            finally:
+                view.close()
+            report['checks'].append('Imp Calendar quick-add, search, inline deadlines and sharing with Foul Imp work in the packaged app')
             secret=FeedSecret(profile/'synthetic.dpapi');value='https://example.invalid/synthetic.ics'
             secret.save(value);assert secret.load()==value;secret.clear()
             report['checks'].append('User-scoped credential encryption with synthetic data only')

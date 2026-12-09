@@ -71,6 +71,7 @@ def install_application(executable,resources,folders=None,create_shortcuts=True,
     if license_path.exists():shutil.copy2(license_path,destination.parent/'SOUND-LICENSE.txt')
     links=[]
     uninstall_link=None
+    calendar_link=None
     if create_shortcuts:
         payload={'target':str(destination),'source':str(source),'appRoot':str(app_root),
                  'desktop':str(folders['desktop']),'programs':str(folders['programs'])}
@@ -81,8 +82,9 @@ def install_application(executable,resources,folders=None,create_shortcuts=True,
         created=json.loads(result.stdout.decode('utf-8-sig'))
         links=created['shortcuts']
         uninstall_link=created.get('uninstallShortcut')
+        calendar_link=created.get('calendarShortcut')
     record={'app':'Foul Imp','version':version,'executable':str(destination),'sha256':digest,
-            'shortcuts':links,'uninstall_shortcut':uninstall_link}
+            'shortcuts':links,'uninstall_shortcut':uninstall_link,'calendar_shortcut':calendar_link}
     temporary=marker.with_suffix('.tmp');temporary.write_text(json.dumps(record,indent=2)+'\n',encoding='utf-8');temporary.replace(marker)
     return record
 

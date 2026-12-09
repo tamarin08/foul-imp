@@ -14,6 +14,7 @@ class CalendarItem:
     source_id: str
     title: str
     due: str
+    all_day: bool = False
 
 
 def validate_feed_url(url):
@@ -78,7 +79,9 @@ def parse_calendar(text,namespace='calendar'):
                 if source_id not in seen:
                     params,value=event['DTSTART'];due=calendar_date(value,params).astimezone(timezone.utc).isoformat()
                     title=text_value(event['SUMMARY'][1])
-                    if title:result.append(CalendarItem(source_id,title,due));seen.add(source_id)
+                    if title:
+                        result.append(CalendarItem(source_id,title,due,params.get('VALUE')=='DATE' or len(value)==8))
+                        seen.add(source_id)
                     if len(result)>2000:raise ValueError('Calendar has more than 2000 entries')
             event=None;continue
         if event is not None and ':' in line:

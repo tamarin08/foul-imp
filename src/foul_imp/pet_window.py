@@ -14,6 +14,19 @@ def in_dial(x,y):
     """Normalized coordinates in the registered square sprite, not the window."""
     return .810 <= x <= .914 and .360 <= y <= .887
 
+def in_antenna(x,y,size):
+    if not .075<=y<.326:
+        return False
+    if .417<=x<=.527 and y>=.310:
+        return True
+    radius=max(.012,3.5/size)
+    for ax,ay,bx,by in ((.235,.098,.421,.311),(.698,.098,.511,.311)):
+        dx,dy=bx-ax,by-ay
+        fraction=max(0.,min(1.,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)))
+        if math.hypot(x-ax-fraction*dx,y-ay-fraction*dy)<=radius:
+            return True
+    return False
+
 def resize_expression(delta):
     magnitude=abs(delta)
     if delta>0:return 'gloating' if magnitude>=80 else 'jovial' if magnitude>=35 else 'smug'
@@ -98,6 +111,7 @@ class NativePet:
         self.pointer_events=deque()
         self.capturing=False
         self.down_flame=False
+        self.down_antenna=False
         self.level_provider=None
         self.on_layout=None
         self.talking=False;self.talk_started=0.;self.gesture=None;self.gesture_started=0.;self.gesture_until=0.;self.resting=False
@@ -121,7 +135,7 @@ class NativePet:
         bind(u,'LoadCursorW',[W.HINSTANCE,C.c_void_p],W.HANDLE);bind(u,'SetCursor',[W.HANDLE],W.HANDLE)
         bind(u,'ScreenToClient',[W.HWND,C.POINTER(W.POINT)])
         bind(u,'ClientToScreen',[W.HWND,C.POINTER(W.POINT)])
-        self.cursors={key:u.LoadCursorW(None,C.c_void_p(value)) for key,value in {'arrow':32512,'nw':32642,'se':32642,'ne':32643,'sw':32643}.items()}
+        self.cursors={key:u.LoadCursorW(None,C.c_void_p(value)) for key,value in {'arrow':32512,'hand':32649,'nw':32642,'se':32642,'ne':32643,'sw':32643}.items()}
         bind(u,'UpdateLayeredWindow',[W.HWND,W.HDC,C.POINTER(W.POINT),C.POINTER(W.SIZE),W.HDC,C.POINTER(W.POINT),W.DWORD,C.c_void_p,W.DWORD])
         bind(g,'CreateCompatibleDC',[W.HDC],W.HDC)
         bind(g,'DeleteDC',[W.HDC]);bind(g,'DeleteObject',[W.HANDLE]);bind(g,'SelectObject',[W.HDC,W.HANDLE],W.HANDLE)
@@ -169,19 +183,24 @@ class NativePet:
         left,top,width,height=self.draw_rect
         return resize_corner((x-left)/width,(y-top)/height,self.size)
 
+    def _antenna_point(self,x,y):
+        left,top,width,height=self.draw_rect
+        return in_antenna((x-left)/width,(y-top)/height,self.size)
+
     def pointer_down(self,x,y,screen_x,screen_y,at=None):
         self.resizing=self._corner_point(x,y)
         self.resize_settle_at=None
         self.pressed=True;self.dragged=False
         left,top,width,height=self.draw_rect
-        self.down_flame=not self.resizing and (y-top)/height<.326
+        self.down_antenna=not self.resizing and self._antenna_point(x,y)
+        self.down_flame=not self.resizing and not self.down_antenna and (y-top)/height<.326
         if self.down_flame:self.events.put('pet_flame')
         self.down_dial=not self.resizing and in_dial((x-left)/width,(y-top)/height)
         self.drag=(screen_x,screen_y,self.x,self.y);self.resize_start=self.size
         self.resize_samples.clear()
         if self.resizing:self.resize_samples.append((time.monotonic() if at is None else at,self.size))
         if self.resizing:self.render()
-        elif not self.down_dial and not self.down_flame:self.render(1.10,.78)
+        elif not (self.down_dial or self.down_flame or self.down_antenna):self.render(1.10,.78)
 
     def pointer_move(self,screen_x,screen_y,at=None):
         if not self.pressed:return
@@ -215,10 +234,12 @@ class NativePet:
                 self.finish_resize(self.size-self.resize_start,speed)
             return
         if self.dragged:self.events.put(('pet_move',self.x,self.y))
+        elif not cancelled and self.down_antenna and x is not None and self._antenna_point(x,y):
+            self.events.put('imp_calendar')
         elif not cancelled and self.down_dial and x is not None:
             left,top,width,height=self.draw_rect
             if in_dial((x-left)/width,(y-top)/height):self.events.put('pet_dial')
-        if not self.down_dial and not self.down_flame:
+        if not (self.down_dial or self.down_flame or self.down_antenna):
             self.squish()
             if not self.dragged and not cancelled:self.events.put('pet_squish')
 
@@ -258,7 +279,8 @@ class NativePet:
             if msg==0x20 and lp&0xffff==1:
                 p=W.POINT();self.user.GetCursorPos(C.byref(p));self.user.ScreenToClient(hwnd,C.byref(p))
                 corner=self.resizing or self._corner_point(p.x,p.y)
-                self.user.SetCursor(self.cursors[corner or 'arrow']);return 1
+                cursor=corner or ('hand' if self._antenna_point(p.x,p.y) else 'arrow')
+                self.user.SetCursor(self.cursors[cursor]);return 1
             if msg==0x201:
                 self.queue_pointer('down',hwnd,lp)
                 self.capturing=True

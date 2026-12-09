@@ -10,6 +10,7 @@ TRAY_ICON_ID=1
 TRAY_ACTIONS=(
     ('open','&Open Foul Imp'),
     ('new_task','&New task…'),
+    ('imp_calendar','Imp &Calendar…'),
     ('ban_manager','EZ &Ban Manager…'),
     None,
     ('mute','&Mute speech and sounds'),

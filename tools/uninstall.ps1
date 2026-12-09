@@ -45,7 +45,7 @@ try {
     for ($attempt=0; $attempt -lt 30; $attempt++) {
       try {Remove-Item -LiteralPath $target; break}
       catch {
-        if ($attempt -eq 29) {throw 'An installed copy is still in use. Quit Foul Imp and try again.'}
+        if ($attempt -eq 29) {throw 'An installed copy is still in use. Close Foul Imp and Imp Calendar, then try again.'}
         Start-Sleep -Milliseconds 350
       }
     }
@@ -56,11 +56,11 @@ try {
   }
   foreach ($folder in @([string]$payload.desktop,$menu)) {
     if (-not (Test-OrdinaryPath $folder)) {continue}
-    foreach ($name in @('Foul Imp.lnk','Foul Imp Pet.lnk','Foul Imp App.lnk','Uninstall Foul Imp.lnk')) {
+    foreach ($name in @('Foul Imp.lnk','Foul Imp Pet.lnk','Foul Imp App.lnk','Uninstall Foul Imp.lnk','Imp Calendar.lnk')) {
       $path=Join-Path $folder $name
       if (Test-OrdinaryPath $path) {
         $link=$shell.CreateShortcut($path)
-        if ($link.Arguments -in @('','--uninstall') -and (Test-AppTarget $link.TargetPath $root) -and
+        if ($link.Arguments -in @('','--uninstall','--calendar') -and (Test-AppTarget $link.TargetPath $root) -and
             -not (Test-Path -LiteralPath $link.TargetPath)) {Remove-Item -LiteralPath $path}
       }
     }

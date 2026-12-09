@@ -10,6 +10,7 @@ import logging
 import os
 from pathlib import Path
 import queue
+import sqlite3
 import subprocess
 import sys
 import time
@@ -40,6 +41,7 @@ from .pet_life import PetCare,disposition
 from .activity import TASK_TEMPLATES, recent_activity
 from .browser_control import BrowserPublisher, TARGETS as BROWSER_TARGETS, setup_browser, disconnect_browser, browser_folder
 from .ban_manager import BanManager
+from .imp_calendar import CalendarStore,sync_tasks as sync_imp_calendar_tasks
 
 ROOT=Path(sys._MEIPASS) if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[2]
 MINT=PHOSPHOR
@@ -53,6 +55,9 @@ class App:
         self.browser_window=None
         self.ban_manager=None
         self.store=StateStore(profile);self.state=self.store.load();self.engine=Engine(self.state);self.pet_care=PetCare(self.state.pet);self.last_pet_tick=time.monotonic()
+        self.imp_calendar_store=None
+        self.next_imp_calendar_sync=0.
+        self.engine.calendar_vital_ids=set()
         self.adapter=WindowsAdapter();self.commands=queue.Queue();self.tray=Tray(ROOT/'assets/icon/foul-imp.ico',self.commands)
         self.voice=Voice(ROOT,self.state.settings,self.state.imp)
         self.sfx=SoundEffects(ROOT,self.state.settings);self.audio_preview_until=0.
@@ -995,7 +1000,8 @@ class App:
                 elif t.active(now,s.focus_task):status='active'
                 elif t.start:status='scheduled'
                 else:status='backlog'
-            values=(('↻ ' if t.repeat!='none' else '')+t.title,t.difficulty,status)
+            prefix='ULTRA VITAL · ' if t.ultra_vital else '↻ ' if t.repeat!='none' else ''
+            values=(prefix+t.title,t.difficulty,status)
             if t.id in existing:self.tree.item(t.id,values=values,tags=(status,))
             else:self.tree.insert('','end',iid=t.id,values=values,tags=(status,))
         for key in existing-wanted:self.tree.delete(key)
@@ -1026,6 +1032,7 @@ class App:
             'pet_squish':self.challenge_squish,
             'pet_flame':self.cancel_performance,
             'pet_dial':self.open_pet_menu,
+            'imp_calendar':self.open_imp_calendar,
         }
         actions[command]()
 
@@ -1046,6 +1053,9 @@ class App:
                 if self.shutting_down:return
             mono=time.monotonic();elapsed=mono-self.last_tick;self.last_tick=mono
             now=utcnow();local=datetime.now().astimezone();awake=self.adapter.awake(self.state.settings.idle_seconds)
+            if mono>=self.next_imp_calendar_sync:
+                self.next_imp_calendar_sync=mono+2
+                self.sync_imp_calendar(now)
             if not awake or elapsed>5 or self.engine.paused(now) or (not self.state.settings.active_hours(local) and mono>=self.audio_preview_until):self.stop_audio()
             for event in self.engine.tick(elapsed,now,local,awake):self.react(event)
             self.pet_tick(mono,now,local,awake)
@@ -1139,6 +1149,35 @@ class App:
         self.sprite_size.set(s.sprite_size);self.place_pet();self.persist()
         if s.sprite_size!=old_size:self.size_feedback(s.sprite_size>old_size)
 
+    def open_imp_calendar(self):
+        arguments=[sys.executable]
+        environment=os.environ.copy()
+        if getattr(sys,'frozen',False):
+            environment['PYINSTALLER_RESET_ENVIRONMENT']='1'
+        else:
+            arguments.append(str(ROOT/'run.py'))
+        try:
+            subprocess.Popen([*arguments,'--calendar','--profile',str(self.store.directory)],
+                             env=environment,creationflags=subprocess.CREATE_NO_WINDOW)
+        except OSError as error:
+            self.status_text=f'Could not open Imp Calendar: {error}'
+
+    def sync_imp_calendar(self,now):
+        if not (self.store.directory/'imp-calendar.sqlite3').is_file():
+            self.engine.calendar_vital_ids=set()
+            return
+        try:
+            if self.imp_calendar_store is None:
+                self.imp_calendar_store=CalendarStore(self.store.directory)
+            before=self.state.completed_count
+            if sync_imp_calendar_tasks(self.engine,self.imp_calendar_store,now):
+                self.persist()
+                if self.state.completed_count>before:
+                    self.react('complete' if self.engine.obligations(now) else 'last_complete')
+        except (OSError,sqlite3.Error,ValueError) as error:
+            self.engine.calendar_vital_ids=set()
+            self.status_text=f'Imp Calendar sync unavailable: {error}'
+
     def cancel_performance(self):
         self.tutorial_event('flames')
         if self.tutorial is not None:self.tutorial.close()
@@ -1221,6 +1260,7 @@ class App:
         menu.add_separator();menu.add_command(label='Speech: '+('on' if self.state.settings.sound else 'off')+' — toggle',command=self.toggle_pet_speech)
         menu.add_command(label='Name & tutorial…',command=self.open_tutorial)
         menu.add_command(label='Control room…',command=self.open_panel)
+        menu.add_command(label='Imp Calendar…',command=self.open_imp_calendar)
         menu.add_command(label='EZ Ban Manager…',command=self.open_ban_manager)
         menu.add_command(label='View activity…',command=self.open_activity)
         menu.add_command(label='Pause 15 minutes',command=self.pause);menu.add_command(label='Quit',command=self.quit)
@@ -1413,6 +1453,7 @@ def main():
     parser.add_argument('--profile',type=Path,help='Use a separate local data folder')
     parser.add_argument('--self-test',type=Path,metavar='REPORT.json',help='Validate bundled runtime using disposable data and no audio playback')
     parser.add_argument('--install',action='store_true',help='Install a per-user app copy and Desktop/Start-menu shortcuts')
+    parser.add_argument('--calendar',action='store_true',help='Open the bundled Imp Calendar companion')
     parser.add_argument('--uninstall',action='store_true',help='Confirm removal of the per-user Foul Imp installation')
     parser.add_argument('--quit',action='store_true',help='Save and close the pet running under this profile')
     parser.add_argument('--install-report',type=Path,help='Write the one-time shortcut installation result as JSON')
@@ -1451,6 +1492,13 @@ def main():
             args.install_report.write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
         return
     profile=args.profile or Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'FoulImp'
+    if args.calendar:
+        from .calendar_ui import run
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('FoulImp.Calendar')
+        try:ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        except (OSError,AttributeError):pass
+        run(profile,ROOT/'assets/icon/foul-imp.ico')
+        return
     profile.mkdir(parents=True,exist_ok=True)
     from logging.handlers import RotatingFileHandler
     logging.basicConfig(level=logging.WARNING,handlers=[RotatingFileHandler(profile/'foul-imp.log',maxBytes=256000,backupCount=2,encoding='utf-8')])

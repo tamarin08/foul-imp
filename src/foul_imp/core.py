@@ -88,6 +88,8 @@ class Task:
     series_id: str | None = None
     next_generated: bool = False
     source_id: str | None = None
+    ultra_vital: bool = False
+    calendar_key: str | None = None
 
     def active(self, now: datetime, focus_task: str | None = None) -> bool:
         return self.status in {'pending', 'in_progress', 'deferred'} and (
@@ -271,6 +273,10 @@ class State:
                 raise ValueError('Invalid recurring series')
             if t.source_id is not None and (not isinstance(t.source_id,str) or not 1<=len(t.source_id)<=512):
                 raise ValueError('Invalid import identity')
+            if type(t.ultra_vital) is not bool or (t.ultra_vital and not (t.source_id or '').startswith('imp-calendar:')):
+                raise ValueError('Invalid calendar priority')
+            if t.calendar_key is not None and (not isinstance(t.calendar_key,str) or len(t.calendar_key)!=64):
+                raise ValueError('Invalid calendar schedule signature')
             if t.reward_granted != (t.status=='completed'):
                 raise ValueError('Inconsistent completion')
             instant(t.start); instant(t.due); instant(t.completed)
@@ -289,6 +295,7 @@ class Engine:
     def __init__(self, state: State):
         self.state = state
         self.decay_elapsed = 0.0  # never catch up offline time
+        self.calendar_vital_ids = None
 
     def obligations(self, now: datetime) -> list[Task]:
         return [t for t in self.state.tasks if t.active(now,self.state.focus_task)]
@@ -315,7 +322,13 @@ class Engine:
         if target is not None and (protected(target) or exact_path(target) not in cfg.selected_apps()):
             return Decision('allow','Unselected or protected application')
         if self.leisure(now): return Decision('allow','Earned leisure is active')
-        if not self.obligations(now): return Decision('allow','No active obligations')
+        obligations=self.obligations(now)
+        if not obligations: return Decision('allow','No active obligations')
+        if any(task.ultra_vital and (self.calendar_vital_ids is None or task.source_id in self.calendar_vital_ids)
+               for task in obligations):
+            if cfg.mode=='gentle':
+                return Decision('warn','An Ultra Vital calendar task is waiting')
+            return Decision('restrict','An Ultra Vital calendar task is waiting')
         if cfg.mode == 'gentle':
             return Decision('warn' if s.satisfaction<cfg.warn_below else 'allow','Gentle mode: reminders only')
         if cfg.mode == 'strict' and s.focus_task:
