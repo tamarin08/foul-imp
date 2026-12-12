@@ -3,39 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Foul Imp • The late show on your desktop</title>
+<meta name="description" content="Download Foul Imp for Windows. A haunted desktop TV with a talking pet, a two-day calendar, focus timers and games.">
+<title>Foul Imp — A haunted desktop pet for Windows</title>
 <link rel="stylesheet" href="broadcast.css">
 </head>
 <body>
-<header><a class="brand" href="#">((<b>▼</b>)) FOUL IMP</a><nav><a href="#guide">TV guide</a><a href="https://github.com/tamarin08/foul-imp">GitHub ↗</a></nav></header>
+<header>
+<a class="brand" href="#"><i class="ghost" aria-hidden="true"></i>Foul Imp</a>
+<nav><a href="#features">Features</a><a href="#setup">Installation</a><a href="https://github.com/tamarin08/foul-imp">GitHub ↗</a></nav>
+<a class="button compact" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download ↓</a>
+</header>
 <main>
-<section class="screen">
+<section class="hero">
 <div class="copy">
-<div class="live"><i></i> NOW AIRING ON WINDOWS</div>
-<h1>FOUL<br><span>IMP</span></h1>
-<p>Your desktop is possessed. The little bastard in the TV knows what you’re putting off.</p>
-<a class="tune" href="#guide">Meet the menace ↓</a>
+<small>WINDOWS DESKTOP PET</small>
+<h1>Foul Imp</h1>
+<p>A haunted TV that lives on your desktop. It remembers your deadlines, talks back, and gets very upset when you squish it.</p>
+<a class="button" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download for Windows ↓</a>
+<div class="version">Windows x64  ·  v0.29.0  ·  <a href="https://github.com/tamarin08/foul-imp/releases/latest">Release notes</a></div>
 </div>
 <div class="stage">
-<div class="rays"></div>
-<button class="pet" aria-label="Squish the Imp"><img src="imp.png" alt="A grinning mahogany TV crowned with purple flames"></button>
-<output>Go on. Squish me.</output>
+<div class="halo"></div>
+<span class="spark">✦</span><span class="spark second">✧</span>
+<button class="pet" aria-label="Squish the Imp"><img src="imp.png" alt="A grinning TV with an imp on its screen and purple flames above the cabinet"></button>
+<output aria-live="polite">Go on. Squish me.</output>
+<div class="channel"><button id="prev" aria-label="Previous channel">−</button><span id="number">CH 01</span><button id="next" aria-label="Next channel">+</button></div>
 </div>
 </section>
-<div class="cabinet">
-<div class="vents"></div>
-<div class="channel"><button id="prev" aria-label="Previous channel">−</button><span id="number">CH 01</span><button id="next" aria-label="Next channel">+</button></div>
-<div class="vents"></div>
-</div>
-<section id="guide">
+<div class="bands" aria-hidden="true"></div>
+<section id="features">
 <small>THE PROGRAM GUIDE</small>
-<h2>What’s on tonight?</h2>
-<article><b>01</b><div><h3>Appointment with dread</h3><p>Click the brown panel above the dial for Imp Calendar. Type “Call the office at 2:30pm” under Today or Tomorrow. Hit Enter and I’ll remind you.</p></div></article>
-<article><b>02</b><div><h3>Beat the little devil</h3><p>Click the dial for focus timers, quick tasks and games. I’m available for Snake or Rock Paper Scissors. I’m unbearable when I win.</p></div></article>
-<article><b>03</b><div><h3>Technical difficulties</h3><p>Drag a corner to shrink me. Tap the flames to cut me off mid-sentence. Right-click for volume and transparency.</p></div></article>
+<h2>What’s on?</h2>
+<div class="grid">
+<article><small>CH 01</small><h3>Imp Calendar</h3><p>Click the brown panel above the dial. Today and Tomorrow sit side by side. Type “Call the office at 2:30pm” and press Enter.</p></article>
+<article><small>CH 02</small><h3>Focus timers</h3><p>Click the dial, pick a task and start a timer. Complete tasks to earn break time. You choose which apps the Imp can interrupt.</p></article>
+<article><small>CH 03</small><h3>Grudge matches</h3><p>Play Snake or Rock Paper Scissors against your Imp. When it starts gloating, tap the flames to cut it off.</p></article>
+</div>
+</section>
+<section id="setup">
+<div><small>INSTALLATION</small><h2>Let it in.</h2></div>
+<div><p>Download and open <strong>Foul-Imp.exe</strong>. Squish the TV to adopt your Imp, or give it a new name first.</p>
+<p>For desktop and Start menu shortcuts, open the dial menu and choose <strong>Control room → Settings → App → Add app shortcuts</strong>.</p>
+<a class="button" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download for Windows ↓</a></div>
 </section>
 </main>
-<footer>FOUL IMP • WINDOWS DESKTOP PET <a href="https://github.com/tamarin08/foul-imp#readme">Project guide ↗</a></footer>
+<footer><a class="brand" href="#"><i class="ghost" aria-hidden="true"></i> Foul Imp</a><a href="https://github.com/tamarin08/foul-imp/issues">Report a bug ↗</a></footer>
 <script>
 const pet=document.querySelector('.pet');
 const face=pet.querySelector('img');
@@ -70,3 +82,4 @@ pet.onclick=()=>{
 </script>
 </body>
 </html>
+
