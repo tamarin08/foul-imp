@@ -3,73 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Foul Imp — A terrible influence for Windows</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;color:#fff6e5;background:#19141e;font:18px/1.5 system-ui}
-main,header,footer{width:min(1120px,90%);margin:auto}
-header,footer{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font: bold 15px Consolas,monospace}
-header{border-bottom:1px solid #594658}
-a{color:#afffa2;text-underline-offset:5px}
-a:hover{color:white}
-.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:5vw 0 6vw}
-h1,h2,p{margin:0}
-h1{font:italic 1000 clamp(72px,10vw,146px)/.83 'Arial Black',system-ui;letter-spacing:-.08em;text-transform:uppercase;transform:rotate(-4deg);text-shadow:4px 6px #79423a,8px 11px #100c14}
-h1 span{display:block;color:#afffa2}
-p{max-width:43ch;margin:26px 0;color:#e2d6e7}
-.cta{display:inline-block;background:#afffa2;color:#17151b;padding:12px 20px;border-radius:8px;box-shadow:0 5px #538563;text-decoration:none;font-weight:800}
-.cta:hover{background:#fff;color:#24152a}
-.stage{position:relative;text-align:center;background:radial-gradient(ellipse,#74548170,transparent 70%)}
-button{cursor:pointer;border:0;background:none;padding:0;width:100%}
-img{display:block;width:100%;filter:drop-shadow(0 15px 12px #0006)}
-output{display:inline-block;transform:rotate(3deg);padding:7px 18px;background:#d7b8f0;color:#201627;font:bold 17px Consolas,monospace;border-radius:6px;box-shadow:4px 4px #100b14}
-section{border-radius:12px;padding:clamp(22px,4vw,54px);background:#492720;border:2px solid #814b3a;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
-h2{font:900 clamp(30px,4vw,52px)/1.1 system-ui;letter-spacing:-.045em}
-section p{margin-bottom:0}
-dl{margin:0;background:#121b19;padding:24px;border:3px solid #79524a;border-radius:10px}
-dt{font-weight:800;color:#afffa2}
-dd{margin:0 0 14px}
-dd:last-child{margin:0}
-@media(max-width:740px){.hero,section{grid-template-columns:1fr}.hero{padding:48px 0}.stage{margin-top:24px}img{max-width:400px;margin:auto}footer{font-size:13px}}
-@media(prefers-reduced-motion:no-preference){button:hover{transform:rotate(2deg)}button:active{transform:scale(1.08,.81);transform-origin:50% 80%}}
-</style>
+<title>Foul Imp • The late show on your desktop</title>
+<link rel="stylesheet" href="broadcast.css">
 </head>
 <body>
-<header><strong>☠ FOUL IMP</strong><a href="https://github.com/tamarin08/foul-imp">GitHub ↗</a></header>
+<header><a class="brand" href="#">((<b>▼</b>)) FOUL IMP</a><nav><a href="#guide">TV guide</a><a href="https://github.com/tamarin08/foul-imp">GitHub ↗</a></nav></header>
 <main>
-<div class="hero">
-<div>
-<h1>Foul<span>Imp</span></h1>
-<p>A tiny TV with a big mouth. It lives on your Windows desktop, keeps track of your plans, and takes it personally when you shrink it.</p>
-<a class="cta" href="#controls">How to handle one ↓</a>
+<section class="screen">
+<div class="copy">
+<div class="live"><i></i> NOW AIRING ON WINDOWS</div>
+<h1>FOUL<br><span>IMP</span></h1>
+<p>Your desktop is possessed. The little bastard in the TV knows what you’re putting off.</p>
+<a class="tune" href="#guide">Meet the menace ↓</a>
 </div>
 <div class="stage">
-<button aria-label="Squish the Imp"><img src="imp.png" alt="A smug green face on a mahogany TV with purple flames"></button>
-<output aria-live="polite">Go on. Squish me.</output>
+<div class="rays"></div>
+<button class="pet" aria-label="Squish the Imp"><img src="imp.png" alt="A grinning mahogany TV crowned with purple flames"></button>
+<output>Go on. Squish me.</output>
 </div>
+</section>
+<div class="cabinet">
+<div class="vents"></div>
+<div class="channel"><button id="prev" aria-label="Previous channel">−</button><span id="number">CH 01</span><button id="next" aria-label="Next channel">+</button></div>
+<div class="vents"></div>
 </div>
-<section id="controls">
-<div><h2>“I’ve seen your calendar. We need to talk.”</h2>
-<p>Click the brown panel above the dial. Type “Call the office at 2:30pm” under Today or Tomorrow and press Enter. For repeat offenders, choose Daily, Weekdays or Weekly under Time, repeat &amp; priority.</p></div>
-<dl>
-<dt>Click the dial</dt><dd>Start a focus timer or challenge me to Snake.</dd>
-<dt>Tap the flames</dt><dd>Cut me off mid-sentence.</dd>
-<dt>Drag a corner</dt><dd>Make me larger. Obviously.</dd>
-<dt>Right-click</dt><dd>Adjust transparency or mute me.</dd>
-</dl>
+<section id="guide">
+<small>THE PROGRAM GUIDE</small>
+<h2>What’s on tonight?</h2>
+<article><b>01</b><div><h3>Appointment with dread</h3><p>Click the brown panel above the dial for Imp Calendar. Type “Call the office at 2:30pm” under Today or Tomorrow. Hit Enter and I’ll remind you.</p></div></article>
+<article><b>02</b><div><h3>Beat the little devil</h3><p>Click the dial for focus timers, quick tasks and games. I’m available for Snake or Rock Paper Scissors. I’m unbearable when I win.</p></div></article>
+<article><b>03</b><div><h3>Technical difficulties</h3><p>Drag a corner to shrink me. Tap the flames to cut me off mid-sentence. Right-click for volume and transparency.</p></div></article>
 </section>
 </main>
-<footer>WINDOWS · DESKTOP PET<a href="https://github.com/tamarin08/foul-imp#readme">Project guide ↗</a></footer>
+<footer>FOUL IMP • WINDOWS DESKTOP PET <a href="https://github.com/tamarin08/foul-imp#readme">Project guide ↗</a></footer>
 <script>
-const pet=document.querySelector('img');
+const pet=document.querySelector('.pet');
+const face=pet.querySelector('img');
+const speech=document.querySelector('output');
+const channels=[
+  ['imp.png','Go on. Squish me.'],
+  ['grin.png','I ate the remote.'],
+  ['static.png','Who else is in the room?']
+];
 const lines=['That was my good antenna.','I just felt a pixel die.','Try that again. I dare you.'];
+let channel=0;
 let count=0;
 let recovery;
-document.querySelector('button').onclick=()=>{
+function tune(step){
   clearTimeout(recovery);
-  pet.src='ouch.png';
-  document.querySelector('output').textContent=lines[count++%lines.length];
-  recovery=setTimeout(()=>{pet.src='imp.png'},950);
+  channel=(channel+step+channels.length)%channels.length;
+  document.querySelector('#number').textContent='CH 0'+(channel+1);
+  face.src=channels[channel][0];
+  speech.textContent=channels[channel][1];
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    face.animate([{transform:'scaleY(.03)'},{transform:'scaleY(1.06)'},{transform:'none'}],{duration:260});
+  }
+}
+document.querySelector('#prev').onclick=()=>tune(-1);
+document.querySelector('#next').onclick=()=>tune(1);
+pet.onclick=()=>{
+  clearTimeout(recovery);
+  face.src='ouch.png';
+  speech.textContent=lines[count++%lines.length];
+  recovery=setTimeout(()=>{face.src=channels[channel][0]},950);
 };
 </script>
 </body>
