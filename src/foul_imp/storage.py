@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+from datetime import datetime
+from uuid import uuid4
 from .core import State
 
 
@@ -49,3 +51,28 @@ class StateStore:
             os.replace(temp,self.path)
         finally:
             if os.path.exists(temp):os.unlink(temp)
+
+
+def archive_and_reset(profile,expected_identity):
+    """Publish a fresh profile as a directory and retain the old one intact."""
+    if profile.is_symlink() or not profile.is_dir():
+        raise ValueError('The current profile is unavailable.')
+    store=StateStore(profile)
+    if store.load().imp.id!=expected_identity:
+        raise ValueError('The Imp changed before the reset. The profile was kept.')
+    stamp=datetime.now().strftime('%Y%m%d-%H%M%S')
+    archive=profile.with_name(f'{profile.name}-abandoned-{stamp}-{uuid4().hex[:8]}')
+    staged=Path(tempfile.mkdtemp(prefix=f'.{profile.name}-new-',dir=profile.parent))
+    try:
+        StateStore(staged).save(State())
+        profile.rename(archive)
+        try:
+            staged.rename(profile)
+        except OSError:
+            archive.rename(profile)
+            raise
+        return archive
+    finally:
+        if staged.exists():
+            (staged/'state.json').unlink(missing_ok=True)
+            staged.rmdir()

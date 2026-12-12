@@ -8,7 +8,7 @@ from tkinter import ttk, filedialog, simpledialog, messagebox
 
 from .core import AppGroup, exact_path, validate_target
 from .steam_library import scan_library, steam_root
-from .theme import BG, PANEL, TEXT, PHOSPHOR, GlassButton, title_strip
+from .theme import BG, PANEL, TEXT, PHOSPHOR, PURPLE, GlassButton, readable_controls, title_strip
 
 
 class BanManager(tk.Toplevel):
@@ -24,37 +24,50 @@ class BanManager(tk.Toplevel):
         self.index=0
         self.capture_job=None
         self.picker=None
-        width=min(900,self.winfo_screenwidth()-60)
-        height=min(610,self.winfo_screenheight()-90)
+        readable_controls(self)
+        width=min(1040,self.winfo_screenwidth()-60)
+        height=min(660,self.winfo_screenheight()-90)
         self.geometry(f'{width}x{height}')
+        self.minsize(min(820,width),min(510,height))
         self.protocol('WM_DELETE_WINDOW',self.close)
         self.bind('<Escape>',lambda event:self.close())
         title_strip(self,'EZ Ban Manager')
-        body=tk.Frame(self,bg=BG,padx=14,pady=12)
+        body=tk.Frame(self,bg=BG,padx=20,pady=18)
         body.pack(fill='both',expand=True)
         columns=tk.Frame(body,bg=BG)
         columns.pack(fill='both',expand=True)
         sidebar=tk.Frame(columns,bg=BG)
-        sidebar.pack(side='left',fill='y',padx=(0,12))
-        tk.Label(sidebar,text='Groups',bg=BG,fg=PHOSPHOR,anchor='w').pack(fill='x')
-        self.group_list=tk.Listbox(sidebar,width=25,bg=PANEL,fg=TEXT,exportselection=False)
-        self.group_list.pack(fill='both',expand=True,pady=6)
+        sidebar.pack(side='left',fill='y',padx=(0,18))
+        tk.Label(sidebar,text='Groups',bg=BG,fg=PHOSPHOR,anchor='w',font=('Segoe UI Semibold',15)).pack(fill='x')
+        groups=tk.Frame(sidebar,bg=BG)
+        groups.pack(fill='both',expand=True,pady=6)
+        self.group_list=tk.Listbox(groups,width=22,bg=PANEL,fg=TEXT,exportselection=False,
+                                  selectbackground='#3d604b',selectforeground='white',
+                                  font=('Segoe UI',12),activestyle='none',highlightcolor=PHOSPHOR)
+        group_scroll=ttk.Scrollbar(groups,command=self.group_list.yview)
+        group_scroll.pack(side='right',fill='y')
+        self.group_list.configure(yscrollcommand=group_scroll.set)
+        self.group_list.pack(side='left',fill='both',expand=True)
         self.group_list.bind('<<ListboxSelect>>',self.select_group)
         for label,action in [('New group…',self.new_group),('Rename…',self.rename),('Enable / disable',self.toggle),('Delete group…',self.delete_group)]:
-            GlassButton(sidebar,label,action).pack(anchor='w',pady=2)
+            ttk.Button(sidebar,text=label,command=action,style='Readable.TButton').pack(fill='x',pady=2)
         main=tk.Frame(columns,bg=BG)
         main.pack(side='left',fill='both',expand=True)
         header=tk.Frame(main,bg=BG)
         header.pack(fill='x',pady=(0,6))
-        self.heading=tk.Label(header,bg=BG,fg=PHOSPHOR,anchor='w',font=('Segoe UI Semibold',12))
-        self.heading.pack(side='left')
-        GlassButton(header,'Steam library…',self.steam,variant='primary').pack(side='right')
+        self.heading=tk.Label(header,bg=BG,fg=PHOSPHOR,anchor='w',font=('Segoe UI Semibold',15))
+        self.heading.pack(fill='x')
+        add_row=tk.Frame(main,bg=BG)
+        add_row.pack(fill='x',pady=(0,8))
+        for label,action in [('Add from Steam…',self.steam),('Browse EXEs…',self.browse),('Capture app',self.capture)]:
+            ttk.Button(add_row,text=label,command=action,style='Readable.TButton').pack(side='left',padx=(0,6))
         table=tk.Frame(main,bg=BG)
         table.pack(fill='both',expand=True)
-        self.apps=ttk.Treeview(table,columns=('app','path'),show='headings',selectmode='extended')
+        self.apps=ttk.Treeview(table,columns=('app','path'),show='headings',selectmode='extended',style='Readable.Treeview')
+        self.apps.tag_configure('alternate',background='#2d2530')
         self.apps.heading('app',text='Executable')
         self.apps.heading('path',text='Exact path')
-        self.apps.column('app',width=130,stretch=False)
+        self.apps.column('app',width=175,minwidth=115)
         self.apps.column('path',width=390,minwidth=120)
         scroll=ttk.Scrollbar(table,command=self.apps.yview)
         self.apps.configure(yscrollcommand=scroll.set)
@@ -63,18 +76,22 @@ class BanManager(tk.Toplevel):
         self.apps.configure(xscrollcommand=horizontal.set)
         horizontal.pack(side='bottom',fill='x')
         self.apps.pack(fill='both',expand=True)
+        self.path_detail=tk.Label(main,bg=BG,fg=TEXT,font=('Segoe UI',11),justify='left',anchor='w')
+        self.path_detail.pack(fill='x',pady=(6,0))
+        self.apps.bind('<<TreeviewSelect>>',self.show_path)
+        self.path_detail.bind('<Configure>',self.show_path)
         row=tk.Frame(main,bg=BG)
         row.pack(fill='x',pady=8)
-        for label,action in [('Browse EXEs…',self.browse),('Capture app',self.capture),('Move selected…',self.move),('Remove',self.remove)]:
-            GlassButton(row,label,action).pack(side='left',padx=(0,5))
-        self.note=tk.Label(body,bg=BG,fg=TEXT,anchor='w',justify='left',wraplength=max(380,width-45))
+        for label,action in [('Move selected…',self.move),('Remove selected',self.remove)]:
+            ttk.Button(row,text=label,command=action,style='Readable.TButton').pack(side='left',padx=(0,6))
+        self.note=tk.Label(body,bg=BG,fg=PURPLE,anchor='w',justify='left',wraplength=max(380,width-60),font=('Segoe UI',11))
         self.note.pack(fill='x',pady=6)
         actions=tk.Frame(body,bg=BG)
         actions.pack(fill='x')
-        GlassButton(actions,'Save changes',self.save,variant='primary').pack(side='right')
-        GlassButton(actions,'Cancel',self.close).pack(side='right',padx=8)
+        ttk.Button(actions,text='Save changes',command=self.save,style='Action.Readable.TButton').pack(side='right')
+        ttk.Button(actions,text='Cancel',command=self.close,style='Readable.TButton').pack(side='right',padx=8)
         self.render()
-        self.note.configure(text='Select a group, then add apps. Saved groups follow your existing focus and Preview settings.')
+        self.note.configure(text='Changes apply after you save.')
 
     def paths(self,index=None):
         index=self.index if index is None else index
@@ -89,7 +106,15 @@ class BanManager(tk.Toplevel):
         self.heading.configure(text='Ungrouped apps' if self.index==0 else self.groups[self.index-1].name)
         self.apps.delete(*self.apps.get_children())
         for index,path in enumerate(self.paths()):
-            self.apps.insert('','end',iid=str(index),values=(PureWindowsPath(path).name,path))
+            self.apps.insert('','end',iid=str(index),values=(PureWindowsPath(path).name,path),
+                             tags=('alternate',) if index%2 else ())
+
+    def show_path(self,event=None):
+        selected=self.apps.selection()
+        path=self.apps.set(selected[0],'path') if len(selected)==1 else ''
+        if len(selected)>1:
+            path=f'{len(selected)} apps selected'
+        self.path_detail.configure(text=path,wraplength=max(180,self.path_detail.winfo_width()-8))
 
     def select_group(self,event=None):
         selection=self.group_list.curselection()
@@ -269,7 +294,7 @@ class SteamPicker(tk.Toplevel):
         self.query.trace_add('write',lambda *args:self.render())
         table=tk.Frame(body,bg=BG)
         table.pack(fill='both',expand=True,pady=8)
-        self.tree=ttk.Treeview(table,columns=('game','exe','path'),show='headings',selectmode='extended')
+        self.tree=ttk.Treeview(table,columns=('game','exe','path'),show='headings',selectmode='extended',style='Readable.Treeview')
         for key,label,width in [('game','Game',200),('exe','Suggested EXE',180),('path','Exact path',480)]:
             self.tree.heading(key,text=label)
             self.tree.column(key,width=width)

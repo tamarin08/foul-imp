@@ -10,22 +10,34 @@ from .windows import pet_class_name,ACTIVATION_ACK
 from .behaviors import talk_pose,gesture_pose
 
 
-def in_dial(x,y):
-    """Normalized coordinates in the registered square sprite, not the window."""
-    return .810 <= x <= .914 and .360 <= y <= .887
+PANEL_BOX=(.810,.360,.914,.887)
+DIAL_BOX=(.817,.774,.902,.877)
+# Trace the taller wisps separately from the dense band above the cabinet.
+FLAME_BOXES=tuple(tuple(value/256 for value in box) for box in (
+    (16,27,34,83),
+    (43,44,78,83),(49,26,76,53),(58,7,82,36),(70,41,100,83),
+    (91,22,105,53),(82,48,119,83),
+    (108,7,132,58),(105,47,146,83),(139,62,162,83),
+    (149,25,186,83),(169,10,188,40),(177,20,212,83),
+    (205,50,226,83),(219,35,237,82),
+))
 
-def in_antenna(x,y,size):
-    if not .075<=y<.326:
-        return False
-    if .417<=x<=.527 and y>=.310:
-        return True
-    radius=max(.012,3.5/size)
-    for ax,ay,bx,by in ((.235,.098,.421,.311),(.698,.098,.511,.311)):
-        dx,dy=bx-ax,by-ay
-        fraction=max(0.,min(1.,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)))
-        if math.hypot(x-ax-fraction*dx,y-ay-fraction*dy)<=radius:
-            return True
-    return False
+
+def in_box(x,y,box):
+    left,top,right,bottom=box
+    return left<=x<right and top<=y<bottom
+
+
+def in_dial(x,y):
+    return in_box(x,y,DIAL_BOX)
+
+def panel_action(x,y):
+    if in_dial(x,y):return 'pet_dial'
+    if in_box(x,y,PANEL_BOX):return 'imp_calendar'
+    return None
+
+def in_flames(x,y):
+    return any(in_box(x,y,box) for box in FLAME_BOXES)
 
 def resize_expression(delta):
     magnitude=abs(delta)
@@ -37,12 +49,24 @@ def resize_expression(delta):
 TV_CORNERS={'nw':(.052,.326),'ne':(.946,.326),'sw':(.052,.923),'se':(.946,.923)}
 
 
-def resize_corner(x,y,size):
-    if in_dial(x,y):return None
+def corner_boxes(size):
     radius=max(.024,min(.065,11/max(1,size)))
     for name,(cx,cy) in TV_CORNERS.items():
-        if abs(x-cx)<=radius and abs(y-cy)<=radius:return name
+        yield name,(cx-radius,cy-radius,cx+radius,cy+radius)
+
+
+def resize_corner(x,y,size):
+    if panel_action(x,y):return None
+    for name,box in corner_boxes(size):
+        if in_box(x,y,box):return name
     return None
+
+
+def cursor_zone(x,y,size,active_corner=None):
+    corner=active_corner or resize_corner(x,y,size)
+    if corner:
+        return 'nwse' if corner in ('nw','se') else 'nesw'
+    return 'hand' if panel_action(x,y) else 'arrow'
 
 
 def corner_offset(size,corner):
@@ -68,6 +92,47 @@ def spring(elapsed):
     return (1+.12*wave,1-.22*wave)
 
 RESIZE_SETTLE_SECONDS=.62
+
+# Each beat is time, horizontal / vertical travel (in sprite widths), width,
+# height, opacity and tilt. The pet's saved location is the origin of every scene.
+CINEMA={
+    'arrival':(
+        (0.,-.61,-.19,.32,.44,0.,-31),(.22,-.40,-.27,.56,.59,.94,-15),
+        (.56,-.36,-.29,.55,.62,1.,-8),(.73,-.42,-.18,.58,.50,.9,-22),
+        (.91,-.74,-.23,.32,.33,0.,-34),(1.09,-.68,-.20,.36,.45,.04,-35),
+        (1.31,-.27,-.43,.91,1.05,1.,-25),(1.55,-.06,.085,1.21,.63,1.,14),
+        (1.78,.15,-.12,.91,1.13,1.,-12),(1.98,.093,.04,1.12,.83,1.,11),
+        (2.19,-.052,-.07,.96,1.08,1.,-6),(2.43,.016,.01,1.03,.97,1.,3),
+        (2.68,0.,0.,1.,1.,1.,0),
+    ),
+    'farewell':(
+        (0.,0.,0.,1.,1.,1.,0),(.75,-.025,.01,.98,.98,1.,-2),
+        (1.75,-.08,.07,1.02,.83,1.,-7),(2.34,-.14,.04,.92,.90,.9,-10),
+        (2.61,-.035,-.18,.91,1.14,1.,12),(2.81,.12,-.045,1.15,.75,1.,15),
+        (3.01,-.09,.025,1.13,.78,.88,-12),(3.17,.10,-.1,.90,1.10,1.,15),
+        (3.37,-.085,.025,1.11,.76,1.,-9),(3.55,.03,-.04,.94,1.07,1.,6),
+        (3.82,.12,.12,1.13,.60,.85,19),(4.24,.40,.57,.50,.36,.30,61),
+        (4.52,.60,.84,.24,.16,0.,92),
+    ),
+}
+GUIDE_BOXES={
+    'squish':(.22,.43,.67,.78),
+    'resize':(.902,.880,.982,.960),
+    'dial':DIAL_BOX,
+    'flames':(.20,.08,.79,.32),
+    'calendar':(.810,.36,.914,.762),
+    'rightclick':(.22,.43,.67,.78),
+}
+
+
+def cinema_pose(scene,elapsed):
+    frames=CINEMA[scene]
+    for first,next_frame in zip(frames,frames[1:]):
+        if elapsed<=next_frame[0]:
+            progress=max(0.,(elapsed-first[0])/(next_frame[0]-first[0]))
+            ease=progress*progress*(3-2*progress)
+            return tuple(a+(b-a)*ease for a,b in zip(first[1:],next_frame[1:]))
+    return frames[-1][1:]
 
 
 def resize_release_speed(samples,released_at):
@@ -100,6 +165,10 @@ class NativePet:
     def __init__(self,root,asset_root,events,activation_message_name='FoulImp.Activate'):
         self.root=root;self.asset_root=asset_root;self.events=events
         self.size=256;self.x=0;self.y=0;self.expression='neutral';self.topmost=True
+        self.visible=True
+        self.cinema=None
+        self.guide_target=None
+        self.guide_started=0.
         self.images={};self.surface=None;self.pressed=False;self.dragged=False;self.release_at=None
         self.animation_id=None;self.reduce_motion=False;self.closed=False;self.status='Per-pixel alpha ready'
         self.opacity=100
@@ -111,7 +180,7 @@ class NativePet:
         self.pointer_events=deque()
         self.capturing=False
         self.down_flame=False
-        self.down_antenna=False
+        self.down_panel=None
         self.level_provider=None
         self.on_layout=None
         self.talking=False;self.talk_started=0.;self.gesture=None;self.gesture_started=0.;self.gesture_until=0.;self.resting=False
@@ -132,10 +201,10 @@ class NativePet:
         bind(u,'SetWindowPos',[W.HWND,W.HWND,C.c_int,C.c_int,C.c_int,C.c_int,W.UINT])
         bind(u,'DestroyWindow',[W.HWND]);bind(u,'ShowWindow',[W.HWND,C.c_int])
         bind(u,'SetCapture',[W.HWND],W.HWND);bind(u,'ReleaseCapture',[])
-        bind(u,'LoadCursorW',[W.HINSTANCE,C.c_void_p],W.HANDLE);bind(u,'SetCursor',[W.HANDLE],W.HANDLE)
+        bind(u,'LoadCursorW',[W.HINSTANCE,C.c_void_p],W.HANDLE)
+        bind(u,'SetCursor',[W.HANDLE],W.HANDLE)
         bind(u,'ScreenToClient',[W.HWND,C.POINTER(W.POINT)])
         bind(u,'ClientToScreen',[W.HWND,C.POINTER(W.POINT)])
-        self.cursors={key:u.LoadCursorW(None,C.c_void_p(value)) for key,value in {'arrow':32512,'hand':32649,'nw':32642,'se':32642,'ne':32643,'sw':32643}.items()}
         bind(u,'UpdateLayeredWindow',[W.HWND,W.HDC,C.POINTER(W.POINT),C.POINTER(W.SIZE),W.HDC,C.POINTER(W.POINT),W.DWORD,C.c_void_p,W.DWORD])
         bind(g,'CreateCompatibleDC',[W.HDC],W.HDC)
         bind(g,'DeleteDC',[W.HDC]);bind(g,'DeleteObject',[W.HANDLE]);bind(g,'SelectObject',[W.HDC,W.HANDLE],W.HANDLE)
@@ -151,6 +220,15 @@ class NativePet:
         bind(p,'GdipSetPixelOffsetMode',[C.c_void_p,C.c_int])
         bind(p,'GdipSetCompositingMode',[C.c_void_p,C.c_int])
         bind(p,'GdipGraphicsClear',[C.c_void_p,W.UINT])
+        bind(p,'GdipCreateSolidFill',[W.UINT,C.POINTER(C.c_void_p)])
+        bind(p,'GdipFillRectangleI',[C.c_void_p,C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int])
+        bind(p,'GdipDeleteBrush',[C.c_void_p])
+        bind(p,'GdipCreatePen1',[W.UINT,C.c_float,C.c_int,C.POINTER(C.c_void_p)])
+        bind(p,'GdipDrawRectangleI',[C.c_void_p,C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int])
+        bind(p,'GdipDeletePen',[C.c_void_p])
+        bind(p,'GdipTranslateWorldTransform',[C.c_void_p,C.c_float,C.c_float,C.c_int])
+        bind(p,'GdipRotateWorldTransform',[C.c_void_p,C.c_float,C.c_int])
+        bind(p,'GdipResetWorldTransform',[C.c_void_p])
         bind(p,'GdipFlush',[C.c_void_p,C.c_int])
         bind(p,'GdipDrawImageRectI',[C.c_void_p,C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int])
 
@@ -166,6 +244,9 @@ class NativePet:
             _fields_=[('style',W.UINT),('proc',proc_type),('clsExtra',C.c_int),('wndExtra',C.c_int),('instance',W.HINSTANCE),('icon',W.HICON),('cursor',W.HANDLE),('background',W.HBRUSH),('menu',W.LPCWSTR),('name',W.LPCWSTR)]
         self.callback=proc_type(self._proc)
         self.cls=Class();self.cls.proc=self.callback;self.cls.instance=self.kernel.GetModuleHandleW(None)
+        self.cursors={name:self.user.LoadCursorW(None,C.c_void_p(number))
+                      for name,number in {'arrow':32512,'hand':32649,'nwse':32642,'nesw':32643}.items()}
+        self.cls.cursor=self.cursors['arrow']
         self.cls.name=pet_class_name(self.activation_message_name)
         if not self.user.RegisterClassW(C.byref(self.cls)):raise OSError('Pet window registration failed')
         # LAYERED | TOOLWINDOW | NOACTIVATE. Alpha-zero pixels pass through natively.
@@ -175,32 +256,34 @@ class NativePet:
     def _point(self,lp):
         return C.c_short(lp&0xffff).value,C.c_short((lp>>16)&0xffff).value
 
-    def _dial_point(self,lp):
-        x,y=self._point(lp);left,top,width,height=self.draw_rect
-        return in_dial((x-left)/width,(y-top)/height)
+    def _panel_action(self,x,y):
+        left,top,width,height=self.draw_rect
+        return panel_action((x-left)/width,(y-top)/height)
 
     def _corner_point(self,x,y):
         left,top,width,height=self.draw_rect
         return resize_corner((x-left)/width,(y-top)/height,self.size)
 
-    def _antenna_point(self,x,y):
-        left,top,width,height=self.draw_rect
-        return in_antenna((x-left)/width,(y-top)/height,self.size)
-
     def pointer_down(self,x,y,screen_x,screen_y,at=None):
+        if self.cinema is not None and not self.reduce_motion:
+            _,top,_,height=self.draw_rect
+            if top<=y<top+.326*height:self.events.put('pet_flame')
+            return
         self.resizing=self._corner_point(x,y)
         self.resize_settle_at=None
         self.pressed=True;self.dragged=False
         left,top,width,height=self.draw_rect
-        self.down_antenna=not self.resizing and self._antenna_point(x,y)
-        self.down_flame=not self.resizing and not self.down_antenna and (y-top)/height<.326
+        self.down_panel=None if self.resizing else self._panel_action(x,y)
+        rel_y=(y-top)/height
+        # Native hit testing already rejects clear pixels outside the padded boxes.
+        # Preserve clicks on visible flame wisps and the aerial between the boxes.
+        self.down_flame=not self.resizing and 0<=rel_y<.326
         if self.down_flame:self.events.put('pet_flame')
-        self.down_dial=not self.resizing and in_dial((x-left)/width,(y-top)/height)
         self.drag=(screen_x,screen_y,self.x,self.y);self.resize_start=self.size
         self.resize_samples.clear()
         if self.resizing:self.resize_samples.append((time.monotonic() if at is None else at,self.size))
         if self.resizing:self.render()
-        elif not (self.down_dial or self.down_flame or self.down_antenna):self.render(1.10,.78)
+        elif not (self.down_panel or self.down_flame):self.render(1.10,.78)
 
     def pointer_move(self,screen_x,screen_y,at=None):
         if not self.pressed:return
@@ -234,12 +317,9 @@ class NativePet:
                 self.finish_resize(self.size-self.resize_start,speed)
             return
         if self.dragged:self.events.put(('pet_move',self.x,self.y))
-        elif not cancelled and self.down_antenna and x is not None and self._antenna_point(x,y):
-            self.events.put('imp_calendar')
-        elif not cancelled and self.down_dial and x is not None:
-            left,top,width,height=self.draw_rect
-            if in_dial((x-left)/width,(y-top)/height):self.events.put('pet_dial')
-        if not (self.down_dial or self.down_flame or self.down_antenna):
+        elif not cancelled and self.down_panel and x is not None and self._panel_action(x,y)==self.down_panel:
+            self.events.put(self.down_panel)
+        if not (self.down_panel or self.down_flame):
             self.squish()
             if not self.dragged and not cancelled:self.events.put('pet_squish')
 
@@ -276,11 +356,14 @@ class NativePet:
         try:
             if msg==self.activation_message:self.events.put('open');return ACTIVATION_ACK
             if msg==0x21:return 3  # MA_NOACTIVATE
-            if msg==0x20 and lp&0xffff==1:
-                p=W.POINT();self.user.GetCursorPos(C.byref(p));self.user.ScreenToClient(hwnd,C.byref(p))
-                corner=self.resizing or self._corner_point(p.x,p.y)
-                cursor=corner or ('hand' if self._antenna_point(p.x,p.y) else 'arrow')
-                self.user.SetCursor(self.cursors[cursor]);return 1
+            if msg==0x20 and lp&0xffff==1 and hasattr(self,'draw_rect'):
+                point=W.POINT()
+                self.user.GetCursorPos(C.byref(point))
+                self.user.ScreenToClient(hwnd,C.byref(point))
+                left,top,width,height=self.draw_rect
+                cursor=cursor_zone((point.x-left)/width,(point.y-top)/height,self.size,self.resizing)
+                self.user.SetCursor(self.cursors[cursor])
+                return 1
             if msg==0x201:
                 self.queue_pointer('down',hwnd,lp)
                 self.capturing=True
@@ -341,30 +424,118 @@ class NativePet:
         self._ensure_animation()
         if self.on_layout and old_layout!=(self.size,self.x,self.y,self.opacity):self.on_layout()
 
+    def set_visible(self,visible):
+        self.visible=visible
+        self.user.ShowWindow(self.hwnd,4 if visible else 0)
+
     @property
     def alpha_byte(self):
-        return round(255*self.opacity/100*(.65 if self.resting else 1.))
+        _,_,alpha=self.notification_pose(time.monotonic())
+        return round(255*self.opacity/100*(.65 if self.resting else 1.)*alpha)
+
+    def notification_pose(self,now):
+        started=getattr(self,'notification_started',None)
+        if started is None or self.reduce_motion or self.resting:
+            return 1.,1.,1.
+        elapsed=now-started
+        frames=((1.07,.95,.75),(.95,1.05,.91),(1.04,.97,1.),
+                (.98,1.02,.83),(1.02,.99,.96),(1.,1.,1.))
+        index=min(len(frames)-1,max(0,int(elapsed/.10)))
+        return frames[index]
+
+    def set_notification_loading(self,active):
+        self.notification_started=time.monotonic() if active else None
+        self.render_current()
+        self._ensure_animation()
+
+    def play_cinema(self,scene=None):
+        self.cinema=(scene,time.monotonic()) if scene and not self.reduce_motion else None
+        self.render_current()
+        self._ensure_animation()
+
+    def set_guide_target(self,action):
+        self.guide_target=GUIDE_BOXES.get(action)
+        self.guide_started=time.monotonic()
+        self.render_current()
+        self._ensure_animation()
 
     def render(self,sx=1.,sy=1.):
         if self.closed:return
         dim=int(self.size*1.26)
         if not self.surface or self.dimension!=dim:self._make_surface(dim)
-        if self.expression not in self.images:
+        now=time.monotonic()
+        dx=dy=angle=0.
+        fade=1.
+        expression=self.expression
+        if self.cinema and not self.reduce_motion:
+            scene,started=self.cinema
+            elapsed=now-started
+            dx,dy,sx,sy,fade,angle=cinema_pose(scene,elapsed)
+            if scene=='arrival':
+                expression=('questioning' if elapsed<.90 else 'at_a_loss' if elapsed<1.5 else
+                            'frustrated' if elapsed<1.98 else 'questioning' if elapsed<2.35 else 'smug')
+        if expression not in self.images:
             image=C.c_void_p()
-            if self.gdip.GdipLoadImageFromFile(str(self.asset_root/f'{self.expression}-1024.png'),C.byref(image)):raise OSError('Pet image load failed')
-            self.images[self.expression]=image
+            if self.gdip.GdipLoadImageFromFile(str(self.asset_root/f'{expression}-1024.png'),C.byref(image)):raise OSError('Pet image load failed')
+            self.images[expression]=image
         dc,bitmap,old,image,graphics,bits=self.surface
         self.gdip.GdipGraphicsClear(graphics,0)
         width=round(self.size*sx);height=round(self.size*sy);left=(dim-width)//2;top=dim-height-8
         self.draw_rect=(left,top,width,height)
-        status=self.gdip.GdipDrawImageRectI(graphics,self.images[self.expression],left,top,width,height)
+        opacity=round(self.alpha_byte*fade)
+        self.draw_hit_zones(graphics,opacity)
+        if angle:
+            cx,cy=left+width/2,top+height*.62
+            self.gdip.GdipTranslateWorldTransform(graphics,-cx,-cy,1)
+            self.gdip.GdipRotateWorldTransform(graphics,angle,1)
+            self.gdip.GdipTranslateWorldTransform(graphics,cx,cy,1)
+        try:
+            status=self.gdip.GdipDrawImageRectI(graphics,self.images[expression],left,top,width,height)
+        finally:
+            if angle:self.gdip.GdipResetWorldTransform(graphics)
         if status:raise OSError(f'Pet image transform failed: {status}')
+        if self.guide_target and not self.cinema:
+            self.draw_guide(graphics,now)
         self.gdip.GdipFlush(graphics,1)
         class Blend(C.Structure):_fields_=[('op',C.c_byte),('flags',C.c_byte),('alpha',C.c_ubyte),('format',C.c_byte)]
-        dst=W.POINT(self.x,self.y);src=W.POINT(0,0);size=W.SIZE(dim,dim);blend=Blend(0,0,self.alpha_byte,1)
+        x,y=self.x+round(dx*self.size),self.y+round(dy*self.size)
+        dst=W.POINT(x,y);src=W.POINT(0,0);size=W.SIZE(dim,dim);blend=Blend(0,0,opacity,1)
         if not self.user.UpdateLayeredWindow(self.hwnd,None,C.byref(dst),C.byref(size),dc,C.byref(src),0,C.byref(blend),2):
             raise OSError(f'Alpha compositing failed: {C.get_last_error()}')
-        self.user.SetWindowPos(self.hwnd,W.HWND(-1 if self.topmost else -2),self.x,self.y,dim,dim,0x10|0x40)
+        self.user.SetWindowPos(self.hwnd,W.HWND(-1 if self.topmost else -2),x,y,dim,dim,
+                              0x10|(0x40 if self.visible else 0))
+
+    def draw_hit_zones(self,graphics,opacity):
+        # Windows skips zero-alpha pixels. Underpaint only the interactive shapes
+        # with approximately one effective alpha level so gaps receive clicks.
+        self.gdip.GdipSetCompositingMode(graphics,1)
+        brush=C.c_void_p()
+        if self.gdip.GdipCreateSolidFill(min(255,math.ceil(255/max(1,opacity)))<<24,C.byref(brush)):
+            return
+        left,top,width,height=self.draw_rect
+        try:
+            for x1,y1,x2,y2 in (*FLAME_BOXES,*(box for _,box in corner_boxes(self.size))):
+                x=left+math.ceil(x1*width)
+                y=top+math.ceil(y1*height)
+                w=left+math.ceil(x2*width)-x
+                h=top+math.ceil(y2*height)-y
+                self.gdip.GdipFillRectangleI(graphics,brush,x,y,w,h)
+        finally:
+            self.gdip.GdipDeleteBrush(brush)
+            self.gdip.GdipSetCompositingMode(graphics,0)
+
+    def draw_guide(self,graphics,now):
+        left,top,width,height=self.draw_rect
+        x1,y1,x2,y2=self.guide_target
+        pen=C.c_void_p()
+        elapsed=now-self.guide_started
+        pulse=0 if self.reduce_motion or elapsed>1.35 else (1+math.cos(elapsed*12))/2
+        weight=max(2.,self.size/128+2*pulse)
+        if not self.gdip.GdipCreatePen1(0xffffc36d,weight,2,C.byref(pen)):
+            try:
+                self.gdip.GdipDrawRectangleI(graphics,pen,left+round(x1*width),top+round(y1*height),
+                                             round((x2-x1)*width),round((y2-y1)*height))
+            finally:self.gdip.GdipDeletePen(pen)
 
     def squish(self):
         if not self.reduce_motion:self.release_at=time.monotonic()
@@ -407,6 +578,8 @@ class NativePet:
             return resize_settle(now-self.resize_settle_at,self.resize_delta,self.resize_speed)
         if self.resting:return (1.,1.)
         if self.release_at is not None and now-self.release_at<.65:return spring(now-self.release_at)
+        x,y,_=self.notification_pose(now)
+        if (x,y)!=(1.,1.):return x,y
         if self.gesture=='tippy' and now<self.gesture_until:return gesture_pose('tippy',now-self.gesture_started)
         if self.talking:
             x,y=talk_pose(now-self.talk_started,self.expression)
@@ -424,7 +597,11 @@ class NativePet:
         if now is None:now=time.monotonic()
         settling=self.resize_settle_at is not None and now-self.resize_settle_at<RESIZE_SETTLE_SECONDS
         performance=not self.resting and (self.talking or now<self.gesture_until or (self.release_at is not None and now-self.release_at<.65))
-        needed=not self.reduce_motion and (settling or performance)
+        started=getattr(self,'notification_started',None)
+        loading=started is not None and now-started<.5 and not self.resting
+        cinema=self.cinema is not None and now-self.cinema[1]<CINEMA[self.cinema[0]][-1][0]
+        guide=self.guide_target is not None and now-self.guide_started<1.35
+        needed=not self.reduce_motion and (settling or performance or loading or cinema or guide)
         if needed and self.animation_id is None:self.animation_id=self.root.after(33,self._animate)
         elif not needed and self.animation_id is not None:
             self.root.after_cancel(self.animation_id);self.animation_id=None
@@ -432,6 +609,8 @@ class NativePet:
     def _animate(self):
         if self.closed:return
         now=time.monotonic()
+        if self.cinema and self.cinema[0]=='arrival' and now-self.cinema[1]>=CINEMA['arrival'][-1][0]:
+            self.cinema=None
         self.animation_id=None;self.render_current(now);self._ensure_animation(now)
 
     def close(self):

@@ -1,7 +1,7 @@
 """ASCII arcade in an ordinary local app window, with keyboard and button controls."""
 import tkinter as tk
-from .minigames import CasketStack,RockPaperScissors,SnakeVersus
-from .theme import BG,PANEL,PHOSPHOR,PURPLE,TEXT,SCREEN,RIM,MONO,GlassButton,title_strip
+from .minigames import RockPaperScissors,SnakeVersus
+from .theme import BG,PHOSPHOR,PURPLE,TEXT,SCREEN,RIM,MONO,GlassButton,title_strip
 
 
 class ArcadeWindow(tk.Toplevel):
@@ -15,19 +15,13 @@ class ArcadeWindow(tk.Toplevel):
         width=min(round(750*scale),self.winfo_screenwidth()-80);height=min(round(760*scale),self.winfo_screenheight()-100)
         self.geometry(f'{width}x{height}');self.minsize(min(round(650*scale),width),min(round(620*scale),height))
         title_strip(self,game.name.title())
-        tk.Label(self,text=game.instructions,bg=BG,fg=PURPLE,font=('Segoe UI',10),wraplength=650,padx=16,pady=8).pack(fill='x')
+        tk.Label(self,text=game.instructions,bg=BG,fg=PURPLE,font=('Segoe UI',12),wraplength=650,padx=16,pady=8).pack(fill='x')
         self.screen=tk.Text(self,height=23,width=58,bg=SCREEN,fg=PHOSPHOR,font=(MONO,12),borderwidth=0,highlightthickness=1,highlightbackground=RIM,padx=16,pady=12,wrap='none',takefocus=False)
         self.screen.pack(fill='both',expand=True,padx=16,pady=6)
-        self.message=tk.Label(self,text='',bg=BG,fg=TEXT,font=('Segoe UI',10),wraplength=650,padx=16,pady=8)
+        self.message=tk.Label(self,text='',bg=BG,fg=TEXT,font=('Segoe UI',12),wraplength=650,padx=16,pady=8)
         self.message.pack(fill='x')
         controls=tk.Frame(self,bg=BG);controls.pack(pady=10)
-        self.game_buttons=[]
-        if isinstance(game,CasketStack):
-            for amount in (1,2,3):
-                button=GlassButton(controls,f'Take {amount}',lambda n=amount:self.move(n));button.pack(side='left',padx=6);self.game_buttons.append(button)
-                self.bind(str(amount),lambda event,n=amount:self.move(n))
-            self.focus_job=self.after_idle(self.focus_set)
-        elif isinstance(game,RockPaperScissors):
+        if isinstance(game,RockPaperScissors):
             for key,choice in zip('rps',game.choices):
                 GlassButton(controls,choice.title(),lambda c=choice:self.throw(c)).pack(side='left',padx=6)
                 self.bind(key,lambda event,c=choice:self.throw(c))
@@ -42,10 +36,6 @@ class ArcadeWindow(tk.Toplevel):
             self.bind('<space>',lambda event:self.toggle_snake())
             self.bind('<FocusOut>',self.check_focus_later)
             self.focus_job=self.after_idle(self.focus_set)
-        else:
-            self.guess_value=tk.StringVar();self.entry=tk.Entry(controls,textvariable=self.guess_value,font=('Consolas',16),width=5,bg=PANEL,fg=PHOSPHOR,insertbackground=PHOSPHOR)
-            self.entry.pack(side='left',padx=8);GlassButton(controls,'Tune channel',self.guess).pack(side='left',padx=8)
-            self.entry.bind('<Return>',lambda event:self.guess());self.focus_job=self.after_idle(self.entry.focus_set)
         footer=tk.Frame(self,bg=BG);footer.pack(fill='x',padx=16,pady=(0,16))
         GlassButton(footer,'Rematch',on_rematch).pack(side='left')
         GlassButton(footer,'Close arcade',self.close).pack(side='right')
@@ -92,18 +82,6 @@ class ArcadeWindow(tk.Toplevel):
         self.game.step();self.render()
         if self.game.status=='playing':self.tick_job=self.after(160,self.snake_tick)
         else:self.running=False;self.pause_button.set_text('Round over')
-
-    def move(self,amount):
-        if self.closed or self.game.status!='playing':return
-        try:self.game.move(amount)
-        except ValueError as exc:self.message.configure(text=str(exc));return
-        self.render()
-
-    def guess(self):
-        if self.closed or self.game.status!='playing':return
-        try:self.game.guess(self.guess_value.get())
-        except ValueError as exc:self.message.configure(text=str(exc));return
-        self.guess_value.set('');self.render()
 
     def render(self):
         self.screen.configure(state='normal');self.screen.delete('1.0','end');self.screen.insert('1.0',self.game.ascii());self.screen.configure(state='disabled')

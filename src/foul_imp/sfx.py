@@ -53,8 +53,8 @@ class SoundEffects:
         cue=self.cue(event,priority,audition,duck)
         return cue.seconds if cue else 0.
 
-    def cue(self,event,priority=30,audition=False,duck=False):
-        name=self.resolve(event,audition)
+    def cue(self,event,priority=30,audition=False,duck=False,*,gain=1.,original=False):
+        name=self.resolve(event,audition or original)
         if name not in self.manifest:return None
         if (not self.settings.sfx_enabled and not audition) or self.settings.sfx_volume==0:return None
         now=time.monotonic()
@@ -67,7 +67,7 @@ class SoundEffects:
             self.generation+=1;self.last=now
             self.priority=priority
             self.cooldowns[name]=now+(1.2 if event.startswith('squish') else 2.)
-            volume=round(self.settings.sfx_volume*(.35 if duck else 1.))
+            volume=min(100,round(self.settings.sfx_volume*gain*(.35 if duck else 1.)))
             cue=SoundCue(self.manifest[name]['seconds']);self.current_cue=cue
             self.pending=(self.generation,name,volume,priority,cue)
             self.condition.notify()

@@ -18,7 +18,6 @@ ROOT=Path(__file__).resolve().parents[1]
 class Gameplay(unittest.TestCase):
     def setUp(self):
         self.s=State();self.e=Engine(self.s)
-        self.s.settings.active_start=self.s.settings.active_end=0
 
     def active(self,**kw):return self.e.add_task('Test obligation',start=stamp(NOW-timedelta(days=1)),**kw)
     def policy(self,target=None):return self.e.policy(NOW,NOW,target)
@@ -92,9 +91,10 @@ class Gameplay(unittest.TestCase):
     def test_focus_freezes_during_leisure(self):
         t=self.active();self.e.start_focus(t.id,25);self.s.credits=15;self.e.redeem(5,NOW)
         self.e.tick(5,NOW,NOW);self.assertEqual(self.s.focus_remaining,1500)
-    def test_focus_freezes_at_rest(self):
-        t=self.active();self.e.start_focus(t.id,25);self.s.settings.active_start=8;self.s.settings.active_end=10
-        self.e.tick(5,NOW,NOW);self.assertEqual(self.s.focus_remaining,1500)
+    def test_focus_runs_overnight(self):
+        t=self.active();self.e.start_focus(t.id,25)
+        overnight=NOW.replace(hour=2)
+        self.e.tick(5,overnight,overnight);self.assertEqual(self.s.focus_remaining,1495)
     def test_defer_past_due_and_focus(self):
         t=self.active(due=stamp(NOW-timedelta(hours=1)));self.e.start_focus(t.id,10);self.e.defer(t.id,NOW)
         self.assertFalse(t.active(NOW));self.assertIsNone(self.s.focus_task)
@@ -112,11 +112,12 @@ class Gameplay(unittest.TestCase):
     def test_redemption_bounds(self):
         for n in [0,4,31,True,5]:
             with self.subTest(n=n),self.assertRaises(ValueError):self.e.redeem(n,NOW)
-    def test_overnight_hours(self):
-        self.s.settings.active_start=22;self.s.settings.active_end=6
-        self.assertTrue(self.s.settings.active_hours(NOW.replace(hour=23)))
-        self.assertTrue(self.s.settings.active_hours(NOW.replace(hour=3)))
-        self.assertFalse(self.s.settings.active_hours(NOW.replace(hour=6)))
+    def test_legacy_daily_hours_are_discarded(self):
+        raw=self.s.to_dict()
+        raw['settings'].update(active_start=22,active_end=6)
+        restored=State.from_dict(raw).to_dict()['settings']
+        self.assertNotIn('active_start',restored)
+        self.assertNotIn('active_end',restored)
     def test_timezone_offsets_same_instant(self):
         self.assertEqual(instant('2026-11-01T01:30:00-04:00'),datetime(2026,11,1,5,30,tzinfo=timezone.utc))
         self.assertEqual(instant('2026-11-01T01:30:00-05:00'),datetime(2026,11,1,6,30,tzinfo=timezone.utc))

@@ -1,5 +1,6 @@
 """Single cancellable offline utterance. Missing engines are text-only."""
 from pathlib import Path
+from collections import OrderedDict
 import json
 import os
 import subprocess
@@ -11,6 +12,7 @@ from array import array
 import math
 import random
 from .pcm_player import play_pcm
+from .neural_voice import NeuralVoice,pack_ready,voice_pack_path
 
 PRESETS={'A':(76,193,0,2),'B':(82,205,0,3),'C':(71,184,1,1)}
 VARIANTS={'A':'en-us+m3','B':'en-us+croak','C':'en-us+klatt'}
@@ -71,6 +73,17 @@ class Voice:
         self.cancel=threading.Event()
         self._speaking=False
         self._envelope=[];self._audio_started=0.
+        self.neural_cache=OrderedDict()
+        self.neural=NeuralVoice()
+
+    def warm_neural_voice(self):
+        directory=voice_pack_path()
+        if self.settings.voice_engine!='kokoro' or not pack_ready(directory):return
+        def warm():
+            try:self.neural.warm(directory)
+            except (OSError,ValueError):
+                with self.lock:self.status='Kokoro voice pack could not load.'
+        threading.Thread(target=warm,daemon=True).start()
 
     @property
     def speech_level(self):
@@ -92,18 +105,20 @@ class Voice:
             if self.process and self.process.poll() is None:self.process.terminate()
             self.process=None;self.priority=-1
 
-    def speak(self,text,priority=40,audition=False,delay=0.,ready=None,voice_seed=None,expression=None):
-        if not self.settings.sound and not audition:return
+    def speak(self,text,priority=40,audition=False,delay=0.,ready=None,voice_seed=None,expression=None,
+              *,gain=1.,urgent=False):
+        if (not self.settings.sound or self.settings.volume==0) and not audition:return
         now=time.monotonic()
         with self.lock:
             busy=self.priority>=0
-            if not audition and ((now-self.last<8 and not (busy and priority>self.priority)) or (busy and priority<=self.priority)):return
+            if not (audition or urgent) and ((now-self.last<8 and not (busy and priority>self.priority)) or (busy and priority<=self.priority)):return
             self.stop();self.priority=priority;generation=self.generation;self.last=now
             self.cancel=threading.Event();cancel=self.cancel
         # Queue size is zero: stale speech is dropped, high priority can replace it.
-        threading.Thread(target=self._play,args=(str(text)[:400],generation,audition,delay,cancel,ready,voice_seed if voice_seed is not None else getattr(self.identity,'voice_seed',None),expression),daemon=True).start()
+        threading.Thread(target=self._play,args=(str(text)[:400],generation,audition,delay,cancel,ready,voice_seed if voice_seed is not None else getattr(self.identity,'voice_seed',None),expression,gain),daemon=True).start()
+        return generation
 
-    def _play(self,text,generation,audition,delay,cancel,ready,voice_seed=None,expression=None):
+    def _play(self,text,generation,audition,delay,cancel,ready,voice_seed=None,expression=None,gain=1.):
         try:
             deadline=time.monotonic()+3.
             while ready is not None and not ready.wait(.03):
@@ -111,40 +126,62 @@ class Voice:
                 if time.monotonic()>=deadline:break
             if cancel.wait(max(0,min(2.,delay))):return
             s=self.settings;pitch,speed,gap,rate=PRESETS[s.voice_preset]
-            if s.voice_engine=='bundled':
-                args=bundled_command(self.root,s.voice_preset,s.volume,voice_seed,expression);input_bytes=text.encode('utf-8')
-            elif s.voice_engine=='espeak':
+            volume=min(100,round(s.volume*gain))
+            engine=s.voice_engine
+            directory=voice_pack_path() if engine=='kokoro' else None
+            if engine=='kokoro' and not pack_ready(directory):engine='bundled'
+            out=None
+            if engine=='kokoro':
+                key=(text,voice_seed,s.voice_preset,expression)
+                with self.lock:out=self.neural_cache.get(key)
+                if out is None:
+                    out=self.neural.speech(directory,text,voice_seed,s.voice_preset,expression,cancel)
+                    if cancel.is_set():return
+                    if 0<len(out)<=1024*1024:
+                        with self.lock:
+                            self.neural_cache[key]=out
+                            if len(self.neural_cache)>16:self.neural_cache.popitem(last=False)
+            elif engine=='bundled':
+                args=bundled_command(self.root,s.voice_preset,volume,voice_seed,expression);input_bytes=text.encode('utf-8')
+            elif engine=='espeak':
                 path=Path(s.espeak_path)
                 if not path.is_absolute() or not path.is_file():raise ValueError('Choose an installed eSpeak NG executable')
-                args=[str(path),'--stdin','--stdout','-p',str(pitch),'-s',str(speed),'-g',str(gap),'-a',str(min(100,s.volume))]
+                args=[str(path),'--stdin','--stdout','-p',str(pitch),'-s',str(speed),'-g',str(gap),'-a',str(volume)]
                 input_bytes=text.encode('utf-8')
             else:
                 # Static source, data on stdin. No execution-policy change or text interpolation.
                 args=['powershell.exe','-NoProfile','-NonInteractive','-Command',(self.root/'tools/speak.ps1').read_text(encoding='utf-8')]
-                input_bytes=json.dumps({'text':text,'rate':rate,'volume':s.volume}).encode('utf-8')
-            with self.lock:
-                if generation!=self.generation:return
-                proc=subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
-                self.process=proc
-                if s.voice_engine=='windows':self._speaking=True
-            try:
-                out,err=proc.communicate(input_bytes,timeout=20)
-            except subprocess.TimeoutExpired:
-                proc.kill();proc.communicate();raise ValueError('Speech engine timed out')
-            with self.lock:
-                if generation!=self.generation:return
-                if proc.returncode:raise ValueError('Speech engine unavailable. Subtitles are active.')
-            if s.voice_engine in {'espeak','bundled'}:
+                input_bytes=json.dumps({'text':text,'rate':rate,'volume':volume}).encode('utf-8')
+            if engine!='kokoro':
+                with self.lock:
+                    if generation!=self.generation:return
+                    proc=subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
+                    self.process=proc
+                    if engine=='windows':self._speaking=True
+                try:
+                    out,_=proc.communicate(input_bytes,timeout=20)
+                except subprocess.TimeoutExpired:
+                    proc.kill();proc.communicate();raise ValueError('Speech engine timed out')
+                with self.lock:
+                    if generation!=self.generation:return
+                    if proc.returncode:raise ValueError('Speech engine unavailable. Subtitles are active.')
+            if engine in {'espeak','bundled','kokoro'}:
                 if len(out)>8*1024*1024 or not out.startswith(b'RIFF'):raise ValueError('Invalid speech output')
                 out=colour_voice(out,s.voice_preset) if s.tv_voice else normalise_wav(out)
                 with wave.open(io.BytesIO(out),'rb') as source:
                     samples=array('h',source.readframes(source.getnframes()));stride=max(1,round(source.getframerate()*.04)*source.getnchannels())
+                    if engine=='kokoro':
+                        samples=array('h',(round(x*volume/100) for x in samples))
+                        buffer=io.BytesIO()
+                        with wave.open(buffer,'wb') as target:
+                            target.setparams(source.getparams());target.writeframes(samples.tobytes())
+                        out=buffer.getvalue()
                 levels=[math.sqrt(sum(x*x for x in samples[i:i+stride])/max(1,len(samples[i:i+stride]))) for i in range(0,len(samples),stride)]
                 maximum=max(levels,default=1) or 1
                 levels=[min(1,x/maximum) for x in levels]
                 def started():
                     with self.lock:
-                        if generation==self.generation:self._speaking=True;self._envelope=levels;self._audio_started=time.monotonic();self.status='Offline pet voice — '+s.voice_preset
+                        if generation==self.generation:self._speaking=True;self._envelope=levels;self._audio_started=time.monotonic();self.status='Offline neural voice' if engine=='kokoro' else 'Offline pet voice — '+s.voice_preset
                 if cancel.is_set():return
                 play_pcm(out,cancel,started)
         except (OSError,ValueError,wave.Error,EOFError) as exc:

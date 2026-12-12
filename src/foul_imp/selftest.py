@@ -23,12 +23,77 @@ def run(report_path):
             initial=State();initial.settings.sfx_enabled=False;initial.settings.sound=False
             profile=Path(tmp);StateStore(profile).save(initial)
             app=App(profile);app.panel.withdraw();app.bubble_window.withdraw()
-            app.open_tutorial();guide=app.tutorial;guide.name.set('Grimwick');guide.advance()
-            for event in ('squish','resize','dial'):app.tutorial_event(event)
-            app.cancel_performance();assert app.tutorial is None and app.state.imp.tutorial_step==5
+            from tkinter import ttk
+            settings_tabs=next(child for child in app.settings_page.winfo_children()
+                               if isinstance(child,ttk.Notebook))
+            assert [settings_tabs.tab(tab,'text') for tab in settings_tabs.tabs()]==['Focus','Audio','Pet','App']
+            assert ttk.Style(app.root).lookup('Readable.Treeview','font')=='{Segoe UI} 12'
+            report['checks'].append('Focused settings pages and larger task-table type load in the desktop build')
+            import ctypes as C
+            import time
+            from ctypes import wintypes as W
+            window_rect=app.pet_layer.user.GetWindowRect
+            window_rect.argtypes=[W.HWND,C.POINTER(W.RECT)]
+            def desktop_position():
+                rect=W.RECT()
+                assert window_rect(app.pet_layer.hwnd,C.byref(rect))
+                return rect.left,rect.top
+            assert not app.pet_layer.visible
+            app.open_tutorial();guide=app.tutorial
+            assert guide.signal.get()=='[ NO SIGNAL ]'
+            app.root.update_idletasks()
+            assert app.pet_layer.cinema[0]=='arrival'
+            incoming=desktop_position()
+            app.pet_layer.cinema=('arrival',time.monotonic()-1.54)
+            app.pet_layer.render_current()
+            assert incoming!=desktop_position() and app.pet_layer.draw_rect[2]>app.pet_layer.size
+            guide.finish_arrival(False)
+            assert app.pet_layer.visible and app.state.imp.tutorial_step==0
+            guide.name.set('Grimwick')
+            assert app.tutorial_event('squish') and app.state.imp.tutorial_step==2
+            assert app.pet_layer.guide_target is not None
+            for event in ('resize','dial'):app.tutorial_event(event)
+            app.cancel_performance();assert app.tutorial is guide and app.state.imp.tutorial_step==5
+            assert app.tutorial_event('calendar') and app.state.imp.tutorial_step==6
+            guide.advance();assert app.tutorial is None and app.state.imp.tutorial_step==7
             assert app.state.imp.name=='Grimwick' and app.state.imp.adopted
             adopted_voice=app.state.imp.voice_seed;assert adopted_voice==guide.voice_seed
-            report['checks'].append('Pet adoption, generated identity and five event-driven tutorial steps persist without task rewards')
+            report['checks'].append('Pet adoption, generated identity and seven hands-on tutorial steps persist without task rewards')
+            identity=app.state.imp.id
+            app.open_tutorial(replay=True)
+            assert app.tutorial.signal.get()=='[ NO SIGNAL ]'
+            app.tutorial.finish_arrival(False)
+            app.tutorial.advance()
+            app.tutorial.finish_tour()
+            assert app.state.imp.id==identity and app.state.imp.tutorial_step==7
+            with (patch('foul_imp.app.messagebox.askyesno',return_value=True),
+                  patch.object(app.sfx,'cue'),patch.object(app.voice,'speak') as farewell_voice):
+                app.abandon_imp()
+                farewell=app.farewell
+                assert farewell.caption.get()=='Wait.'
+                assert farewell_voice.call_args.kwargs['gain']<1
+                farewell.after_cancel(farewell.job)
+                farewell.frame(1)
+                assert farewell_voice.call_args.kwargs['gain']>1
+                app.pet_layer.cinema=('farewell',time.monotonic()-4.24)
+                app.pet_layer.render_current()
+                assert desktop_position()[1]>app.pet_layer.y and app.pet_layer.draw_rect[2]<app.pet_layer.size
+                farewell.after_cancel(farewell.job)
+                farewell.frame(3)
+                assert farewell.state()=='withdrawn' and not app.pet_layer.visible
+                assert app.curse_cancel is None
+                app.cancel_performance()
+                assert app.farewell is None and app.state.imp.id==identity
+                assert app.pet_layer.visible
+                assert desktop_position()==(app.pet_layer.x,app.pet_layer.y)
+                app.panel.withdraw()
+            report['checks'].append('Arrival and farewell move and deform the actual desktop pet, with native tutorial highlights and a reversible exit')
+            from .curse import static_wav
+            import io,wave
+            with wave.open(io.BytesIO(static_wav(volume=0))) as curse:
+                assert curse.getnframes()==60*curse.getframerate()
+                assert not any(curse.readframes(curse.getnframes()))
+            report['checks'].append('The 60-second farewell curse respects mute and cancellation leaves the same profile')
             from .voice import bundled_command,normalise_wav,colour_voice
             import subprocess,io,wave,os
             voice_env=dict(os.environ);voice_env['PATH']=str(Path(os.environ['WINDIR'])/'System32')
@@ -68,7 +133,6 @@ def run(report_path):
             app.pet_layer.set_resting(False);app.pet_layer.set_talking(False)
             app.reactions.current=None;app.manual_until=0
             app.behaviors.next_chatter=0;app.behaviors.next_gesture=1e15;app.behaviors.next_challenge=1e15
-            app.state.settings.active_start=app.state.settings.active_end=0
             before_care=(app.state.satisfaction,app.state.credits)
             app.care_for_pet('scratch');app.care_for_pet('snack');app.care_for_pet('scratch')
             assert app.state.pet.care_count==2 and (app.state.satisfaction,app.state.credits)==before_care
@@ -110,11 +174,28 @@ def run(report_path):
             report['checks'].append('Profile-specific Windows reopen message acknowledged without broadcast')
             pet=app.pet_layer
             left,top,width,height=pet.draw_rect
-            x,y=round(left+.328*width),round(top+.204*height)
-            pet.pointer_down(x,y,100,100)
-            pet.pointer_up(x,y)
-            assert app.commands.get_nowait()=='imp_calendar'
-            report['checks'].append('The antenna opens Imp Calendar independently from the flame and dial')
+            for px,py,command in ((.85,.50,'imp_calendar'),(.825,.785,'pet_dial'),(.328,.204,'pet_flame')):
+                x,y=round(left+px*width),round(top+py*height)
+                pet.pointer_down(x,y,100,100)
+                pet.pointer_up(x,y)
+                assert app.commands.get_nowait()==command
+            report['checks'].append('The brown panel opens Imp Calendar, the dial opens the pet menu, and the flames cancel')
+            for size in (128,256,512):
+                pet.update('neutral',size,pet.x,pet.y,True,False,20)
+                pet.render()
+                left,top,width,height=pet.draw_rect
+                gap_x,gap_y=left+round(130*width/256),top+round(14*height/256)
+                clear_x=left+round(96*width/256)
+                bits=pet.surface[-1].value
+                def pixel_alpha(x,y):
+                    return C.c_ubyte.from_address(bits+4*(y*pet.dimension+x)+3).value
+                assert 0<pixel_alpha(gap_x,gap_y)<=8
+                assert pixel_alpha(clear_x,gap_y)==0
+                pet.pointer_down(gap_x,gap_y,100,100)
+                pet.pointer_up(gap_x,gap_y)
+                assert app.commands.get_nowait()=='pet_flame'
+            app.present()
+            report['checks'].append('Originally transparent flame gaps receive cancellation while surrounding clear pixels stay click-through at three sizes')
             pet=app.pet_layer;pet.render();left,top,width,height=pet.draw_rect;cx,cy=TV_CORNERS['se']
             pet.pointer_down(round(left+cx*width),round(top+cy*height),100,100);assert pet.resizing=='se'
             pet.pointer_move(150,140);grown=pet.size;assert grown>200
@@ -233,12 +314,6 @@ def run(report_path):
             pet.set_talking(False);pet.expression='neutral'
             report['checks'].append('Right-click mute/unmute updates persisted controls; ten distinct subtle speaking transforms render')
             credits=app.state.credits;satisfaction=app.state.satisfaction
-            app.start_arcade('signal');window=app.arcade_window
-            window.guess_value.set(window.game.secret);window.guess();window.close()
-            app.start_arcade('casket');window=app.arcade_window
-            while window.game.status=='playing':window.move(window.game.remaining%4)
-            window.close()
-            assert app.state.arcade.wins==2 and app.state.credits==credits and app.state.satisfaction==satisfaction
             app.start_arcade('rps');window=app.arcade_window
             for _ in range(3):window.game._committed='rock';window.throw('paper')
             assert window.game.status=='won';window.close()
@@ -250,9 +325,9 @@ def run(report_path):
             with patch.object(window.game,'_imp_turn',return_value='left'):window.snake_tick()
             assert window.game.status=='draw' and window.tick_job is None and not window.running
             window.close()
-            assert app.state.arcade.played==4 and app.state.arcade.draws==1
+            assert app.state.arcade.played==2 and app.state.arcade.draws==1
             assert app.state.credits==credits and app.state.satisfaction==satisfaction
-            report['checks'].append('All four ASCII games, Snake start/pause/finish timer cleanup and cosmetic draw results')
+            report['checks'].append('Both ASCII games, Snake start/pause/finish timer cleanup and cosmetic draw results')
             app.open_sound_cabinet();cabinet=app.sound_cabinet
             cabinet.event.set('complete');cabinet.catalog.selection_clear(0,'end');cabinet.catalog.selection_set(cabinet.names.index('cartoon_13'));cabinet.assign();cabinet.close()
             assert app.sfx.resolve('complete')=='cartoon_13'
@@ -294,19 +369,24 @@ def run(report_path):
             wait_for(lambda:pet.draw_rect[2]>=pet.size*1.05,1)
             wait_for(lambda:app.state.settings.sprite_size==pet.size,2)
             # Separate spring completion from the independent talking animation.
+            app.stop_audio()
+            app.behaviors.next_chatter=float('inf')
+            app.behaviors.next_gesture=float('inf')
+            app.behaviors.next_challenge=float('inf')
             app.manual_until=0
             app.reactions.current=None
             pet.gesture_until=0
             pet.release_at=None
             app.present()
-            wait_for(lambda:pet.animation_id is None and pet.draw_rect[2]==pet.size,2)
+            with patch.object(app,'react'):
+                wait_for(lambda:pet.animation_id is None and pet.draw_rect[2]==pet.size,2)
             report['checks'].append('A native corner release draws a visibly wider spring frame and settles at the saved size')
             app.quit();app=None
             restored=StateStore(profile).load()
             assert restored.credits==15 and restored.completed_count==1
-            assert restored.arcade.wins==3 and restored.arcade.draws==1 and restored.arcade.played==4
+            assert restored.arcade.wins==1 and restored.arcade.draws==1 and restored.arcade.played==2
             assert restored.settings.sound_overrides['complete']=='cartoon_13'
-            assert restored.imp.name=='Grimwick' and restored.imp.tutorial_step==5
+            assert restored.imp.name=='Grimwick' and restored.imp.tutorial_step==7
             assert restored.imp.voice_seed==adopted_voice
             assert restored.pet.care_count==2
             assert sum(restored.focus_history.values())==2
@@ -342,9 +422,19 @@ def run(report_path):
             calendar_store=CalendarStore(profile/'calendar-check')
             view=ImpCalendar(calendar_root,calendar_store,ROOT/'assets/icon/foul-imp.ico')
             try:
+                view.show_guide()
+                view.guide.try_capture()
+                assert '17:00' in view.guide.result.get() and not calendar_store.records()
+                view.guide.advance()
+                assert view.tabs.select()==str(view.full)
+                view.guide.advance()
+                assert view.tabs.select()==str(view.short)
+                view.guide.destroy()
                 view.agendas[0][2].set('Today entry')
                 view.add_short(0)
                 view.agendas[1][2].set('Tomorrow entry before 5 PM')
+                assert any(widget.cget('text')=='Due by 17:00' for widget in
+                           view.agendas[1][0].master.winfo_children() if isinstance(widget,tk.ttk.Label))
                 view.agendas[1][4].set(True)
                 view.add_short(1)
                 assert len(view.agendas[0][-1].get_children())==len(view.agendas[1][-1].get_children())==1
@@ -358,7 +448,45 @@ def run(report_path):
                 assert calendar_store.records()[-1].clock=='17:00'
             finally:
                 view.close()
-            report['checks'].append('Imp Calendar quick-add, search, inline deadlines and sharing with Foul Imp work in the packaged app')
+            report['checks'].append('Imp Calendar practice saves nothing, and quick-add, deadline preview, search and task sharing work')
+            from .imp_calendar import make_entry
+            timed_profile=profile/'timed-focus-check'
+            timed_store=CalendarStore(timed_profile)
+            entry=make_entry('Disposable focus check','2030-06-14','5 PM',vital=True,cutoff='3 PM')
+            timed_store.save(entry)
+            warning,cutoff=entry.alarm_window()
+            app=App(timed_profile)
+            with (patch.object(app.adapter,'awake',return_value=True),
+                  patch.object(app,'announce_task') as announce,patch('foul_imp.app.TimedFocusNotice') as notice):
+                notice.return_value.winfo_exists.return_value=True
+                app.sync_imp_calendar(warning)
+                app.update_timed_focus(warning)
+                assert notice.call_args.args[3] is False
+                assert entry.title in announce.call_args.args[0]
+                app.update_timed_focus(warning)
+                assert notice.call_count==1
+                app.update_timed_focus(cutoff)
+                assert notice.call_args.args[3] is True
+                notice.call_args.args[4]()
+                app.update_timed_focus(cutoff)
+                assert timed_store.records()[0].done and app.timed_focus_notice is None
+            app.quit();app=None
+            report['checks'].append('Timed calendar warning, cutoff, and Mark task done run through the real app and persistent calendar')
+            from .audio_duck import NotificationMixer
+            mixer=NotificationMixer(ROOT)
+            mixer.warm()
+            assert mixer.process is not None
+            mixer_process=mixer.process
+            try:
+                import time
+                time.sleep(1.5)
+                assert mixer_process.poll() is None
+                mixer_process.stdin.close()
+                assert mixer_process.wait(timeout=8)==0
+            finally:
+                if mixer_process.poll() is None:
+                    mixer_process.terminate()
+            report['checks'].append('Windows notification mixer helper stays attached to its pipe and exits on parent EOF')
             secret=FeedSecret(profile/'synthetic.dpapi');value='https://example.invalid/synthetic.ics'
             secret.save(value);assert secret.load()==value;secret.clear()
             report['checks'].append('User-scoped credential encryption with synthetic data only')

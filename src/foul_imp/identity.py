@@ -3,6 +3,8 @@ from dataclasses import dataclass,field
 import random
 import uuid
 
+TUTORIAL_STEPS=7
+
 FIRST=('Mold','Grim','Fester','Gloom','Snag','Murk','Soot','Grub','Vex','Rot','Bog','Spite','Nib','Crumb','Hex','Worm')
 LAST=('wick','bert','snout','gob','mire','wump','fang','lington','whistle','belly','sworth','nibble','grin','boil','muffin','bucket')
 
@@ -28,4 +30,4 @@ class ImpIdentity:
         if type(self.voice_seed) is not int or not 1<=self.voice_seed<2147483647:raise ValueError('Invalid pet voice')
         if not isinstance(self.id,str) or str(uuid.UUID(self.id))!=self.id:raise ValueError('Invalid pet identity')
         if validate_name(self.name)!=self.name:raise ValueError('Invalid pet name')
-        if type(self.adopted) is not bool or type(self.tutorial_step) is not int or not 0<=self.tutorial_step<=5:raise ValueError('Invalid tutorial progress')
+        if type(self.adopted) is not bool or type(self.tutorial_step) is not int or not 0<=self.tutorial_step<=TUTORIAL_STEPS:raise ValueError('Invalid tutorial progress')

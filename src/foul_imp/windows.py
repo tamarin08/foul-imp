@@ -167,3 +167,9 @@ class SingleInstance:
 
     def close(self):
         if self.handle:self.kernel.CloseHandle(self.handle);self.handle=None
+
+
+def instance_key(profile,kind):
+    from hashlib import sha256
+    digest=sha256(str(profile.resolve()).casefold().encode()).hexdigest()[:20]
+    return f'Local\\FoulImp.{kind}.{digest}'

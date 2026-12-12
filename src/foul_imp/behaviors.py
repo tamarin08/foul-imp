@@ -62,8 +62,8 @@ class BehaviorScheduler:
 
     def defer_challenge(self,now,minutes):self.next_challenge=now+minutes*60
 
-    def tick(self,now,*,awake,paused,rest_hours,focus,obligations,leisure,busy,enabled=True,invites=True,interval=30,chatter=True):
-        events=[];resting=not awake or paused or rest_hours
+    def tick(self,now,*,awake,paused,focus,obligations,leisure,busy,enabled=True,invites=True,interval=30,chatter=True):
+        events=[];resting=not awake or paused
         if resting!=self.resting:
             self.resting=resting
             if not resting:self.defer_challenge(now,interval);self.next_chatter=now+self.rng.uniform(180,360)

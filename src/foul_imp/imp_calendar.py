@@ -1,7 +1,7 @@
 """Local calendar shared by the companion and the desktop pet."""
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from hashlib import sha256
 from io import StringIO
 import csv
@@ -13,6 +13,7 @@ from .core import instant, stamp
 
 SOURCE_PREFIX='imp-calendar:'
 MAX_IMPORT=4*1024*1024
+WARNING_LEAD=timedelta(minutes=30)
 
 
 @dataclass(frozen=True)
@@ -24,33 +25,47 @@ class Entry:
     task: int
     vital: int
     done: int = 0
+    cutoff: str = ''
 
     def schedule(self):
         day=date.fromisoformat(self.day)
         due=time.fromisoformat(self.clock) if self.clock else time(23,59)
-        return (stamp(datetime.combine(day,time.min).astimezone()),
+        start=time.fromisoformat(self.cutoff) if self.cutoff else time.min
+        return (stamp(datetime.combine(day,start).astimezone()),
                 stamp(datetime.combine(day,due).astimezone()))
 
+    def alarm_window(self):
+        cutoff=instant(self.schedule()[0])
+        return cutoff-WARNING_LEAD,cutoff
 
-def make_entry(title,day,clock='',*,task=False,vital=False,id=None):
+
+def clock_value(clock):
+    clock=clock.strip()
+    if not clock:
+        return ''
+    for format in ('%H:%M','%I:%M %p','%I %p'):
+        try:
+            return datetime.strptime(clock,format).strftime('%H:%M')
+        except ValueError:
+            continue
+    raise ValueError
+
+
+def make_entry(title,day,clock='',*,task=False,vital=False,id=None,cutoff=''):
     title=' '.join(title.strip().split())
     if not 1<=len(title)<=160:
         raise ValueError('Enter a title of 1–160 characters.')
     try:
         day=date.fromisoformat(day).isoformat()
-        clock=clock.strip()
-        if clock:
-            for format in ('%H:%M','%I:%M %p','%I %p'):
-                try:
-                    clock=datetime.strptime(clock,format).strftime('%H:%M')
-                    break
-                except ValueError:
-                    continue
-            else:
-                raise ValueError
+        clock=clock_value(clock)
+        cutoff=clock_value(cutoff)
     except ValueError:
         raise ValueError('Use a valid date and a time such as 5 PM or 17:00.') from None
-    return Entry(id or uuid4().hex,title,day,clock,int(task or vital),int(vital))
+    if cutoff and not vital:
+        raise ValueError('Select Ultra Vital to schedule a focus cutoff.')
+    if cutoff and clock and cutoff>clock:
+        raise ValueError('Set the focus cutoff before the task deadline.')
+    return Entry(id or uuid4().hex,title,day,clock,int(task or vital),int(vital),cutoff=cutoff)
 
 
 class CalendarStore:
@@ -64,6 +79,7 @@ class CalendarStore:
                 done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1)))""")
             db.execute('CREATE INDEX IF NOT EXISTS calendar_day ON entries(day)')
             db.execute('CREATE TABLE IF NOT EXISTS removed (id TEXT PRIMARY KEY)')
+            db.execute('CREATE TABLE IF NOT EXISTS focus_cutoff (id TEXT PRIMARY KEY, clock TEXT NOT NULL)')
 
     def connect(self):
         return sqlite3.connect(self.path,timeout=1)
@@ -71,8 +87,8 @@ class CalendarStore:
     def records(self,*,include_removed=False):
         query="""SELECT e.id,e.title,e.day,e.clock,
             CASE WHEN r.id IS NULL THEN e.task ELSE 0 END,
-            CASE WHEN r.id IS NULL THEN e.vital ELSE 0 END,e.done
-            FROM entries e LEFT JOIN removed r ON e.id=r.id"""
+            CASE WHEN r.id IS NULL THEN e.vital ELSE 0 END,e.done,COALESCE(f.clock,'')
+            FROM entries e LEFT JOIN removed r ON e.id=r.id LEFT JOIN focus_cutoff f ON e.id=f.id"""
         if not include_removed:
             query+=' WHERE r.id IS NULL'
         with closing(self.connect()) as db:
@@ -84,6 +100,19 @@ class CalendarStore:
                 ON CONFLICT(id) DO UPDATE SET title=excluded.title,day=excluded.day,clock=excluded.clock,
                 task=excluded.task,vital=excluded.vital""",
                 (entry.id,entry.title,entry.day,entry.clock,entry.task,entry.vital,entry.done))
+            if entry.cutoff:
+                db.execute('INSERT OR REPLACE INTO focus_cutoff VALUES(?,?)',(entry.id,entry.cutoff))
+            else:
+                db.execute('DELETE FROM focus_cutoff WHERE id=?',(entry.id,))
+
+    def focus_alarms(self):
+        with closing(self.connect()) as db:
+            rows=db.execute("""SELECT e.id,e.title,e.day,e.clock,e.task,e.vital,e.done,f.clock
+                FROM focus_cutoff f JOIN entries e ON f.id=e.id
+                LEFT JOIN removed r ON r.id=e.id
+                WHERE e.task=1 AND e.vital=1 AND e.done=0 AND r.id IS NULL
+                ORDER BY e.day,f.clock,e.id""")
+            return [Entry(*row) for row in rows]
 
     def complete(self,ids):
         with closing(self.connect()) as db,db:

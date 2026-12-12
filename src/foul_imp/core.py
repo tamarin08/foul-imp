@@ -104,8 +104,6 @@ class Settings:
     enabled: bool = False
     preview_only: bool = True
     mode: str = 'balanced'
-    active_start: int = 8
-    active_end: int = 22
     targets: list[str] = field(default_factory=list)
     app_groups: list[AppGroup] = field(default_factory=list)
 
@@ -147,13 +145,6 @@ class Settings:
                 selected.update(exact_path(path) for path in group.paths)
         return selected
 
-    def active_hours(self, local: datetime) -> bool:
-        if self.active_start == self.active_end:
-            return True
-        if self.active_start < self.active_end:
-            return self.active_start <= local.hour < self.active_end
-        return local.hour >= self.active_start or local.hour < self.active_end
-
 
 @dataclass
 class State:
@@ -188,6 +179,9 @@ class State:
         if not isinstance(settings_data, dict):
             raise ValueError('Invalid settings')
         settings_data = dict(settings_data)
+        # Older profiles kept a daily window. Focus now runs whenever Windows is awake.
+        settings_data.pop('active_start',None)
+        settings_data.pop('active_end',None)
         groups = settings_data.pop('app_groups',[])
         if not isinstance(groups,list) or len(groups)>32 or any(not isinstance(group,dict) for group in groups):
             raise ValueError('Invalid app groups')
@@ -223,7 +217,7 @@ class State:
         for name in ['enabled', 'preview_only', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites','idle_chatter','tv_voice','dialogue_follows_opacity']:
             if type(getattr(settings, name)) is not bool:
                 raise ValueError('Invalid settings boolean')
-        for name, lo, hi in [('active_start',0,23),('active_end',0,23),('volume',0,100),('sfx_volume',0,100),
+        for name, lo, hi in [('volume',0,100),('sfx_volume',0,100),
                               ('idle_seconds',30,3600),('warn_below',1,100),('restrict_below',0,99),
                               ('release_at',1,100),('decay_amount',0,20),('decay_interval_seconds',60,86400),('pet_opacity',20,100),('challenge_interval_minutes',10,120)]:
             v = getattr(settings, name)
@@ -235,7 +229,7 @@ class State:
             raise ValueError('Invalid mode or sprite size')
         if not isinstance(settings.dialogue_size,str) or settings.dialogue_size not in DIALOGUE_SIZES:
             raise ValueError('Invalid dialogue size')
-        if settings.voice_preset not in {'A','B','C'} or settings.voice_engine not in {'bundled','windows','espeak'}:
+        if settings.voice_preset not in {'A','B','C'} or settings.voice_engine not in {'bundled','windows','espeak','kokoro'}:
             raise ValueError('Invalid voice settings')
         if not isinstance(settings.espeak_path,str) or len(settings.espeak_path)>1024:
             raise ValueError('Invalid speech path')
@@ -318,7 +312,6 @@ class Engine:
         if not cfg.enabled: return Decision('allow','Enforcement is disabled')
         if not available: return Decision('allow','Activity adapter unavailable; allowing access')
         if self.paused(now): return Decision('allow','Paused for you')
-        if not cfg.active_hours(local): return Decision('allow','Outside active hours')
         if target is not None and (protected(target) or exact_path(target) not in cfg.selected_apps()):
             return Decision('allow','Unselected or protected application')
         if self.leisure(now): return Decision('allow','Earned leisure is active')
@@ -432,7 +425,7 @@ class Engine:
         if s.leisure_until and instant(s.leisure_until)<=now:
             s.leisure_until=None;events.append('leisure_expired')
         # Dropped UI ticks / sleep / resume are never charged as active time.
-        if not awake or not 0<elapsed<=5 or self.paused(now) or self.leisure(now) or not s.settings.active_hours(local):
+        if not awake or not 0<elapsed<=5 or self.paused(now) or self.leisure(now):
             return events
         for t in s.tasks:
             if t.status not in {'completed','skipped'} and t.due and instant(t.due)<=now and not t.deadline_penalty:

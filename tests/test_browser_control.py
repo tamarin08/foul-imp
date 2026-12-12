@@ -18,7 +18,6 @@ class BrowserControls(unittest.TestCase):
     def test_policy_uses_opt_in_preview_pause_leisure_and_desktop_availability(self):
         state = State()
         settings = state.settings
-        settings.active_start = settings.active_end = 0
         settings.enabled = True
         settings.mode = 'strict'
         settings.browser_targets = ['youtu.be']

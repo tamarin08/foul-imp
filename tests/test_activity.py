@@ -11,7 +11,6 @@ from foul_imp.core import Engine, State, stamp
 class ActivityTests(unittest.TestCase):
     def test_focus_counts_only_time_spent_in_eligible_ticks(self):
         state=State()
-        state.settings.active_start=state.settings.active_end=0
         engine=Engine(state)
         task=engine.add_task('Study')
         engine.start_focus(task.id,1)

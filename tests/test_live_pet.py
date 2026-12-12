@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest,sys,random,io,wave,math
 from array import array
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from foul_imp.pet_window import RESIZE_SETTLE_SECONDS,in_dial,resize_corner,resize_expression,resize_release_speed,resize_settle
+from foul_imp.pet_window import RESIZE_SETTLE_SECONDS,cursor_zone,in_flames,panel_action,resize_corner,resize_expression,resize_release_speed,resize_settle
 from foul_imp.tray import TRAY_ICON_ID,tray_event
 from foul_imp.behaviors import BehaviorScheduler
 from foul_imp.voice import colour_voice,bundled_command
@@ -18,12 +18,26 @@ class LivePet(unittest.TestCase):
         self.assertIsNone(tray_event(0,0x7b,True))
         self.assertEqual(tray_event(TRAY_ICON_ID,0x205,False),'menu')
         self.assertEqual(tray_event(TRAY_ICON_ID,0x203,False),'open')
-    def test_entire_control_panel_is_menu_even_at_small_size(self):
+    def test_controls_keep_separate_actions_at_every_size(self):
         for x in (.811,.85,.913):
-            for y in (.361,.45,.60,.80,.886):
-                self.assertTrue(in_dial(x,y))
+            for y in (.361,.45,.60,.76,.886):
+                self.assertEqual(panel_action(x,y),'imp_calendar')
                 for size in (128,256,768):self.assertIsNone(resize_corner(x,y,size))
-        for x,y in ((.5,.6),(.95,.6),(.8,.6),(.85,.3),(.85,.92)):self.assertFalse(in_dial(x,y))
+        self.assertEqual(panel_action(.859,.828),'pet_dial')
+        for x,y in ((.5,.6),(.95,.6),(.8,.6),(.85,.3),(.85,.92)):self.assertIsNone(panel_action(x,y))
+    def test_rectangles_cover_dial_edges_and_flame_gaps_without_changing_flame_cursor(self):
+        for point in ((.825,.785),(.895,.865)):
+            self.assertEqual(panel_action(*point),'pet_dial')
+            self.assertEqual(cursor_zone(*point,128),'hand')
+        self.assertEqual(panel_action(.857,.749),'imp_calendar')
+        self.assertEqual(cursor_zone(.85,.5,256),'hand')
+        for x,y in ((77,17),(130,14),(181,31)):
+            self.assertTrue(in_flames(x/256,y/256))
+            self.assertEqual(cursor_zone(x/256,y/256,128),'arrow')
+        self.assertFalse(in_flames(96/256,14/256))
+        self.assertEqual(cursor_zone(.052,.326,256),'nwse')
+        self.assertEqual(cursor_zone(.946,.326,256),'nesw')
+        self.assertEqual(cursor_zone(.45,.65,256),'arrow')
     def test_live_resize_faces_follow_direction_and_strength(self):
         self.assertEqual([resize_expression(x) for x in (5,40,100)],['smug','jovial','gloating'])
         self.assertEqual([resize_expression(x) for x in (-5,-40,-100)],['disappointed','peeved','frustrated'])
@@ -45,7 +59,7 @@ class LivePet(unittest.TestCase):
         self.assertAlmostEqual(resize_release_speed(fast,.3),250)
         self.assertAlmostEqual(resize_release_speed([(0.,286),(.06,256)],.06),500)
         self.assertEqual(resize_release_speed(fast,.5),0)
-    def context(self):return dict(awake=True,paused=False,rest_hours=False,focus=False,obligations=False,leisure=False,busy=False,invites=False,enabled=False)
+    def context(self):return dict(awake=True,paused=False,focus=False,obligations=False,leisure=False,busy=False,invites=False,enabled=False)
     def test_chatter_waits_then_varies_interval(self):
         scheduler=BehaviorScheduler(0,random.Random(4));self.assertTrue(180<=scheduler.next_chatter<=360)
         at=scheduler.next_chatter
@@ -53,7 +67,7 @@ class LivePet(unittest.TestCase):
         self.assertEqual([e.kind for e in scheduler.tick(at,**self.context())],['chatter'])
         self.assertTrue(at+180<=scheduler.next_chatter<=at+360)
     def test_chatter_respects_focus_rest_busy_and_optout(self):
-        for change in ({'focus':True},{'awake':False},{'paused':True},{'rest_hours':True},{'busy':True},{'chatter':False}):
+        for change in ({'focus':True},{'awake':False},{'paused':True},{'busy':True},{'chatter':False}):
             scheduler=BehaviorScheduler(0,random.Random(4))
             self.assertNotIn('chatter',[e.kind for e in scheduler.tick(1000,**(self.context()|change))])
     def test_no_offline_chatter_catchup(self):

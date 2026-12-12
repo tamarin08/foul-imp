@@ -22,14 +22,17 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         app.panel.withdraw();app.root.withdraw()
         assert len(app.images)==len(app.thumbs)==10
         assert not app.panel.winfo_viewable(),'The pet should start without the full control room'
-        app.open_tutorial();guide=app.tutorial;guide.name.set('Doctor Grub');guide.advance()
+        app.open_tutorial();guide=app.tutorial;guide.finish_arrival(False)
+        guide.name.set('Doctor Grub');guide.advance()
         adopted_voice=app.state.imp.voice_seed;assert adopted_voice==guide.voice_seed
         assert app.state.imp.name=='Doctor Grub' and app.state.imp.adopted and app.state.imp.tutorial_step==1
         app.tutorial_event('squish');assert app.state.imp.tutorial_step==2
         app.tutorial_event('resize');assert app.state.imp.tutorial_step==3
         app.tutorial_event('dial');assert app.state.imp.tutorial_step==4
         before_lesson=(app.state.satisfaction,app.state.credits,len(app.state.tasks))
-        app.cancel_performance();assert app.tutorial is None and app.state.imp.tutorial_step==5
+        app.cancel_performance();assert app.tutorial is guide and app.state.imp.tutorial_step==5
+        assert app.tutorial_event('calendar') and app.state.imp.tutorial_step==6
+        guide.advance();assert app.tutorial is None and app.state.imp.tutorial_step==7
         assert before_lesson==(app.state.satisfaction,app.state.credits,len(app.state.tasks))
         before_care=(app.state.satisfaction,app.state.credits,len(app.state.tasks))
         app.care_for_pet('scratch');app.care_for_pet('snack');app.care_for_pet('scratch')
@@ -37,7 +40,6 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         assert before_care==(app.state.satisfaction,app.state.credits,len(app.state.tasks))
         app.reactions.current=None;app.manual_until=0
         app.behaviors.next_chatter=0;app.behaviors.next_gesture=1e15;app.behaviors.next_challenge=1e15
-        app.state.settings.active_start=app.state.settings.active_end=0
         app.pet_tick(__import__('time').monotonic(),utcnow(),__import__('datetime').datetime.now().astimezone(),True)
         assert app.reactions.current.line_id.startswith('idle_proud.')
         app.reactions.current=None
@@ -109,17 +111,9 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
             assert voice_stop.called and effects_stop.called
         assert app.state.settings.volume==app.state.settings.sfx_volume==0
         before_games=(app.state.satisfaction,app.state.credits,app.state.completed_count)
-        app.start_arcade('signal');window=app.arcade_window
-        window.guess_value.set(window.game.secret);window.guess()
-        assert window.game.status=='won' and window.screen.get('1.0','end').isascii()
-        app.arcade_finished(window.game);assert app.state.arcade.wins==1
-        window.close();app.start_arcade('casket');window=app.arcade_window
-        while window.game.status=='playing':window.move(window.game.remaining%4)
-        assert window.game.status=='won' and app.state.arcade.wins==2
-        window.close();assert app.arcade_window is None
         app.start_arcade('rps');window=app.arcade_window
         for _ in range(3):window.game._committed='rock';window.throw('paper')
-        assert window.game.status=='won' and app.state.arcade.wins==3;window.close()
+        assert window.game.status=='won' and app.state.arcade.wins==1;window.close()
         app.start_arcade('snake');window=app.arcade_window
         window.toggle_snake();assert window.running and window.tick_job is not None
         with patch.object(window,'focus_displayof',return_value=None):window.pause_if_unfocused()
@@ -129,7 +123,7 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         with patch.object(window.game,'_imp_turn',return_value='left'):window.snake_tick()
         assert window.game.status=='draw' and app.state.arcade.draws==1
         assert window.tick_job is None and not window.running and window.screen.get('1.0','end').isascii()
-        app.arcade_finished(window.game);assert app.state.arcade.played==4
+        app.arcade_finished(window.game);assert app.state.arcade.played==2
         window.close();app.start_arcade('snake');window=app.arcade_window;window.toggle_snake();window.close()
         assert window.tick_job is None and window.focus_job is None and not window.running
         assert (app.state.satisfaction,app.state.credits,app.state.completed_count)==before_games
@@ -162,16 +156,16 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         print('Desktop controller smoke passed: all 10 sprites, task completion, idempotency, redemption, pause, disable and save validation.')
         print('Native alpha check passed: arbitrary sizing, squish transform, premultiplied soft edges, and no idle header.')
         print('Dialogue preview isolation, stable IDs and immediate zero-volume cancellation passed.')
-        print('All four corner-resize controllers, all four ASCII games, Snake pause/focus/close timers and draw persistence passed; task rewards unchanged.')
+        print('Four corner-resize controls, both games, Snake pause and close, and draw persistence passed.')
         print('Native flame click cancels challenge performance without changing mood, task state or arcade totals.')
         print('Sound cabinet assignment, long-clip rejection and flame dismissal of a real nonmodal invitation passed.')
         print('All mood-specific speaking transforms rendered, and right-click mute/unmute reflects saved audio state.')
     finally:app.quit()
     loaded=StateStore(Path(tmp)).load()
     assert loaded.credits==10 and loaded.completed_count==1 and not loaded.settings.enabled
-    assert loaded.arcade.wins==3 and loaded.arcade.played==4 and loaded.arcade.draws==1
+    assert loaded.arcade.wins==1 and loaded.arcade.played==2 and loaded.arcade.draws==1
     assert loaded.settings.sound_overrides['squish_proud']=='cartoon_13'
-    assert loaded.imp.name=='Doctor Grub' and loaded.imp.tutorial_step==5
+    assert loaded.imp.name=='Doctor Grub' and loaded.imp.tutorial_step==7
     assert loaded.imp.voice_seed==adopted_voice
     assert loaded.pet.care_count==2 and loaded.pet.bond==12
     assert loaded.settings.sound and loaded.settings.sfx_enabled

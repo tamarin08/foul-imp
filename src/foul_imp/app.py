@@ -21,27 +21,31 @@ import uuid
 import threading
 
 from .core import DIALOGUE_SIZES,Engine,State,REWARDS,utcnow,stamp,instant,protected,exact_path
-from .storage import StateStore
+from .storage import StateStore,archive_and_reset
 from .reactions import Reactions
-from .windows import WindowsAdapter,SingleInstance,activate_existing,quit_existing
+from .windows import WindowsAdapter,SingleInstance,activate_existing,quit_existing,instance_key
 from .tray import Tray
 from .voice import Voice,AUDITION
 from .pet_window import NativePet,resize_release_speed
-from .theme import GlassButton,PortraitButton,PetScreen,BG,PANEL,PHOSPHOR,TEXT,DIM,PURPLE,MAHOGANY,BEZEL,RIM,SCREEN,AMBER,MONO,title_strip
+from .theme import GlassButton,PortraitButton,PetScreen,BG,PANEL,PHOSPHOR,TEXT,DIM,PURPLE,MAHOGANY,BEZEL,RIM,SCREEN,AMBER,MONO,readable_controls,title_strip
 from .calendar_sync import FeedSecret,fetch_calendar,parse_calendar
 from .sfx import SoundEffects
+from .audio_duck import NotificationMixer
+from .curse import static_wav
+from .pcm_player import play_pcm
+from .neural_voice import install_pack,pack_ready,voice_pack_path
 from . import __version__
 from .behaviors import BehaviorScheduler,mood_label,mood_expression
 from .minigames import make_game,record_result,GAME_NAMES
 from .arcade_ui import ArcadeWindow
-from .pet_ui import FocusNotice,HazardPrompt,SoundCabinet
-from .adoption_ui import AdoptionGuide
-from .identity import validate_name
+from .pet_ui import FocusNotice,HazardPrompt,SoundCabinet,TimedFocusNotice
+from .adoption_ui import AdoptionGuide,Farewell
+from .identity import TUTORIAL_STEPS,validate_name
 from .pet_life import PetCare,disposition
 from .activity import TASK_TEMPLATES, recent_activity
 from .browser_control import BrowserPublisher, TARGETS as BROWSER_TARGETS, setup_browser, disconnect_browser, browser_folder
 from .ban_manager import BanManager
-from .imp_calendar import CalendarStore,sync_tasks as sync_imp_calendar_tasks
+from .imp_calendar import CalendarStore,SOURCE_PREFIX,sync_tasks as sync_imp_calendar_tasks
 
 ROOT=Path(sys._MEIPASS) if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[2]
 MINT=PHOSPHOR
@@ -56,7 +60,13 @@ class App:
         self.ban_manager=None
         self.store=StateStore(profile);self.state=self.store.load();self.engine=Engine(self.state);self.pet_care=PetCare(self.state.pet);self.last_pet_tick=time.monotonic()
         self.imp_calendar_store=None
+        self.calendar_process=None
+        self.calendar_open_pending=False
         self.next_imp_calendar_sync=0.
+        self.calendar_alarms=[]
+        self.warned_calendar_alarms=set()
+        self.timed_focus_notice=None
+        self.timed_focus_key=None
         self.engine.calendar_vital_ids=set()
         self.adapter=WindowsAdapter();self.commands=queue.Queue();self.tray=Tray(ROOT/'assets/icon/foul-imp.ico',self.commands)
         self.voice=Voice(ROOT,self.state.settings,self.state.imp)
@@ -69,8 +79,15 @@ class App:
         self.challenge_until=0.
         self.challenge_prompt=None;self.sound_cabinet=None
         self.tutorial=None;self.quick_window=None;self.welcome_job=None;self.quick_menu=None
+        self.farewell=None
+        self.curse_cancel=None
+        self.voice_pack_busy=False
         self.feed_secret=FeedSecret(profile/'calendar-feed.dpapi');self.sync_items=[];self.sync_busy=False;self.next_sync=0;self.sync_generation=0
         self.root=tk.Tk();self.root.title('Foul Imp — desktop pet');self.root.withdraw()
+        self.notification_mix=NotificationMixer(ROOT)
+        self.notification_job=None
+        self.notification_active=False
+        self.notification_idle=False
         self.root.configure(bg=BG)
         self.root.iconbitmap(str(ROOT/'assets/icon/foul-imp.ico'))
         self.images={};self.thumbs={};self.expression='neutral';self.manual_until=0
@@ -122,13 +139,16 @@ class App:
         self.status_text=self.store.status;self.last_policy=None;self.shutting_down=False
         self.place_pet()
         self.update_browser_policy(force_allow=True)
-        self.react('startup');self.refresh();self.root.after(500,self.tick)
+        if self.state.imp.adopted:self.react('startup')
+        else:self.pet_layer.set_visible(False)
+        self.refresh();self.root.after(500,self.tick)
         self.persist()
         if not self.state.imp.adopted:self.welcome_job=self.root.after(1200,self.open_tutorial)
 
     def configure_style(self):
         style=ttk.Style(self.root);style.theme_use('clam')
-        style.configure('.',background=BG,foreground=TEXT,font=('Segoe UI',10))
+        style.configure('.',background=BG,foreground=TEXT,font=('Segoe UI',12))
+        readable_controls(self.root)
         style.configure('TFrame',background=BG)
         style.configure('Card.TFrame',background=PANEL)
         style.configure('TLabel',background=BG,foreground=TEXT)
@@ -141,18 +161,17 @@ class App:
         style.configure('TCheckbutton',background=BG,foreground=TEXT,padding=5)
         style.map('TCheckbutton',background=[('active',BG)])
         style.configure('TNotebook',background=BG,borderwidth=1,bordercolor=RIM,lightcolor=RIM,darkcolor=BG,tabmargins=(0,0,0,4))
-        style.configure('TNotebook.Tab',background=PANEL,foreground=DIM,padding=(14,8))
+        style.configure('TNotebook.Tab',background=PANEL,foreground=TEXT,padding=(14,8))
         style.map('TNotebook.Tab',background=[('selected','#263c30'),('active','#382d3b')],foreground=[('selected',MINT)])
         row_height=tkfont.Font(root=self.root,family='Segoe UI',size=10).metrics('linespace')+12
         style.configure('Treeview',background=PANEL,fieldbackground=PANEL,foreground=TEXT,rowheight=row_height,borderwidth=1,bordercolor=RIM,lightcolor=RIM,darkcolor=BG)
         style.configure('Treeview.Heading',background='#352b38',foreground=PURPLE,padding=(8,6),font=('Segoe UI Semibold',10))
         style.map('Treeview',background=[('selected','#344a3b')],foreground=[('selected',MINT)])
-        style.configure('Activity.Treeview',font=(MONO,10))
         style.configure('Horizontal.TProgressbar',background=MINT,troughcolor='#383d32',borderwidth=0)
 
-    def label(self,parent,text,size=10,color=TEXT,**kw):
+    def label(self,parent,text,size=11,color=TEXT,**kw):
         background=parent.cget('background') if 'background' in parent.keys() else BG
-        return tk.Label(parent,text=text,bg=background,fg=color,font=('Segoe UI',size),**kw)
+        return tk.Label(parent,text=text,bg=background,fg=color,font=('Segoe UI',max(10,size)),**kw)
 
     def button(self,parent,text,command,**kw):
         return GlassButton(parent,text,lambda:self.guard(command),**kw)
@@ -168,15 +187,19 @@ class App:
         self.label(identity,'Foul Imp  /  Control room',9,PURPLE,anchor='w').pack(fill='x')
         self.brand_label=self.label(identity,self.state.imp.name[:18],20,MINT,anchor='w')
         self.brand_label.pack(fill='x')
-        self.button(header,'Quit',self.quit).pack(side='right')
+        self.button(header,'Calendar',self.open_imp_calendar,variant='primary').pack(side='right')
         self.button(header,'Disable enforcement',self.disable,variant='warning').pack(side='right',padx=(6,6))
         self.button(header,'Pause 15 min',self.pause).pack(side='right')
-        self.button(header,'Mute all',self.mute_all).pack(side='right',padx=(6,6))
-        self.notebook=ttk.Notebook(self.panel);self.notebook.pack(fill='both',expand=True,padx=16)
+        self.header_audio=self.button(header,'Mute all',self.toggle_all_audio)
+        self.header_audio.pack(side='right',padx=(6,6))
+        nav=ttk.Style(self.panel)
+        nav.configure('Room.TNotebook',tabposition='wn' if self.panel.winfo_screenwidth()>=1200 else 'nw')
+        nav.configure('Room.TNotebook.Tab',padding=(10,10),font=('Segoe UI Semibold',11))
+        self.notebook=ttk.Notebook(self.panel,style='Room.TNotebook');self.notebook.pack(fill='both',expand=True,padx=16)
         self.home=ttk.Frame(self.notebook);self.settings_page=ttk.Frame(self.notebook);self.preview_page=ttk.Frame(self.notebook)
         self.calendar_page=ttk.Frame(self.notebook)
         self.arcade_page=ttk.Frame(self.notebook)
-        self.notebook.add(self.home,text='Today');self.notebook.add(self.settings_page,text='Settings & voice');self.notebook.add(self.preview_page,text='Character lab');self.notebook.add(self.arcade_page,text='ASCII Arcade');self.notebook.add(self.calendar_page,text='Canvas & calendar')
+        self.notebook.add(self.home,text='Today');self.notebook.add(self.settings_page,text='Settings');self.notebook.add(self.preview_page,text='Character lab');self.notebook.add(self.arcade_page,text='Games');self.notebook.add(self.calendar_page,text='Calendar sync')
         self.build_home();self.build_settings();self.build_preview();self.build_arcade();self.build_calendar()
         self.activity_page=ttk.Frame(self.notebook)
         self.notebook.insert(1,self.activity_page,text='Activity')
@@ -193,7 +216,7 @@ class App:
             summary.columnconfigure(column,weight=1,uniform='readings')
             card=tk.Frame(summary,bg=SCREEN,padx=12,pady=6,highlightthickness=1,highlightbackground='#355243')
             card.grid(row=0,column=column,sticky='nsew',padx=(0,8 if column<2 else 0))
-            tk.Label(card,text=title,bg=SCREEN,fg=DIM,font=('Segoe UI',9),anchor='w').pack(fill='x')
+            tk.Label(card,text=title,bg=SCREEN,fg=DIM,font=('Segoe UI Semibold',11),anchor='w').pack(fill='x')
             self.cards[key]=tk.Label(card,text='—',bg=SCREEN,fg=MINT,font=(MONO,22),anchor='w')
             self.cards[key].pack(fill='x')
         policy=tk.Frame(self.home,bg=PANEL,padx=12,pady=6);policy.pack(fill='x',padx=12)
@@ -203,8 +226,19 @@ class App:
         left=tk.Frame(content,bg=BG);left.pack(side='left',fill='both',expand=True,padx=(0,18))
         row=tk.Frame(left,bg=BG);row.pack(fill='x',pady=(0,10))
         self.label(row,'Tasks',14,MINT).pack(side='left')
-        self.button(row,'Add task',lambda:self.task_dialog(),variant='primary').pack(side='right')
-        self.tree=ttk.Treeview(left,columns=('title','difficulty','status'),show='headings',selectmode='browse',height=6)
+        self.button(row,'Task options…',lambda:self.task_dialog(initial_title=self.home_task_title.get())).pack(side='right')
+        capture=tk.Frame(left,bg=BG);capture.pack(fill='x',pady=(0,8))
+        self.home_task_title=tk.StringVar()
+        field=ttk.Entry(capture,textvariable=self.home_task_title)
+        field.pack(side='left',fill='x',expand=True,padx=(0,6))
+        def add_inline():
+            self.quick_add_task(self.home_task_title.get())
+            self.home_task_title.set('')
+            field.focus_set()
+        field.bind('<Return>',lambda event:self.guard(add_inline))
+        self.button(capture,'Add task',add_inline,variant='primary').pack(side='right')
+        self.tree=ttk.Treeview(left,columns=('title','difficulty','status'),show='headings',selectmode='browse',height=6,
+                               style='Readable.Treeview')
         for col,title,width in [('title','Task',260),('difficulty','Size',70),('status','Status',120)]:
             self.tree.heading(col,text=title);self.tree.column(col,width=width,minwidth=60,stretch=col=='title')
         task_scroll=ttk.Scrollbar(left,orient='vertical',command=self.tree.yview)
@@ -246,7 +280,7 @@ class App:
         self.label(body,'Last 7 days',17,MINT).pack(anchor='w')
         self.activity_summary=self.label(body,'',12,TEXT,anchor='w',pady=12)
         self.activity_summary.pack(fill='x')
-        self.activity_table=ttk.Treeview(body,columns=('day','focus','tasks'),show='headings',height=7,selectmode='none',style='Activity.Treeview')
+        self.activity_table=ttk.Treeview(body,columns=('day','focus','tasks'),show='headings',height=7,selectmode='none',style='Readable.Treeview')
         self.activity_table.tag_configure('today',background=SCREEN,foreground=MINT)
         self.activity_table.tag_configure('alternate',background='#211b24')
         for key,label,width in (('day','Day',230),('focus','Focus time',150),('tasks','Tasks completed',150)):
@@ -295,18 +329,43 @@ class App:
         return picker
 
     def build_settings(self):
-        # Scroll settings so every recovery control remains reachable at high DPI.
-        canvas=tk.Canvas(self.settings_page,bg=BG,highlightthickness=0)
-        scrollbar=ttk.Scrollbar(self.settings_page,orient='vertical',command=canvas.yview)
-        scrollbar.pack(side='right',fill='y');canvas.pack(side='left',fill='both',expand=True);canvas.configure(yscrollcommand=scrollbar.set)
-        body=tk.Frame(canvas,bg=BG,padx=8,pady=14);item=canvas.create_window(0,0,window=body,anchor='nw')
-        body.bind('<Configure>',lambda e:canvas.configure(scrollregion=canvas.bbox('all')))
-        canvas.bind('<Configure>',lambda e:canvas.itemconfigure(item,width=e.width))
-        body.columnconfigure(0,weight=1);body.columnconfigure(1,weight=1)
-        a=tk.Frame(body,bg=BG);a.grid(row=0,column=0,sticky='new',padx=(0,24))
-        b=tk.Frame(body,bg=BG);b.grid(row=0,column=1,sticky='new')
+        footer=tk.Frame(self.settings_page,bg=BG,padx=16,pady=10)
+        footer.pack(side='bottom',fill='x')
+        self.button(footer,'Save settings',self.apply_settings,variant='primary').pack(side='right')
+        tabs=ttk.Notebook(self.settings_page)
+        tabs.pack(fill='both',expand=True,padx=12,pady=(10,0))
+        pages=[]
+
+        def settings_page(name):
+            page=ttk.Frame(tabs)
+            tabs.add(page,text=name)
+            canvas=tk.Canvas(page,bg=BG,highlightthickness=0)
+            scroll=ttk.Scrollbar(page,orient='vertical',command=canvas.yview)
+            scroll.pack(side='right',fill='y')
+            canvas.pack(side='left',fill='both',expand=True)
+            canvas.configure(yscrollcommand=scroll.set)
+            content=tk.Frame(canvas,bg=BG,padx=16,pady=18)
+            item=canvas.create_window(0,0,window=content,anchor='nw')
+            content.bind('<Configure>',lambda event:canvas.configure(scrollregion=canvas.bbox('all')))
+            canvas.bind('<Configure>',lambda event:canvas.itemconfigure(item,width=event.width))
+            pages.append((canvas,content))
+            return content
+
+        def side_by_side(page):
+            columns=[]
+            for index in range(2):
+                page.columnconfigure(index,weight=1,uniform='settings')
+                section=tk.Frame(page,bg=BG)
+                section.grid(row=0,column=index,sticky='new',padx=(0,16) if index==0 else (16,0))
+                columns.append(section)
+            return columns
+
+        a=settings_page('Focus')
+        b,effects=side_by_side(settings_page('Audio'))
+        pet,dialogue=side_by_side(settings_page('Pet'))
+        app_page=settings_page('App')
         s=self.state.settings
-        self.label(a,'VOLUNTARY FOCUS CONTROLS',12,PURPLE).pack(anchor='w',pady=(0,8))
+        self.label(a,'Focus controls',16,PHOSPHOR).pack(anchor='w',pady=(0,8))
         self.enabled=tk.BooleanVar(value=s.enabled);self.preview=tk.BooleanVar(value=s.preview_only)
         ttk.Checkbutton(a,text='Enable enforcement for my selected apps',variable=self.enabled,command=self.apply_settings).pack(anchor='w')
         ttk.Checkbutton(a,text='Preview only (detect, never minimize)',variable=self.preview,command=self.apply_settings).pack(anchor='w')
@@ -315,12 +374,6 @@ class App:
         ttk.Combobox(row,textvariable=self.mode,values=['gentle','balanced','strict'],state='readonly',width=14).pack(side='left')
         self.label(a,'Strict: restrict selected apps and sites during focus.\nBalanced: restrict below the satisfaction threshold.',9,DIM,justify='left').pack(anchor='w')
         self.button(a,'Chrome site controls…',self.open_browser_controls).pack(anchor='w',pady=(6,10))
-        row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=10)
-        self.label(row,'Active hours (Windows local time)').pack(side='left')
-        self.hours_start=tk.StringVar(value=str(s.active_start));self.hours_end=tk.StringVar(value=str(s.active_end))
-        ttk.Spinbox(row,from_=0,to=23,textvariable=self.hours_start,width=3).pack(side='left',padx=8)
-        self.label(row,'to').pack(side='left');ttk.Spinbox(row,from_=0,to=23,textvariable=self.hours_end,width=3).pack(side='left',padx=8)
-        self.label(a,'Equal hours = all day. Overnight ranges are supported.',9,DIM).pack(anchor='w')
         row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=8)
         self.threshold_vars=[]
         for label,value in [('Warn',s.warn_below),('Restrict',s.restrict_below),('Release',s.release_at)]:
@@ -328,18 +381,21 @@ class App:
             ttk.Spinbox(row,from_=0,to=100,textvariable=var,width=3).pack(side='left',padx=(0,10))
         self.button(a,'EZ Ban Manager…',self.open_ban_manager,variant='primary').pack(anchor='w',pady=(14,6))
         self.label(a,'Choose apps and Steam games, then organize them into groups.',9,DIM,justify='left',wraplength=440).pack(anchor='w')
-        self.label(b,'OFFLINE VOICE AUDITION',12,PURPLE).pack(anchor='w',pady=(0,8))
+        self.label(b,'Voice',16,PHOSPHOR).pack(anchor='w',pady=(0,8))
         self.sound=tk.BooleanVar(value=s.sound)
         ttk.Checkbutton(b,text='Enable character speech',variable=self.sound,command=self.apply_settings).pack(anchor='w')
         row=tk.Frame(b,bg=BG);row.pack(fill='x',pady=8)
         self.voice_engine=tk.StringVar(value=s.voice_engine)
-        ttk.Combobox(row,textvariable=self.voice_engine,values=['bundled','windows','espeak'],state='readonly',width=12).pack(side='left',padx=(0,10))
+        ttk.Combobox(row,textvariable=self.voice_engine,values=['bundled','kokoro','windows','espeak'],state='readonly',width=12).pack(side='left',padx=(0,10))
         self.voice_preset=tk.StringVar(value=s.voice_preset)
         ttk.Combobox(row,textvariable=self.voice_preset,values=['A','B','C'],state='readonly',width=5).pack(side='left')
         self.label(b,'A: Smug   ·   B: Gremlin   ·   C: Deadpan',10,MINT).pack(anchor='w')
         self.tv_voice=tk.BooleanVar(value=s.tv_voice)
         ttk.Checkbutton(b,text='CRT speaker coloration (bundled / eSpeak)',variable=self.tv_voice,command=self.apply_settings).pack(anchor='w')
-        self.label(b,'Bundled eSpeak NG works offline with no voice installation.\nA: smug, B: shrill gremlin, C: deadpan. Windows is optional.',9,DIM,justify='left').pack(anchor='w',pady=5)
+        self.label(b,'The bundled voice works offline.',11,DIM).pack(anchor='w',pady=5)
+        self.neural_status=tk.StringVar(value='Optional neural voice · 148 MB download')
+        ttk.Label(b,textvariable=self.neural_status,wraplength=320).pack(anchor='w')
+        self.button(b,'Get or use Kokoro voice…',self.choose_neural_voice).pack(anchor='w',pady=5)
         self.espeak_path=tk.StringVar(value=s.espeak_path)
         ttk.Entry(b,textvariable=self.espeak_path).pack(fill='x',pady=5)
         self.button(b,'Choose installed eSpeak NG…',self.choose_espeak).pack(anchor='w')
@@ -352,22 +408,22 @@ class App:
         self.button(row,'Audition preset',self.audition).pack(side='left',padx=(0,8))
         self.button(row,'Stop audio',self.stop_audio).pack(side='left')
         self.voice_label=self.label(b,'',9,DIM,wraplength=440,justify='left');self.voice_label.pack(anchor='w',pady=8)
-        self.label(b,'CRT / CARTOON SOUND EFFECTS',10,PURPLE).pack(anchor='w',pady=(10,4))
+        self.label(effects,'Sound effects',16,PHOSPHOR).pack(anchor='w',pady=(10,4))
         self.sfx_enabled=tk.BooleanVar(value=s.sfx_enabled)
-        ttk.Checkbutton(b,text='Enable sound effects',variable=self.sfx_enabled,command=self.apply_settings).pack(anchor='w')
+        ttk.Checkbutton(effects,text='Enable sound effects',variable=self.sfx_enabled,command=self.apply_settings).pack(anchor='w')
         self.cartoon_sfx=tk.BooleanVar(value=s.cartoon_sfx)
-        ttk.Checkbutton(b,text='Use supplied cartoon clips for reactions',variable=self.cartoon_sfx,command=self.apply_settings).pack(anchor='w')
+        ttk.Checkbutton(effects,text='Use supplied cartoon clips for reactions',variable=self.cartoon_sfx,command=self.apply_settings).pack(anchor='w')
         self.sfx_volume=tk.IntVar(value=s.sfx_volume)
-        self.label(b,'Effects volume (independent of speech)').pack(anchor='w')
-        tk.Scale(b,from_=0,to=100,orient='horizontal',variable=self.sfx_volume,bg=BG,fg=TEXT,troughcolor=PANEL,highlightthickness=0,activebackground=MINT,command=lambda value:self.change_volume('effects',value)).pack(fill='x')
+        self.label(effects,'Effects volume (independent of speech)').pack(anchor='w')
+        tk.Scale(effects,from_=0,to=100,orient='horizontal',variable=self.sfx_volume,bg=BG,fg=TEXT,troughcolor=PANEL,highlightthickness=0,activebackground=MINT,command=lambda value:self.change_volume('effects',value)).pack(fill='x')
         self.sfx_choice=tk.StringVar(value='squish')
-        self.button(b,'Open sound cabinet',self.open_sound_cabinet).pack(anchor='w',pady=6)
-        self.label(b,'Preview clips and assign sounds to individual reactions.',9,DIM).pack(anchor='w')
-        self.label(b,'DESKTOP PRESENTATION',10,PURPLE).pack(anchor='w',pady=(12,4))
+        self.button(effects,'Open sound cabinet',self.open_sound_cabinet).pack(anchor='w',pady=6)
+        self.label(effects,'Preview clips and assign sounds to individual reactions.',9,DIM).pack(anchor='w')
+        self.label(pet,'On the desktop',16,PHOSPHOR).pack(anchor='w',pady=(12,4))
         self.topmost=tk.BooleanVar(value=s.topmost);self.reduced=tk.BooleanVar(value=s.reduce_motion)
-        ttk.Checkbutton(b,text='Keep the pet on top',variable=self.topmost,command=self.apply_settings).pack(anchor='w')
-        ttk.Checkbutton(b,text='Reduce motion (no spring animation)',variable=self.reduced,command=self.apply_settings).pack(anchor='w')
-        row=tk.Frame(b,bg=BG);row.pack(fill='x',pady=5)
+        ttk.Checkbutton(pet,text='Keep the pet on top',variable=self.topmost,command=self.apply_settings).pack(anchor='w')
+        ttk.Checkbutton(pet,text='Reduce motion (no spring animation)',variable=self.reduced,command=self.apply_settings).pack(anchor='w')
+        row=tk.Frame(pet,bg=BG);row.pack(fill='x',pady=5)
         self.label(row,'Pet size').pack(side='left',padx=(0,10));self.sprite_size=tk.IntVar(value=s.sprite_size)
         scale=tk.Scale(row,from_=128,to=768,resolution=8,orient='horizontal',variable=self.sprite_size,bg=BG,fg=MINT,troughcolor='#4c3748',highlightthickness=0,length=250,command=self.preview_size)
         scale.pack(side='left')
@@ -375,41 +431,56 @@ class App:
         scale.bind('<ButtonRelease-1>',self.finish_size_slider)
         self.pet_behaviors=tk.BooleanVar(value=s.pet_behaviors);self.arcade_invites=tk.BooleanVar(value=s.arcade_invites)
         self.idle_chatter=tk.BooleanVar(value=s.idle_chatter)
-        ttk.Checkbutton(a,text='Occasional idle chatter (every 3–6 minutes)',variable=self.idle_chatter,command=self.apply_settings).pack(anchor='w')
-        ttk.Checkbutton(a,text='Idle gestures, dozing and wake-up reactions',variable=self.pet_behaviors,command=self.apply_settings).pack(anchor='w',pady=(16,0))
-        ttk.Checkbutton(a,text='Let the Imp invite me to ASCII minigames',variable=self.arcade_invites,command=self.apply_settings).pack(anchor='w')
-        row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=6)
+        ttk.Checkbutton(pet,text='Occasional idle chatter (every 3–6 minutes)',variable=self.idle_chatter,command=self.apply_settings).pack(anchor='w')
+        ttk.Checkbutton(pet,text='Idle gestures, dozing and wake-up reactions',variable=self.pet_behaviors,command=self.apply_settings).pack(anchor='w',pady=(16,0))
+        ttk.Checkbutton(pet,text='Let the Imp invite me to ASCII minigames',variable=self.arcade_invites,command=self.apply_settings).pack(anchor='w')
+        row=tk.Frame(pet,bg=BG);row.pack(fill='x',pady=6)
         self.label(row,'Challenge interval (minutes)').pack(side='left',padx=(0,8))
         self.challenge_interval=tk.StringVar(value=str(s.challenge_interval_minutes))
         ttk.Spinbox(row,from_=10,to=120,textvariable=self.challenge_interval,width=5).pack(side='left')
-        self.label(a,'Invitations wait for free time or earned leisure.\nThey never open a game window by themselves.',9,DIM,justify='left').pack(anchor='w')
-        self.label(a,'DIALOGUE TEXT',10,PURPLE).pack(anchor='w',pady=(16,4))
-        row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=(0,6))
+        self.label(pet,'Invitations wait for free time or earned leisure.\nThey never open a game window by themselves.',9,DIM,justify='left').pack(anchor='w')
+        self.label(dialogue,'Dialogue',16,PHOSPHOR).pack(anchor='w',pady=(16,4))
+        row=tk.Frame(dialogue,bg=BG);row.pack(fill='x',pady=(0,6))
         self.label(row,'Text size').pack(side='left',padx=(0,8))
         sizes=ttk.Combobox(row,textvariable=self.dialogue_size,values=tuple(DIALOGUE_SIZES),state='readonly',width=12)
         sizes.pack(side='left')
         sizes.bind('<<ComboboxSelected>>',lambda event:self.apply_dialogue_appearance())
-        match=ttk.Checkbutton(a,text='Match pet transparency',variable=self.dialogue_follows,command=self.apply_dialogue_appearance)
+        match=ttk.Checkbutton(dialogue,text='Match pet transparency',variable=self.dialogue_follows,command=self.apply_dialogue_appearance)
         match.pack(anchor='w')
-        preview_dialogue=self.button(a,'Preview dialogue',self.preview_dialogue_appearance)
+        preview_dialogue=self.button(dialogue,'Preview dialogue',self.preview_dialogue_appearance)
         preview_dialogue.pack(anchor='w',pady=6)
-        def reveal_dialogue_control(event):
-            widget=event.widget
-            start=canvas.canvasy(0)
-            y=widget.winfo_rooty()-canvas.winfo_rooty()+start
-            available=canvas.winfo_height()
-            if y<start:
-                canvas.yview_moveto(max(0,y-8)/body.winfo_height())
-            elif y+widget.winfo_height()>start+available:
-                canvas.yview_moveto((y+widget.winfo_height()-available+8)/body.winfo_height())
-        for control in (sizes,match,preview_dialogue):
-            control.bind('<FocusIn>',reveal_dialogue_control,add='+')
-        row=tk.Frame(body,bg=BG);row.grid(row=1,column=0,columnspan=2,sticky='w',pady=18)
-        self.button(row,'Save settings',self.apply_settings).pack(side='left',padx=(0,10))
-        self.button(row,'Export local data…',self.export).pack(side='left',padx=(0,10))
-        self.button(row,'Return pet to screen',lambda:self.place_pet(reset=True)).pack(side='left')
-        self.button(row,'Add app shortcuts',self.install_shortcuts).pack(side='left',padx=(10,0))
-        self.button(body,'Install update from file…',self.install_update).grid(row=2,column=0,sticky='w',pady=(0,10))
+        self.label(app_page,'App and files',16,PHOSPHOR).pack(anchor='w',pady=(0,8))
+        for caption,command in (
+            ('Return pet to screen',lambda:self.place_pet(reset=True)),
+            ('Export local data…',self.export),
+            ('Add app shortcuts',self.install_shortcuts),
+            ('Install update from file…',self.install_update),
+            ('Replay arrival…',lambda:self.open_tutorial(replay=True)),
+        ):
+            self.button(app_page,caption,command).pack(anchor='w',pady=4)
+        self.button(app_page,'Abandon Imp…',self.abandon_imp,variant='warning').pack(anchor='w',pady=(16,4))
+
+        for canvas,content in pages:
+            def scroll_page(event,view=canvas):
+                view.yview_scroll(-int(event.delta/120),'units')
+                return 'break'
+
+            def show_focused(event,view=canvas,page=content):
+                start=view.canvasy(0)
+                y=event.widget.winfo_rooty()-view.winfo_rooty()+start
+                height=event.widget.winfo_height()
+                bottom=start+view.winfo_height()
+                if y<start:
+                    view.yview_moveto(max(0,y-10)/max(1,page.winfo_height()))
+                elif y+height>bottom:
+                    view.yview_moveto((y+height-view.winfo_height()+10)/max(1,page.winfo_height()))
+
+            widgets=[canvas,content]
+            while widgets:
+                widget=widgets.pop()
+                widget.bind('<MouseWheel>',scroll_page,add='+')
+                widget.bind('<FocusIn>',show_focused,add='+')
+                widgets.extend(widget.winfo_children())
 
     def build_arcade(self):
         body=tk.Frame(self.arcade_page,bg=BG,padx=18,pady=18);body.pack(fill='both',expand=True)
@@ -418,10 +489,10 @@ class App:
         self.arcade_offer_label=self.label(body,'Challenge him whenever you like, or wait for an invitation.',10,TEXT,wraplength=850,justify='left')
         self.arcade_offer_label.pack(anchor='w',pady=(4,16))
         games=tk.Frame(body,bg=BG);games.pack(fill='x')
-        descriptions={'rps':'You versus the Imp. First to three wins. His throw is locked before yours. R / P / S or buttons.',
-            'snake':'Two snakes, one arena. Eat stars, dodge each other. Arrows / WASD steer; Space pauses. Basic food-chasing AI.',
-            'casket':'Take 1–3 caskets against a strategic Imp. Whoever takes the last one wins.',
-            'signal':'Crack a three-digit channel using exact / misplaced clues. Digits 1–6, repeats allowed, six guesses.'}
+        descriptions={
+            'rps':'First to three wins. Choose Rock, Paper or Scissors with R, P or S.',
+            'snake':'Race the Imp for food. Arrows or WASD steer. Space pauses.',
+        }
         for index,(kind,name) in enumerate(GAME_NAMES.items()):
             card=tk.Frame(games,bg=BG,padx=8,pady=8);card.grid(row=index//2,column=index%2,sticky='nw')
             self.label(card,name.upper(),12,PURPLE).pack(anchor='w')
@@ -437,8 +508,7 @@ class App:
 
     def refresh_arcade_stats(self):
         stats=self.state.arcade
-        best=f'{stats.best_signal_guesses} guesses' if stats.best_signal_guesses else 'not yet cracked'
-        self.arcade_stats_label.configure(text=f'YOUR VICTORIES: {stats.wins}    HIS VICTORIES: {stats.losses}    DRAWS: {stats.draws}\nBest Haunted Signal: {best}')
+        self.arcade_stats_label.configure(text=f'All-time scores   You: {stats.wins}   Imp: {stats.losses}   Draws: {stats.draws}')
 
     def start_arcade(self,kind):
         self.close_challenge_prompt()
@@ -470,18 +540,18 @@ class App:
     def pet_tick(self,mono,now,local,awake):
         settings=self.state.settings
         elapsed=mono-self.last_pet_tick;self.last_pet_tick=mono
-        busy=(self.voice.priority>=0 or self.challenge_prompt is not None or (self.quick_window is not None and self.quick_window.winfo_exists()) or self.arcade_window is not None or self.tutorial is not None or self.pet_layer.pressed or mono<self.manual_until or
+        busy=(self.voice.priority>=0 or self.farewell is not None or self.welcome_job is not None or self.challenge_prompt is not None or (self.quick_window is not None and self.quick_window.winfo_exists()) or self.arcade_window is not None or self.tutorial is not None or self.pet_layer.pressed or mono<self.manual_until or
               (self.reactions.current is not None and mono<self.reactions.current.expires))
-        self.runtime_resting=not awake or self.engine.paused(now) or not settings.active_hours(local)
+        self.runtime_resting=not awake or self.engine.paused(now)
         self.pet_care.tick(elapsed,self.runtime_resting)
         preview_awake=mono<max(self.manual_until,self.audio_preview_until) and not self.engine.paused(now)
         self.pet_layer.set_resting(self.runtime_resting and settings.pet_behaviors and not preview_awake)
-        events=self.behaviors.tick(mono,awake=awake,paused=self.engine.paused(now),rest_hours=not settings.active_hours(local),
+        events=self.behaviors.tick(mono,awake=awake,paused=self.engine.paused(now),
             focus=self.state.focus_task is not None,obligations=bool(self.engine.obligations(now)),leisure=self.engine.leisure(now),busy=busy,
             enabled=settings.pet_behaviors,invites=settings.arcade_invites,interval=settings.challenge_interval_minutes,chatter=settings.idle_chatter)
         for event in events:
             if event.kind=='challenge':
-                self.pending_challenge=self.behaviors.rng.choice(['rps','snake','casket'])
+                self.pending_challenge=self.behaviors.rng.choice(tuple(GAME_NAMES))
                 name=GAME_NAMES[self.pending_challenge]
                 self.arcade_offer_label.configure(text=f'The Imp challenges you to {name}. Accept here, or tell him to wait.')
                 self.react('game_offer')
@@ -665,12 +735,12 @@ class App:
         if not ids:raise ValueError('Select a task first')
         return self.engine.task(ids[0])
 
-    def task_dialog(self,task=None):
+    def task_dialog(self,task=None,*,initial_title=''):
         if task and task.status in {'completed','skipped'}:raise ValueError('Completed and skipped tasks are kept as history')
         win=tk.Toplevel(self.panel);win.title('Edit task' if task else 'Give the Imp an obligation');win.configure(bg=BG);win.resizable(False,False);win.transient(self.panel)
         title_strip(win,'Edit task' if task else 'New task',size=14)
         body=tk.Frame(win,bg=BG,padx=24,pady=20);body.pack(fill='both',expand=True)
-        title=tk.StringVar(value=task.title if task else '');difficulty=tk.StringVar(value=task.difficulty if task else 'medium')
+        title=tk.StringVar(value=task.title if task else initial_title);difficulty=tk.StringVar(value=task.difficulty if task else 'medium')
         repeat=tk.StringVar(value=task.repeat if task else 'none')
         if not task:
             self.task_template_picker(body,title,difficulty,repeat)
@@ -695,7 +765,10 @@ class App:
                 task.title=title.get().strip();task.difficulty=difficulty.get();task.start=a;task.due=b;task.repeat=repeat.get()
                 if task.repeat!='none' and not task.series_id:task.series_id=task.id
             else:self.engine.add_task(title.get(),difficulty.get(),a,b,repeat=repeat.get())
-            self.persist();self.refresh();win.destroy()
+            self.persist();self.refresh()
+            if not task and initial_title and self.home_task_title.get()==initial_title:
+                self.home_task_title.set('')
+            win.destroy()
         self.button(body,'Save task',save).pack(anchor='e',pady=(16,0))
         win.bind('<Return>',lambda e:self.guard(save))
         win.bind('<Escape>',lambda e:(win.destroy(),'break')[1])
@@ -729,6 +802,7 @@ class App:
     def pause(self):
         self.cancel_performance()
         self.close_focus_notice()
+        self.close_timed_focus()
         self.state.pause_until=stamp(utcnow()+timedelta(minutes=15));self.pending_denial=None;self.stop_audio();self.reactions.current=None
         self.status_text='Paused for 15 minutes. Focus time and decay are suspended.';self.persist();self.refresh()
 
@@ -741,7 +815,7 @@ class App:
         if not hasattr(self,'sprite_size'):return
         def apply():
             s=self.state.settings
-            changes=dict(enabled=self.enabled.get(),preview_only=self.preview.get(),mode=self.mode.get(),active_start=int(self.hours_start.get()),active_end=int(self.hours_end.get()),warn_below=int(self.threshold_vars[0].get()),restrict_below=int(self.threshold_vars[1].get()),release_at=int(self.threshold_vars[2].get()),sound=self.sound.get(),voice_preset=self.voice_preset.get(),voice_engine=self.voice_engine.get(),espeak_path=self.espeak_path.get().strip(),volume=self.volume.get(),topmost=self.topmost.get(),sprite_size=int(self.sprite_size.get()),reduce_motion=self.reduced.get())
+            changes=dict(enabled=self.enabled.get(),preview_only=self.preview.get(),mode=self.mode.get(),warn_below=int(self.threshold_vars[0].get()),restrict_below=int(self.threshold_vars[1].get()),release_at=int(self.threshold_vars[2].get()),sound=self.sound.get(),voice_preset=self.voice_preset.get(),voice_engine=self.voice_engine.get(),espeak_path=self.espeak_path.get().strip(),volume=self.volume.get(),topmost=self.topmost.get(),sprite_size=int(self.sprite_size.get()),reduce_motion=self.reduced.get())
             changes.update(sfx_enabled=self.sfx_enabled.get(),sfx_volume=self.sfx_volume.get(),cartoon_sfx=self.cartoon_sfx.get(),tv_voice=self.tv_voice.get())
             changes.update(pet_behaviors=self.pet_behaviors.get(),arcade_invites=self.arcade_invites.get(),idle_chatter=self.idle_chatter.get(),challenge_interval_minutes=int(self.challenge_interval.get()))
             raw=self.state.to_dict();raw['settings'].update(changes);State.from_dict(raw)
@@ -751,8 +825,12 @@ class App:
             if not s.arcade_invites:self.close_challenge_prompt();self.challenge_until=0.;self.pending_challenge=None;self.pet_layer.gesture_until=0.
             if old_interval!=s.challenge_interval_minutes:self.behaviors.defer_challenge(time.monotonic(),s.challenge_interval_minutes)
             self.engine.update_latch()
-            if not s.sound or s.volume==0:self.voice.stop()
-            if not s.sfx_enabled or s.sfx_volume==0:self.sfx.stop()
+            if not s.sound or s.volume==0:
+                if self.notification_active:self.stop_audio()
+                else:self.voice.stop()
+            if not s.sfx_enabled or s.sfx_volume==0:
+                self.sfx.stop()
+                if self.curse_cancel is not None:self.curse_cancel.set()
             self.root.attributes('-topmost',s.topmost)
             if old_size!=s.sprite_size:
                 self.place_pet()
@@ -774,6 +852,31 @@ class App:
         self.state.settings.app_groups=candidate.settings.app_groups
         self.status_text='App groups saved.'
         self.refresh()
+
+    def choose_neural_voice(self):
+        if self.voice_pack_busy:return
+        if pack_ready(voice_pack_path()):
+            self.activate_neural_voice()
+            return
+        if not messagebox.askyesno('Get Kokoro voice','Download the 148 MB Kokoro voice pack? Speech runs offline after setup.',
+                                   parent=self.panel):
+            return
+        self.voice_pack_busy=True
+        self.neural_status.set('Downloading and verifying Kokoro…')
+        def install():
+            try:
+                install_pack()
+                self.commands.put(('voice_pack',True))
+            except (OSError,ValueError):
+                logging.exception('Could not install Kokoro voice pack')
+                self.commands.put(('voice_pack',False))
+        threading.Thread(target=install,daemon=True).start()
+
+    def activate_neural_voice(self):
+        self.voice_engine.set('kokoro')
+        self.apply_settings()
+        self.voice.warm_neural_voice()
+        self.neural_status.set('Kokoro ready · offline')
 
     def choose_espeak(self):
         path=filedialog.askopenfilename(parent=self.panel,title='Choose your installed eSpeak NG',filetypes=[('Executable','*.exe')])
@@ -836,10 +939,14 @@ class App:
         volume=max(0,min(100,int(float(value))))
         if kind=='voice':
             self.state.settings.volume=volume
-            if volume==0:self.voice.stop()
+            if volume==0:
+                if self.notification_active:self.stop_audio()
+                else:self.voice.stop()
         else:
             self.state.settings.sfx_volume=volume
-            if volume==0:self.sfx.stop()
+            if volume==0:
+                self.sfx.stop()
+                if self.curse_cancel is not None:self.curse_cancel.set()
         if self.audio_save_id:self.root.after_cancel(self.audio_save_id)
         self.audio_save_id=self.root.after(250,self.save_audio_volume)
 
@@ -860,7 +967,57 @@ class App:
         self.present()
 
     def stop_audio(self):
+        if self.curse_cancel is not None:self.curse_cancel.set()
+        self.finish_task_announcement()
         self.voice.stop();self.sfx.stop();self.audio_preview_until=0.
+
+    def finish_task_announcement(self):
+        if self.notification_job is not None:
+            self.root.after_cancel(self.notification_job)
+            self.notification_job=None
+        if self.notification_active:
+            self.pet_layer.set_notification_loading(False)
+            self.notification_active=False
+            self.notification_idle=False
+        if self.notification_mix.target!=1.:
+            self.notification_mix.fade()
+
+    def announce_task(self,line,expression='smug',*,allow_idle=False):
+        self.stop_audio()
+        self.manual_line=line
+        self.manual_expression=expression
+        self.manual_until=time.monotonic()+max(5.,len(line.split())*.33+2)
+        self.notification_active=True
+        self.notification_idle=allow_idle
+        self.pet_layer.set_notification_loading(True)
+        settings=self.state.settings
+        if (settings.sound and settings.volume) or (settings.sfx_enabled and settings.sfx_volume):
+            self.notification_mix.start()
+
+        def play():
+            cue=self.sfx.cue('dial',100,gain=1.66,original=True)
+            generation=self.voice.speak(line,100,delay=.04,ready=cue.finished if cue else None,
+                                        expression=expression,gain=1.66,urgent=True)
+            def poll():
+                self.notification_job=None
+                with self.voice.lock:
+                    speaking=generation is not None and generation==self.voice.generation and self.voice.priority>=0
+                if speaking or (cue and not cue.finished.is_set()):
+                    self.notification_job=self.root.after(50,poll)
+                else:
+                    self.finish_task_announcement()
+            self.notification_job=self.root.after(50,poll)
+
+        self.notification_job=self.root.after(900,play)
+        self.present()
+
+    def audio_playable(self):
+        s=self.state.settings
+        return (s.sound and s.volume>0) or (s.sfx_enabled and s.sfx_volume>0)
+
+    def toggle_all_audio(self):
+        if self.audio_playable():self.mute_all()
+        else:self.unmute_all()
 
     def mute_all(self):
         self.state.settings.sound=False;self.state.settings.sfx_enabled=False
@@ -881,6 +1038,7 @@ class App:
         self.menu.entryconfigure(1,state='disabled' if audible_voice and audible_effects else 'normal')
 
     def show_pet_context_menu(self,x,y):
+        self.tutorial_event('rightclick')
         self.update_audio_menu();self.menu.tk_popup(x,y)
 
     def export(self):
@@ -892,7 +1050,7 @@ class App:
         self.preview_line_label.configure(text='Expression preview — choose an event to audition dialogue.')
         self.manual_until=time.monotonic()+5;self.manual_expression=key;self.manual_line='PREVIEW: '+key.replace('_',' ');self.present()
 
-    def react(self,kind,confirmed=False,preview=False):
+    def react(self,kind,confirmed=False,preview=False,task_title=None):
         now=time.monotonic()
         if preview:
             reaction=self.preview_reactions.sample(kind,now)
@@ -901,9 +1059,14 @@ class App:
                 self.preview_line_label.configure(text=reaction.line_id)
                 self.manual_until=now+5;self.manual_expression=reaction.expression;self.manual_line='PREVIEW: '+reaction.line
                 self.present()
-        elif not self.engine.paused(utcnow()) and self.state.settings.active_hours(datetime.now().astimezone()):
+        elif self.farewell is None and not self.engine.paused(utcnow()) and not self.runtime_resting:
+            if self.notification_active and not task_title:
+                return
             reaction=self.reactions.emit(kind,str(uuid.uuid4()),now,confirmed=confirmed)
             if reaction:
+                if task_title:
+                    self.announce_task(f'{task_title}. {reaction.line}',reaction.expression)
+                    return
                 cue=self.sfx.cue(kind,reaction.priority,duck=self.voice.priority>=0)
                 if cue:
                     from dataclasses import replace
@@ -939,7 +1102,7 @@ class App:
 
     def layout_bubble(self):
         window=self.bubble_window
-        if not self.bubble_line:
+        if not self.bubble_line or self.pet_layer.cinema:
             if self.bubble_alpha is not None:
                 window.withdraw()
                 self.bubble_alpha=None
@@ -982,6 +1145,8 @@ class App:
 
     def refresh(self):
         s=self.state;now=utcnow();local=datetime.now().astimezone()
+        audio_label='Mute all' if self.audio_playable() else 'Unmute all'
+        if self.header_audio.caption!=audio_label:self.header_audio.set_text(audio_label)
         self.cards['satisfaction'].configure(text=f'{s.satisfaction} / 100')
         self.cards['credits'].configure(text=f'{s.credits} min')
         self.pet_status.configure(text=f'{mood_label(s.satisfaction).capitalize()}  ·  {disposition(s.pet)}\nBond {s.pet.bond} / 100  ·  Energy {round(s.pet.energy)}%')
@@ -1033,6 +1198,7 @@ class App:
             'pet_flame':self.cancel_performance,
             'pet_dial':self.open_pet_menu,
             'imp_calendar':self.open_imp_calendar,
+            'tutorial':self.open_tutorial,
         }
         actions[command]()
 
@@ -1046,6 +1212,10 @@ class App:
                         self.state.settings.pet_x=command[1];self.state.settings.pet_y=command[2];self.place_pet();self.persist()
                     elif command[0]=='pet_resize':self.commit_pet_resize(*command[1:])
                     elif command[0]=='pet_menu':self.show_pet_context_menu(command[1],command[2])
+                    elif command[0]=='voice_pack':
+                        self.voice_pack_busy=False
+                        if command[1]:self.activate_neural_voice()
+                        else:self.neural_status.set('Could not install Kokoro. Try again.')
                     elif command[0]=='calendar_result' and command[2]==self.sync_generation:self.sync_busy=False;self.show_calendar(command[1])
                     elif command[0]=='calendar_error' and command[2]==self.sync_generation:self.sync_busy=False;self.sync_status.configure(text=command[1])
                     continue
@@ -1056,8 +1226,20 @@ class App:
             if mono>=self.next_imp_calendar_sync:
                 self.next_imp_calendar_sync=mono+2
                 self.sync_imp_calendar(now)
-            if not awake or elapsed>5 or self.engine.paused(now) or (not self.state.settings.active_hours(local) and mono>=self.audio_preview_until):self.stop_audio()
-            for event in self.engine.tick(elapsed,now,local,awake):self.react(event)
+            can_announce=self.notification_idle and self.adapter.awake(2147483647)
+            if (not awake and not can_announce) or elapsed>5 or self.engine.paused(now):self.stop_audio()
+            self.update_timed_focus(now)
+            task_titles={}
+            if awake and 0<elapsed<=5 and not self.engine.paused(now):
+                missed=[task.title for task in self.state.tasks if task.due and not task.deadline_penalty
+                        and task.status not in {'completed','skipped'} and instant(task.due)<=now]
+                if missed:
+                    task_titles['missed_deadline']='; '.join(missed[:3])+(f' and {len(missed)-3} more' if len(missed)>3 else '')
+                if self.state.focus_task and self.state.focus_remaining<=elapsed:
+                    task_titles['focus_finished']=self.engine.task(self.state.focus_task).title
+            for event in dict.fromkeys(self.engine.tick(elapsed,now,local,awake)):
+                if event in task_titles:self.react(event,task_title=task_titles[event])
+                else:self.react(event)
             self.pet_tick(mono,now,local,awake)
             self.enforce(now,local,awake)
             self.update_browser_policy(now,local,awake)
@@ -1149,7 +1331,7 @@ class App:
         self.sprite_size.set(s.sprite_size);self.place_pet();self.persist()
         if s.sprite_size!=old_size:self.size_feedback(s.sprite_size>old_size)
 
-    def open_imp_calendar(self):
+    def start_calendar(self,warm=False):
         arguments=[sys.executable]
         environment=os.environ.copy()
         if getattr(sys,'frozen',False):
@@ -1157,14 +1339,36 @@ class App:
         else:
             arguments.append(str(ROOT/'run.py'))
         try:
-            subprocess.Popen([*arguments,'--calendar','--profile',str(self.store.directory)],
-                             env=environment,creationflags=subprocess.CREATE_NO_WINDOW)
+            if warm:arguments.extend(('--calendar-warm-parent',str(os.getpid())))
+            self.calendar_process=subprocess.Popen([*arguments,'--calendar','--profile',str(self.store.directory)],
+                                                   env=environment,creationflags=subprocess.CREATE_NO_WINDOW)
+            return True
         except OSError as error:
-            self.status_text=f'Could not open Imp Calendar: {error}'
+            if not warm:self.status_text=f'Could not open Imp Calendar: {error}'
+            return False
+
+    def warm_calendar(self):
+        if self.calendar_process is None:self.start_calendar(warm=True)
+
+    def open_imp_calendar(self):
+        from .calendar_ui import show_running_calendar
+        if self.calendar_open_pending:return
+        self.calendar_open_pending=True
+        def reveal():
+            if show_running_calendar(self.store.directory):
+                self.calendar_open_pending=False
+                self.tutorial_event('calendar')
+            elif self.calendar_process is not None and self.calendar_process.poll() is None:
+                self.root.after(60,reveal)
+            else:
+                self.calendar_open_pending=False
+                if self.start_calendar():self.tutorial_event('calendar')
+        reveal()
 
     def sync_imp_calendar(self,now):
         if not (self.store.directory/'imp-calendar.sqlite3').is_file():
             self.engine.calendar_vital_ids=set()
+            self.calendar_alarms=[]
             return
         try:
             if self.imp_calendar_store is None:
@@ -1174,13 +1378,62 @@ class App:
                 self.persist()
                 if self.state.completed_count>before:
                     self.react('complete' if self.engine.obligations(now) else 'last_complete')
+            self.calendar_alarms=self.imp_calendar_store.focus_alarms()
         except (OSError,sqlite3.Error,ValueError) as error:
             self.engine.calendar_vital_ids=set()
+            self.calendar_alarms=[]
             self.status_text=f'Imp Calendar sync unavailable: {error}'
 
+    def close_timed_focus(self):
+        if self.timed_focus_notice is not None and self.timed_focus_notice.winfo_exists():
+            self.timed_focus_notice.destroy()
+        self.timed_focus_notice=None
+        self.timed_focus_key=None
+
+    def update_timed_focus(self,now):
+        if self.farewell is not None or not self.calendar_alarms or self.engine.paused(now) or self.engine.leisure(now):
+            self.close_timed_focus()
+            return
+        pending={task.source_id:task for task in self.state.tasks
+                 if task.status not in {'completed','skipped'} and task.source_id}
+        candidate=None
+        for entry in self.calendar_alarms:
+            task=pending.get(SOURCE_PREFIX+entry.id)
+            if task is None or (task.status=='deferred' and not task.active(now)):
+                continue
+            warning,cutoff=entry.alarm_window()
+            if now<warning:
+                continue
+            key=(entry.id,cutoff)
+            blocked=now>=cutoff
+            if blocked or key not in self.warned_calendar_alarms or self.timed_focus_key==(key,False):
+                candidate=(key,blocked,task,cutoff)
+                break
+        if candidate is None:
+            self.close_timed_focus()
+            return
+        key,blocked,task,cutoff=candidate
+        if self.timed_focus_key==(key,blocked) or not self.adapter.awake(2147483647):
+            return
+        self.close_timed_focus()
+        self.timed_focus_key=(key,blocked)
+        self.warned_calendar_alarms.add(key)
+        def finish():
+            self.imp_calendar_store.complete([key[0]])
+            self.close_timed_focus()
+            self.sync_imp_calendar(utcnow())
+            self.refresh()
+        self.timed_focus_notice=TimedFocusNotice(
+            self.root,task.title,cutoff,blocked,lambda:self.guard(finish),self.pause,self.close_timed_focus)
+        line=(f'Focus time. Finish {task.title}. I’ll be right here, making the furniture uncomfortable.' if blocked
+              else f'Time to start: {task.title}. You have thirty minutes. I was going to give you twenty-nine, but apparently there are rules.')
+        self.announce_task(line,allow_idle=True)
+
     def cancel_performance(self):
-        self.tutorial_event('flames')
-        if self.tutorial is not None:self.tutorial.close()
+        if self.farewell is not None:
+            self.farewell.cancel()
+        practiced=self.tutorial_event('flames')
+        if not practiced and self.tutorial is not None:self.tutorial.close()
         if self.quick_window is not None and self.quick_window.winfo_exists():self.quick_window.destroy()
         self.close_challenge_prompt()
         self.stop_audio();self.manual_until=0.;self.manual_line='';self.reactions.current=None
@@ -1214,23 +1467,147 @@ class App:
         self.brand_label.configure(text=self.state.imp.name[:18]);self.present()
 
     def tutorial_progress(self,step):
-        self.state.imp.tutorial_step=step;self.persist()
+        if step>self.state.imp.tutorial_step:
+            self.state.imp.tutorial_step=step
+            self.persist()
 
     def tutorial_event(self,event):
-        if self.tutorial is not None and not self.tutorial.closed:self.tutorial.observe(event)
+        if self.tutorial is not None and not self.tutorial.closed:
+            return self.tutorial.observe(event)
+        return False
 
-    def open_tutorial(self):
+    def open_tutorial(self,*,replay=False):
         if self.welcome_job:self.root.after_cancel(self.welcome_job);self.welcome_job=None
-        if self.tutorial is not None and not self.tutorial.closed:self.tutorial.lift();return
-        if self.state.imp.tutorial_step>=5:self.state.imp.tutorial_step=0
+        if self.tutorial is not None and not self.tutorial.closed:
+            if not replay:
+                self.tutorial.lift()
+                return
+            self.tutorial.close()
+        step=self.state.imp.tutorial_step
+        if replay or step>=TUTORIAL_STEPS:step=0
+        arrival=self.land_imp if step==0 else None
         self.tutorial=AdoptionGuide(self.root,self.state.imp,self.set_imp_name,self.tutorial_progress,
-            lambda:setattr(self,'tutorial',None),lambda:(self.state.settings.pet_x or 0,self.state.settings.pet_y or 0),ROOT/'assets/icon/foul-imp.ico',lambda name,seed:self.guard(lambda:self.hear_introduction(name,seed)))
+            self.close_tutorial,lambda:(self.state.settings.pet_x or 0,self.state.settings.pet_y or 0),
+            ROOT/'assets/icon/foul-imp.ico',lambda name,seed:self.guard(lambda:self.hear_introduction(name,seed)),
+            self.open_imp_calendar,on_arrival=arrival,on_target=self.tutorial_target,
+            reduce_motion=self.state.settings.reduce_motion,start_step=step)
+
+    def close_tutorial(self):
+        self.tutorial=None
+        if self.pet_layer.cinema and self.pet_layer.cinema[0]=='arrival':self.pet_layer.play_cinema()
+        self.pet_layer.set_guide_target(None)
+        self.pet_layer.set_visible(True)
+
+    def tutorial_target(self,action):
+        self.pet_layer.set_guide_target(action)
+        if action:
+            face,movement={
+                'squish':('smug','boast'),'resize':('questioning','stretch'),
+                'dial':('jovial','tippy'),'flames':('frustrated','sulk'),
+                'calendar':('smug','nuzzle'),'rightclick':('jovial','boast'),
+            }[action]
+            self.manual_expression=face
+            self.manual_line=''
+            self.manual_until=time.monotonic()+3.
+            self.pet_layer.play_gesture(movement,1.5)
+            self.present()
+
+    def land_imp(self,perform):
+        self.pet_layer.set_visible(True)
+        if not perform:
+            self.pet_layer.play_cinema()
+            return
+        self.manual_line=''
+        self.manual_expression='at_a_loss'
+        self.manual_until=time.monotonic()+3.
+        self.present()
+        self.pet_layer.play_cinema('arrival')
+        self.sfx.cue('startup',90,original=True)
+        def impact():
+            if self.pet_layer.cinema and self.pet_layer.cinema[0]=='arrival':
+                self.manual_expression='frustrated'
+                self.sfx.cue('error',95,original=True)
+                self.present()
+        self.root.after(1500,impact)
+
+    def abandon_imp(self):
+        if self.farewell is not None:
+            self.farewell.lift()
+            return
+        if not messagebox.askyesno('Abandon Imp',
+                f'Abandon {self.state.imp.name} and start with a fresh profile?\n\n'
+                'Your current pet, tasks, calendar, scores, and settings will move into a local archive. '
+                'After the farewell, up to 60 seconds of static plays before the fresh start.',
+                default=messagebox.NO,parent=self.panel):
+            return
+        self.cancel_performance()
+        self.close_timed_focus()
+        self.farewell=Farewell(self.root,self.state.imp.name,self.farewell_frame,
+                              self.cancel_farewell,self.finish_farewell,ROOT/'assets/icon/foul-imp.ico',
+                              on_curse=self.start_curse)
+        self.panel.withdraw()
+        self.farewell.update_idletasks()
+        width,height=self.farewell.winfo_reqwidth(),self.farewell.winfo_reqheight()
+        pet=self.pet_layer
+        left,top,right,bottom=self.adapter.work_area(pet.x+pet.dimension//2,pet.y+pet.dimension//2)
+        x=max(left,min(right-width,pet.x-width-18))
+        y=max(top,min(bottom-height,pet.y-12))
+        self.farewell.geometry(f'{x:+d}{y:+d}')
+        self.pet_layer.play_cinema('farewell')
+        self.farewell.start()
+
+    def farewell_frame(self,line,expression,cue_name,gain):
+        self.manual_expression=expression
+        self.manual_line=''
+        self.manual_until=time.monotonic()+4.
+        if not self.engine.paused(utcnow()):
+            cue=self.sfx.cue(cue_name,95,gain=gain,original=True)
+            if line:
+                self.voice.speak(line,95,urgent=True,gain=gain,expression=expression,
+                                 ready=cue.finished if cue else None)
+        self.present()
+
+    def cancel_farewell(self,reopen=True):
+        self.farewell=None
+        self.stop_audio()
+        self.curse_cancel=None
+        self.pet_layer.play_cinema()
+        self.manual_until=0.
+        self.manual_line=''
+        self.present()
+        if reopen:
+            self.pet_layer.set_visible(True)
+            self.open_panel()
+
+    def start_curse(self):
+        self.stop_audio()
+        self.pet_layer.set_visible(False)
+        settings=self.state.settings
+        if not settings.sfx_enabled or not settings.sfx_volume or self.engine.paused(utcnow()):return
+        volume=settings.sfx_volume
+        cancel=self.curse_cancel=threading.Event()
+        def broadcast():
+            try:play_pcm(static_wav(volume=volume),cancel)
+            except (OSError,ValueError):logging.exception('Could not play the farewell curse')
+        threading.Thread(target=broadcast,daemon=True).start()
+
+    def finish_farewell(self):
+        self.pet_layer.set_visible(False)
+        self.cancel_farewell(reopen=False)
+        try:
+            launch_imp('--profile',str(self.store.directory.resolve()),'--abandon-profile',self.state.imp.id)
+        except OSError as error:
+            self.pet_layer.set_visible(True)
+            self.open_panel()
+            messagebox.showerror('Abandon Imp',f'Could not restart Foul Imp. Your profile was kept.\n\n{error}',parent=self.panel)
+            return
+        self.quit()
 
     def hear_introduction(self,name,voice_seed=None):
         name=validate_name(name)
         if self.engine.paused(utcnow()):return
         self.audio_preview_until=time.monotonic()+20
-        self.voice.speak('I am '+name+'. You may adore me quietly. I have a reputation to ruin.',audition=True,voice_seed=voice_seed)
+        self.voice.speak('This is '+name+'. Can you hear me?',audition=True,voice_seed=voice_seed)
 
     def open_pet_menu(self):
         self.tutorial_event('dial')
@@ -1239,10 +1616,10 @@ class App:
         self.quick_menu=menu
         menu.add_command(label=self.state.imp.name.upper()+' / YOUR DESK TYRANT',state='disabled')
         menu.add_command(label='Mood: '+mood_label(self.state.satisfaction)+' / '+disposition(self.state.pet),state='disabled')
+        menu.add_command(label='New task…',command=lambda:self.guard(self.quick_task))
+        menu.add_command(label='Imp Calendar…',command=self.open_imp_calendar)
         care=tk.Menu(menu,tearoff=False,bg=PANEL,fg=MINT)
         for label,kind in [('Scratch his antenna','scratch'),('Offer a static snack','snack'),('Play together','play')]:care.add_command(label=label,command=lambda k=kind:self.guard(lambda:self.care_for_pet(k)))
-        menu.add_cascade(label='Look after him…',menu=care)
-        menu.add_command(label='Give him a task…',command=lambda:self.guard(self.quick_task))
         active=self.state.focus_task
         if active:
             menu.add_command(label='Done: '+self.engine.task(active).title[:36],command=lambda:self.guard(self.quick_complete))
@@ -1253,6 +1630,8 @@ class App:
         if not backlog:focus_menu.add_command(label='Give him a task first',state='disabled')
         menu.add_cascade(label='Focus 25 minutes on…',menu=focus_menu)
         menu.add_command(label=f'Take 5 minutes ({self.state.credits} banked)',state='normal' if self.state.credits>=5 else 'disabled',command=lambda:self.guard(self.quick_break))
+        menu.add_separator()
+        menu.add_cascade(label='Look after him…',menu=care)
         games=tk.Menu(menu,tearoff=False,bg=PANEL,fg=MINT)
         for kind,name in GAME_NAMES.items():games.add_command(label=name,command=lambda k=kind:self.guard(lambda:self.start_arcade(k)))
         menu.add_cascade(label='Challenge him…',menu=games)
@@ -1260,7 +1639,6 @@ class App:
         menu.add_separator();menu.add_command(label='Speech: '+('on' if self.state.settings.sound else 'off')+' — toggle',command=self.toggle_pet_speech)
         menu.add_command(label='Name & tutorial…',command=self.open_tutorial)
         menu.add_command(label='Control room…',command=self.open_panel)
-        menu.add_command(label='Imp Calendar…',command=self.open_imp_calendar)
         menu.add_command(label='EZ Ban Manager…',command=self.open_ban_manager)
         menu.add_command(label='View activity…',command=self.open_activity)
         menu.add_command(label='Pause 15 minutes',command=self.pause);menu.add_command(label='Quit',command=self.quit)
@@ -1272,7 +1650,9 @@ class App:
 
     def toggle_pet_speech(self):
         s=self.state.settings;s.sound=not s.sound;self.sound.set(s.sound)
-        if not s.sound:self.voice.stop()
+        if not s.sound:
+            if self.notification_active:self.stop_audio()
+            else:self.voice.stop()
         else:self.voice.speak('I am '+self.state.imp.name+'. Your desk is now under extremely minor occupation.',audition=True)
         self.persist()
 
@@ -1301,9 +1681,13 @@ class App:
         actions=tk.Frame(body,bg=BG);actions.pack(fill='x',pady=12)
         def save(focus):
             self.quick_add_task(title.get(),repeat.get(),focus,difficulty.get());win.destroy()
-        self.button(actions,'Save for later',lambda:save(False)).pack(side='left',padx=(0,8))
-        self.button(actions,'Start 25 minutes',lambda:save(True),variant='primary').pack(side='left')
-        win.bind('<Return>',lambda event:self.guard(lambda:save(True)))
+        self.button(actions,'Add task',lambda:save(False),variant='primary').pack(side='left',padx=(0,8))
+        self.button(actions,'Add + focus 25 min',lambda:save(True)).pack(side='left')
+        def keyboard_save(focus):
+            self.guard(lambda:save(focus))
+            return 'break'
+        entry.bind('<Return>',lambda event:keyboard_save(False))
+        entry.bind('<Control-Return>',lambda event:keyboard_save(True))
         win.bind('<Escape>',lambda event:(win.destroy(),'break')[1]);entry.focus_set()
 
     def open_activity(self):
@@ -1412,7 +1796,7 @@ class App:
         else:self.pet_layer.squish()
 
     def open_panel(self):
-        if not self.engine.paused(utcnow()) and self.state.settings.active_hours(datetime.now().astimezone()):self.sfx.play('dial',10)
+        if not self.engine.paused(utcnow()) and not self.runtime_resting:self.sfx.play('dial',10)
         self.panel.deiconify();self.panel.lift();self.panel.focus_set()
         if self.pending_challenge:self.notebook.select(self.arcade_page)
 
@@ -1434,18 +1818,37 @@ class App:
 
     def quit(self):
         if self.shutting_down:return
+        if self.farewell is not None:
+            self.farewell.close()
+            self.farewell=None
         self.close_focus_notice()
         self.update_browser_policy(force_allow=True)
         if self.arcade_window is not None:self.arcade_window.close()
         if self.welcome_job:self.root.after_cancel(self.welcome_job);self.welcome_job=None
-        self.shutting_down=True;self.state.settings.enabled=False;self.stop_audio();self.sfx.close();self.tray.close();self.pet_layer.close();self.persist();self.root.destroy()
+        self.shutting_down=True;self.state.settings.enabled=False;self.stop_audio();self.notification_mix.close();self.sfx.close();self.tray.close();self.pet_layer.close();self.persist();self.root.destroy()
 
-    def run(self):self.root.mainloop()
+    def run(self):
+        self.notification_mix.warm()
+        self.voice.warm_neural_voice()
+        self.root.after(1200,self.warm_calendar)
+        self.root.mainloop()
 
 
 def activation_name(profile):
     import hashlib
     return 'FoulImp.Activate.'+hashlib.sha256(str(profile.resolve()).casefold().encode()).hexdigest()[:20]
+
+
+def launch_imp(*args,executable=None):
+    environment=os.environ.copy()
+    environment['PYINSTALLER_RESET_ENVIRONMENT']='1'
+    if executable is not None:
+        command=[str(executable)]
+    elif getattr(sys,'frozen',False):
+        command=[sys.executable]
+    else:
+        command=[sys.executable,str(ROOT/'run.py')]
+    return subprocess.Popen([*command,*args],env=environment,creationflags=subprocess.CREATE_NO_WINDOW)
 
 
 def main():
@@ -1454,10 +1857,17 @@ def main():
     parser.add_argument('--self-test',type=Path,metavar='REPORT.json',help='Validate bundled runtime using disposable data and no audio playback')
     parser.add_argument('--install',action='store_true',help='Install a per-user app copy and Desktop/Start-menu shortcuts')
     parser.add_argument('--calendar',action='store_true',help='Open the bundled Imp Calendar companion')
+    parser.add_argument('--calendar-warm-parent',type=int,help=argparse.SUPPRESS)
     parser.add_argument('--uninstall',action='store_true',help='Confirm removal of the per-user Foul Imp installation')
     parser.add_argument('--quit',action='store_true',help='Save and close the pet running under this profile')
     parser.add_argument('--install-report',type=Path,help='Write the one-time shortcut installation result as JSON')
+    parser.add_argument('--notification-mixer',type=int,help=argparse.SUPPRESS)
+    parser.add_argument('--abandon-profile',help=argparse.SUPPRESS)
     args=parser.parse_args()
+    if args.notification_mixer is not None:
+        from .audio_duck import run_mixer
+        run_mixer(args.notification_mixer)
+        return
     if args.uninstall:
         from .install import install_folders,start_uninstall,uninstall_plan
         message=ctypes.windll.user32.MessageBoxW
@@ -1479,6 +1889,7 @@ def main():
     if args.self_test:
         from .selftest import run
         run(args.self_test);return
+    profile=args.profile or Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'FoulImp'
     if args.install:
         from .install import install_application
         if getattr(sys,'frozen',False):exe=Path(sys.executable)
@@ -1490,18 +1901,16 @@ def main():
         if args.install_report:
             args.install_report.parent.mkdir(parents=True,exist_ok=True)
             args.install_report.write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+        elif not StateStore(profile).path.exists() and not StateStore(profile).backup.exists():
+            launch_imp('--profile',str(profile),executable=result['executable'])
         return
-    profile=args.profile or Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'FoulImp'
     if args.calendar:
         from .calendar_ui import run
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('FoulImp.Calendar')
         try:ctypes.windll.shcore.SetProcessDpiAwareness(2)
         except (OSError,AttributeError):pass
-        run(profile,ROOT/'assets/icon/foul-imp.ico')
+        run(profile,ROOT/'assets/icon/foul-imp.ico',args.calendar_warm_parent)
         return
-    profile.mkdir(parents=True,exist_ok=True)
-    from logging.handlers import RotatingFileHandler
-    logging.basicConfig(level=logging.WARNING,handlers=[RotatingFileHandler(profile/'foul-imp.log',maxBytes=256000,backupCount=2,encoding='utf-8')])
     if os.name!='nt':raise SystemExit('This prototype requires Windows and Python with Tk.')
     try:ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('FoulImp.Desktop')
     except (OSError,AttributeError):pass
@@ -1509,17 +1918,49 @@ def main():
     except (OSError,AttributeError):pass
     # One writer per profile. Test profiles can run independently.
     import hashlib
-    mutex=SingleInstance('Local\\FoulImp-'+hashlib.sha256(str(profile.resolve()).casefold().encode()).hexdigest()[:20])
+    key='Local\\FoulImp-'+hashlib.sha256(str(profile.resolve()).casefold().encode()).hexdigest()[:20]
+    mutex=SingleInstance(key)
+    if args.abandon_profile:
+        deadline=time.monotonic()+8
+        while mutex.already_running and time.monotonic()<deadline:
+            mutex.close()
+            time.sleep(.10)
+            mutex=SingleInstance(key)
     if mutex.already_running:
-        if not activate_existing(activation_name(profile)):
+        if args.abandon_profile:
+            ctypes.windll.user32.MessageBoxW(None,'Foul Imp is still closing. Your profile was kept.','Abandon Imp',0x10)
+        elif not activate_existing(activation_name(profile)):
             ctypes.windll.user32.MessageBoxW(None,'Foul Imp is already running. Open it from its tray icon. If this is an older prototype, quit that copy before opening the updated app.','Foul Imp',0)
         mutex.close();return
-    try:App(profile).run()
+    try:
+        archive=None
+        if args.abandon_profile:
+            from .calendar_ui import close_calendar_for_reset
+            gate=SingleInstance(instance_key(profile,'ProfileChange'))
+            try:
+                if gate.already_running:
+                    raise OSError('Imp Calendar is starting. Try the reset again.')
+                close_calendar_for_reset(profile)
+                archive=archive_and_reset(profile,args.abandon_profile)
+            except (OSError,ValueError) as error:
+                ctypes.windll.user32.MessageBoxW(None,f'Could not archive the profile.\n\n{error}','Abandon Imp',0x10)
+            finally:
+                gate.close()
+        profile.mkdir(parents=True,exist_ok=True)
+        from logging.handlers import RotatingFileHandler
+        logging.basicConfig(level=logging.WARNING,handlers=[RotatingFileHandler(profile/'foul-imp.log',maxBytes=256000,backupCount=2,encoding='utf-8')])
+        app=App(profile)
+        if archive is not None:
+            app.status_text=f'Previous profile archived at {archive}'
+            app.refresh()
+        app.run()
     except Exception:
         logging.exception('Startup failed')
         ctypes.windll.user32.MessageBoxW(None,'Foul Imp could not start. See foul-imp.log in the profile folder.','Foul Imp',0x10)
         raise
-    finally:mutex.close()
+    finally:
+        logging.shutdown()
+        mutex.close()
 
 
 if __name__=='__main__':main()

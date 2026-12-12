@@ -1,5 +1,6 @@
 """Original mahogany / smoky purple / phosphor glass controls."""
 import tkinter as tk
+from tkinter import ttk
 from tkinter import font as tkfont
 
 BG='#171317'
@@ -8,13 +9,31 @@ MAHOGANY='#422620'
 PHOSPHOR='#baf4c5'
 PURPLE='#baa8c6'
 TEXT='#efe7ef'
-DIM='#bcb0c0'
+DIM='#d1c4d3'
 BEZEL='#54382f'
 RIM='#554459'
 SCREEN='#101a16'
 SCANLINE='#15221b'
 AMBER='#ffd0a0'
 MONO='Consolas'
+
+
+def readable_controls(window):
+    """High contrast surfaces for calendar and app-management forms."""
+    style=ttk.Style(window)
+    style.configure('Readable.TButton',font=('Segoe UI Semibold',11),padding=(12,7),
+                    background='#382d3a',foreground='#fff5ff',bordercolor='#655264')
+    style.map('Readable.TButton',background=[('active','#504052')],
+              foreground=[('disabled','#a79aa9')],bordercolor=[('focus',PHOSPHOR)])
+    style.configure('Action.Readable.TButton',background='#365444',foreground='#edfff0')
+    style.map('Action.Readable.TButton',background=[('active','#41664e')])
+    style.configure('Readable.Treeview',font=('Segoe UI',12),foreground='#fcf4fc',
+                    background='#231f27',fieldbackground='#231f27',
+                    rowheight=round(window.winfo_fpixels('1i')/3))
+    style.configure('Readable.Treeview.Heading',font=('Segoe UI Semibold',11),
+                    foreground='#f5eaf7',background='#423346',padding=(7,7))
+    style.map('Readable.Treeview',background=[('selected','#3d604b')],
+              foreground=[('selected','#ffffff')])
 
 
 def title_strip(parent, text, *, warning=False, size=16):
@@ -55,7 +74,7 @@ class PetScreen(tk.Canvas):
 
 class GlassButton(tk.Canvas):
     def __init__(self,parent,text,command,variant='standard',**kw):
-        self.font=tkfont.Font(family='Segoe UI Semibold',size=10)
+        self.font=tkfont.Font(family='Segoe UI Semibold',size=11)
         self.variant=variant
         self.caption=text;self.command=command;self.hover=False;self.down=False
         width=self.font.measure(text)+30;height=self.font.metrics('linespace')+18

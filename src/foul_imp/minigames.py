@@ -1,10 +1,9 @@
 """Small fair-rule ASCII games. No access-policy or task-reward dependencies."""
-from collections import Counter
 from dataclasses import dataclass
 import random
 import uuid
 
-GAME_NAMES={'rps':'Rock / Paper / Scissors','snake':'Snake: Graveyard Duel','casket':'Casket Stack','signal':'Haunted Signal'}
+GAME_NAMES={'rps':'Rock / Paper / Scissors','snake':'Snake: Graveyard Duel'}
 
 
 @dataclass
@@ -14,92 +13,6 @@ class ArcadeStats:
     losses: int = 0
     draws: int = 0
     best_signal_guesses: int = 0
-
-
-class CasketStack:
-    kind='casket'
-    name='CASKET STACK'
-    instructions='Take 1, 2, or 3 caskets. Whoever takes the last one wins.'
-
-    def __init__(self,rng=None,total=None):
-        self.rng=rng or random.Random();self.id=str(uuid.uuid4())
-        self.total=total if total is not None else self.rng.choice([13,14,15,17,18,19])
-        if type(self.total) is not int or not 1<=self.total<=24:raise ValueError('Invalid starting stack')
-        self.remaining=self.total;self.status='playing';self.turns=[];self.message='You go first. I go on being unbearable.'
-
-    def move(self,amount):
-        if self.status!='playing':return False
-        if type(amount) is not int or not 1<=amount<=min(3,self.remaining):raise ValueError('Take 1–3 caskets, within the remaining stack')
-        self.remaining-=amount;self.turns.append(('you',amount))
-        if self.remaining==0:
-            self.status='won';self.message='You took the last casket. I am having a management crisis.';return True
-        take=self.remaining%4 or self.rng.randint(1,min(3,self.remaining))
-        take=min(take,self.remaining);self.remaining-=take;self.turns.append(('imp',take))
-        self.message=f'You took {amount}. I took {take}. Your turn.'
-        if self.remaining==0:self.status='lost';self.message="I took the last casket. I'm already commissioning a statue."
-        return True
-
-    def ascii(self):
-        rows=['+--------------------------------------------------+',
-              '|                 CASKET STACK                     |',
-              '+--------------------------------------------------+','',
-              '  THE IMP:  ((^))  "A grave tactical error. I hope."','']
-        for start in range(0,self.remaining,6):rows.append('  '+' '.join('[+]' for _ in range(min(6,self.remaining-start))))
-        if self.remaining==0:rows.append('  [             THE STACK IS EMPTY              ]')
-        rows+=['',f'  Caskets remaining: {self.remaining:2}', '  Take 1, 2, or 3. The LAST casket wins.','',
-               '  Recent moves:']
-        rows += [f'    {who.upper():3} took {amount}' for who,amount in self.turns[-6:]]
-        rows+=['',f'  RESULT: {self.status.upper()}']
-        return '\n'.join(rows)
-
-
-class HauntedSignal:
-    kind='signal'
-    name='HAUNTED SIGNAL'
-    instructions='Crack the 3-digit channel. Digits 1–6; repeats allowed. You get 6 guesses.'
-
-    def __init__(self,rng=None,secret=None):
-        rng=rng or random.Random();self.id=str(uuid.uuid4())
-        self.secret=secret if secret is not None else ''.join(str(rng.randint(1,6)) for _ in range(3))
-        if not isinstance(self.secret,str) or len(self.secret)!=3 or any(x not in '123456' for x in self.secret):raise ValueError('Invalid channel code')
-        self.status='playing';self.attempts=[];self.message='Three digits. Six guesses. I hope you find this deeply irritating.'
-
-    @staticmethod
-    def score(secret,guess):
-        exact=sum(a==b for a,b in zip(secret,guess))
-        shared=sum((Counter(secret)&Counter(guess)).values())
-        return exact,shared-exact
-
-    def guess(self,value):
-        if self.status!='playing':return False
-        if not isinstance(value,str):raise ValueError('Enter a three-digit channel')
-        value=value.strip()
-        if len(value)!=3 or any(x not in '123456' for x in value):raise ValueError('Enter exactly 3 digits from 1 to 6. Repeats are allowed.')
-        exact,misplaced=self.score(self.secret,value);self.attempts.append((value,exact,misplaced))
-        if exact==3:self.status='won';self.message='Signal cracked. I insist this was a loyalty test.'
-        elif len(self.attempts)>=6:self.status='lost';self.message=f"The channel was {self.secret}. I'm going to be impossible about this."
-        else:self.message=f'{exact} exact; {misplaced} right digit, wrong place. {6-len(self.attempts)} guesses left.'
-        return True
-
-    def ascii(self):
-        code=self.secret if self.status!='playing' else '???'
-        rows=['+--------------------------------------------------+',
-              '|               HAUNTED SIGNAL                     |',
-              '+--------------------------------------------------+','',
-              '            .--------------------.',
-              f'            |  CHANNEL  {" ".join(code)}   |',
-              '            |    ((^))   [o]     |',
-              '            `--------------------\'','',
-              '  Digits 1-6. Repeats allowed. Six guesses.',
-              '  EXACT = right place; MISPLACED = wrong place.','',
-              '       GUESS      EXACT    MISPLACED',
-              '       -----      -----    ---------']
-        for i in range(6):
-            if i<len(self.attempts):
-                value,exact,misplaced=self.attempts[i];rows.append(f'  {i+1}.   {" ".join(value)}        {exact}          {misplaced}')
-            else:rows.append(f'  {i+1}.   _ _ _        -          -')
-        rows+=['',f'  RESULT: {self.status.upper()}']
-        return '\n'.join(rows)
 
 
 class RockPaperScissors:
@@ -229,8 +142,6 @@ class SnakeVersus:
 def make_game(kind,rng=None):
     if kind=='rps':return RockPaperScissors(rng)
     if kind=='snake':return SnakeVersus(rng)
-    if kind=='casket':return CasketStack(rng)
-    if kind=='signal':return HauntedSignal(rng)
     raise ValueError('Unknown arcade game')
 
 
@@ -241,9 +152,6 @@ def record_result(stats,game,recorded):
     stats.played+=1
     if game.status=='won':
         stats.wins+=1
-        if game.kind=='signal':
-            count=len(game.attempts)
-            if stats.best_signal_guesses==0 or count<stats.best_signal_guesses:stats.best_signal_guesses=count
     elif game.status=='lost':stats.losses+=1
     else:stats.draws+=1
     return True

@@ -11,6 +11,7 @@ TRAY_ACTIONS=(
     ('open','&Open Foul Imp'),
     ('new_task','&New task…'),
     ('imp_calendar','Imp &Calendar…'),
+    ('tutorial','Name and &tutorial…'),
     ('ban_manager','EZ &Ban Manager…'),
     None,
     ('mute','&Mute speech and sounds'),

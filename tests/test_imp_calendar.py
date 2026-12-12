@@ -7,7 +7,6 @@ import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 from foul_imp.core import Engine, State, instant
 from foul_imp.imp_calendar import CalendarStore, import_entries, make_entry, sync_tasks
-from foul_imp.pet_window import in_antenna
 
 
 class ImpCalendarTests(unittest.TestCase):
@@ -35,7 +34,6 @@ class ImpCalendarTests(unittest.TestCase):
 
     def test_ultra_vital_uses_existing_opt_in_and_completes_once(self):
         state=State()
-        state.settings.active_start=state.settings.active_end=0
         state.settings.targets=[r'C:\Games\Game.exe']
         engine=Engine(state)
         entry=make_entry('Call doctor','2030-06-14','5 PM',vital=True)
@@ -57,6 +55,24 @@ class ImpCalendarTests(unittest.TestCase):
         self.assertEqual(state.completed_count,1)
         self.assertEqual(engine.policy(now,now,state.settings.targets[0]).action,'allow')
 
+    def test_timed_cutoff_persists_and_import_keeps_it(self):
+        entry=make_entry('Call doctor','2030-06-14','5 PM',vital=True,cutoff='3 PM')
+        self.store.save(entry)
+        self.assertEqual(self.store.focus_alarms(),[entry])
+        warning,cutoff=entry.alarm_window()
+        self.assertEqual(warning.astimezone().strftime('%H:%M'),'14:30')
+        self.assertEqual(cutoff.astimezone().strftime('%H:%M'),'15:00')
+        engine=Engine(State())
+        sync_tasks(engine,self.store,warning)
+        self.assertFalse(engine.state.tasks[0].active(warning))
+        self.assertTrue(engine.state.tasks[0].active(cutoff))
+        self.store.complete([entry.id])
+        self.assertEqual(self.store.focus_alarms(),[])
+        with self.assertRaises(ValueError):
+            make_entry('Call doctor','2030-06-14','2 PM',vital=True,cutoff='3 PM')
+        with self.assertRaises(ValueError):
+            make_entry('Call doctor','2030-06-14',cutoff='3 PM')
+
     def test_pet_completion_and_calendar_removal_sync(self):
         engine=Engine(State())
         first=make_entry('One','2030-06-14',task=True)
@@ -73,11 +89,3 @@ class ImpCalendarTests(unittest.TestCase):
         sync_tasks(engine,self.store,now)
         self.assertEqual([(item.id,item.done) for item in self.store.records()],[(first.id,1)])
         self.assertEqual(engine.state.tasks[1].status,'skipped')
-
-    def test_antenna_hit_area_avoids_flames_and_cabinet(self):
-        for size in (128,256,768):
-            self.assertTrue(in_antenna(.328,.204,size))
-            self.assertTrue(in_antenna(.605,.205,size))
-            self.assertTrue(in_antenna(.47,.319,size))
-            self.assertFalse(in_antenna(.47,.15,size))
-            self.assertFalse(in_antenna(.47,.39,size))

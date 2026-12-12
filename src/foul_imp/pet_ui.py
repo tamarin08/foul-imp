@@ -5,6 +5,34 @@ from .theme import BG,PHOSPHOR,PURPLE,TEXT,MAHOGANY,SCREEN,MONO,RIM,GlassButton,
 from .sound_rules import EVENT_SOUNDS
 
 
+class TimedFocusNotice(tk.Toplevel):
+    def __init__(self,parent,title,cutoff,blocked,on_done,on_pause,on_dismiss):
+        super().__init__(parent)
+        self.title('Foul Imp — Focus cutoff' if blocked else 'Foul Imp — 30-minute warning')
+        self.configure(bg=BG)
+        self.attributes('-topmost',True)
+        body=tk.Frame(self,bg=BG,padx=30,pady=24)
+        body.pack(expand=True)
+        title_strip(body,'Focus cutoff' if blocked else 'Time to start',size=17,warning=blocked)
+        tk.Label(body,text=title,bg=BG,fg=TEXT,font=('Segoe UI Semibold',22),wraplength=550,
+                 pady=18).pack(fill='x')
+        time=cutoff.astimezone().strftime('%I:%M %p').lstrip('0')
+        copy=('Finish the task, then mark it done. Press Esc if you need 15 more minutes.'
+              if blocked else f'Focus cutoff at {time}. You have up to 30 minutes to get started.')
+        tk.Label(body,text=copy,bg=BG,fg=PURPLE,font=('Segoe UI',12),wraplength=510).pack(pady=(0,18))
+        actions=tk.Frame(body,bg=BG)
+        actions.pack()
+        GlassButton(actions,'Mark task done',on_done,variant='primary').pack(side='left',padx=6)
+        exit_action=on_pause if blocked else on_dismiss
+        GlassButton(actions,'Pause 15 min' if blocked else 'Dismiss',exit_action).pack(side='left',padx=6)
+        self.protocol('WM_DELETE_WINDOW',exit_action)
+        self.bind('<Escape>',lambda event:(exit_action(),'break')[1])
+        if blocked:
+            self.attributes('-fullscreen',True)
+        else:
+            self.resizable(False,False)
+
+
 class FocusNotice(tk.Toplevel):
     def __init__(self,parent,app_name,reason,restricted,credits,position,on_tasks,on_break,on_pause,on_close):
         super().__init__(parent)

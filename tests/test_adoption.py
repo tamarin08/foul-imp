@@ -1,8 +1,12 @@
 import sys,unittest,random,subprocess,io,wave,json,os
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 from foul_imp.identity import generate_name,validate_name
-from foul_imp.core import State
+from foul_imp.core import Engine,State
+from foul_imp.imp_calendar import CalendarStore,make_entry
+from foul_imp.storage import StateStore,archive_and_reset
 from foul_imp.voice import bundled_command,normalise_wav
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -20,9 +24,42 @@ class Adoption(unittest.TestCase):
         loaded=State.from_dict(raw);self.assertFalse(loaded.imp.adopted);self.assertEqual(loaded.imp.tutorial_step,0)
         self.assertEqual((loaded.satisfaction,loaded.credits,loaded.tasks),(original.satisfaction,original.credits,original.tasks))
     def test_invalid_identity_rejected(self):
-        for field,value in (('name',''),('name','x'*33),('name','bad\nname'),('id','broken'),('tutorial_step',6),('tutorial_step',True),('adopted','yes')):
+        for field,value in (('name',''),('name','x'*33),('name','bad\nname'),('id','broken'),('tutorial_step',8),('tutorial_step',True),('adopted','yes')):
             raw=State().to_dict();raw['imp'][field]=value
             with self.assertRaises(ValueError):State.from_dict(raw)
+    def test_abandon_archives_profile_and_starts_fresh(self):
+        with TemporaryDirectory() as temporary:
+            profile=Path(temporary)/'FoulImp'
+            state=State()
+            state.imp.adopted=True
+            state.settings.volume=23
+            Engine(state).add_task('Retain the old task')
+            StateStore(profile).save(state)
+            calendar_record=make_entry('Retain the old calendar','2030-06-14')
+            CalendarStore(profile).save(calendar_record)
+            archive=archive_and_reset(profile,state.imp.id)
+            self.assertIn('FoulImp-abandoned-',archive.name)
+            self.assertEqual(StateStore(archive).load(),state)
+            self.assertEqual(CalendarStore(archive).records(),[calendar_record])
+            fresh=StateStore(profile).load()
+            self.assertNotEqual(fresh.imp.id,state.imp.id)
+            self.assertFalse(fresh.imp.adopted)
+            self.assertEqual(fresh.tasks,[])
+            self.assertFalse((profile/'imp-calendar.sqlite3').exists())
+    def test_reset_keeps_profile_if_publish_fails(self):
+        with TemporaryDirectory() as temporary:
+            profile=Path(temporary)/'FoulImp'
+            state=State()
+            StateStore(profile).save(state)
+            rename=Path.rename
+            def fail_publish(source,target):
+                if source.name.startswith('.FoulImp-new-'):
+                    raise OSError('Could not publish the new profile')
+                return rename(source,target)
+            with patch.object(Path,'rename',fail_publish),self.assertRaises(OSError):
+                archive_and_reset(profile,state.imp.id)
+            self.assertEqual(StateStore(profile).load().imp.id,state.imp.id)
+            self.assertEqual(list(profile.parent.iterdir()),[profile])
     def test_bundled_engine_synthesizes_without_system_voice_or_python_path(self):
         env=dict(os.environ);env['PATH']=str(Path(os.environ['WINDIR'])/'System32')
         for preset in ('A','B','C'):

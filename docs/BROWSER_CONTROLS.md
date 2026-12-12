@@ -1,6 +1,6 @@
 # Chrome site controls
 
-1. In Foul Imp, open **Settings & voice → Chrome site controls**. Select and save the sites you want. Bare YouTube, www YouTube and the short-link domain are separate choices. The subdomains choice includes www and other YouTube subdomains.
+1. In Foul Imp, open **Settings → Focus → Chrome site controls**. Select and save the sites you want. Bare YouTube, www YouTube and the short-link domain are separate choices. The subdomains choice includes www and other YouTube subdomains.
 2. Choose **Set up Chrome**. This copies the extension folder path and registers the packaged native bridge for your Windows account.
 3. Open **chrome://extensions**, enable **Developer mode**, and choose **Load unpacked** with that folder. Pin **Foul Imp Focus** for quick access.
 4. Open the extension menu, grant access to the same sites, and turn site controls on. In Foul Imp, enable enforcement and turn off Preview when ready. Strict mode with an active focus timer is the simplest way to try it.

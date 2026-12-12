@@ -14,7 +14,6 @@ class AppGroups(unittest.TestCase):
         state=State()
         settings=state.settings
         settings.enabled=True
-        settings.active_start=settings.active_end=0
         settings.mode='strict'
         settings.app_groups=[AppGroup('Steam games',True,[game]),AppGroup('Weekend',False,[editor])]
         engine=Engine(state)
