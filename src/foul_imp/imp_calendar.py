@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 from hashlib import sha256
 from io import StringIO
 import csv
+import re
 import sqlite3
 from uuid import uuid4
 
@@ -26,6 +27,7 @@ class Entry:
     vital: int
     done: int = 0
     cutoff: str = ''
+    repeat: str = 'Once'
 
     def schedule(self):
         day=date.fromisoformat(self.day)
@@ -43,7 +45,11 @@ def clock_value(clock):
     clock=clock.strip()
     if not clock:
         return ''
-    for format in ('%H:%M','%I:%M %p','%I %p'):
+    clock=re.sub(r'\s*([ap])\.?m\.?$',r' \1m',clock.lower())
+    if clock in ('noon','midnight'):
+        return '12:00' if clock=='noon' else '00:00'
+    clock=re.sub(r'^(\d{1,2})(\d{2})(?= |$)',r'\1:\2',clock)
+    for format in ('%H:%M','%I:%M %p','%I %p','%H'):
         try:
             return datetime.strptime(clock,format).strftime('%H:%M')
         except ValueError:
@@ -51,7 +57,13 @@ def clock_value(clock):
     raise ValueError
 
 
-def make_entry(title,day,clock='',*,task=False,vital=False,id=None,cutoff=''):
+REPEATS=('Once','Daily','Weekdays','Weekly')
+
+
+def make_entry(title,day,clock='',*,task=False,vital=False,id=None,cutoff='',repeat='Once'):
+    if repeat not in REPEATS:
+        raise ValueError('Choose a repeat schedule.')
+    task=task or repeat!='Once'
     title=' '.join(title.strip().split())
     if not 1<=len(title)<=160:
         raise ValueError('Enter a title of 1–160 characters.')
@@ -65,7 +77,7 @@ def make_entry(title,day,clock='',*,task=False,vital=False,id=None,cutoff=''):
         raise ValueError('Select Ultra Vital to schedule a focus cutoff.')
     if cutoff and clock and cutoff>clock:
         raise ValueError('Set the focus cutoff before the task deadline.')
-    return Entry(id or uuid4().hex,title,day,clock,int(task or vital),int(vital),cutoff=cutoff)
+    return Entry(id or uuid4().hex,title,day,clock,int(task or vital),int(vital),cutoff=cutoff,repeat=repeat)
 
 
 class CalendarStore:
@@ -78,6 +90,7 @@ class CalendarStore:
                 task INTEGER NOT NULL CHECK(task IN (0,1)), vital INTEGER NOT NULL CHECK(vital IN (0,1)),
                 done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1)))""")
             db.execute('CREATE INDEX IF NOT EXISTS calendar_day ON entries(day)')
+            db.execute('CREATE TABLE IF NOT EXISTS repeats (id TEXT PRIMARY KEY, cadence TEXT NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS removed (id TEXT PRIMARY KEY)')
             db.execute('CREATE TABLE IF NOT EXISTS focus_cutoff (id TEXT PRIMARY KEY, clock TEXT NOT NULL)')
 
@@ -87,8 +100,8 @@ class CalendarStore:
     def records(self,*,include_removed=False):
         query="""SELECT e.id,e.title,e.day,e.clock,
             CASE WHEN r.id IS NULL THEN e.task ELSE 0 END,
-            CASE WHEN r.id IS NULL THEN e.vital ELSE 0 END,e.done,COALESCE(f.clock,'')
-            FROM entries e LEFT JOIN removed r ON e.id=r.id LEFT JOIN focus_cutoff f ON e.id=f.id"""
+            CASE WHEN r.id IS NULL THEN e.vital ELSE 0 END,e.done,COALESCE(f.clock,''),COALESCE(c.cadence,'Once')
+            FROM entries e LEFT JOIN removed r ON e.id=r.id LEFT JOIN focus_cutoff f ON e.id=f.id LEFT JOIN repeats c ON e.id=c.id"""
         if not include_removed:
             query+=' WHERE r.id IS NULL'
         with closing(self.connect()) as db:
@@ -100,6 +113,10 @@ class CalendarStore:
                 ON CONFLICT(id) DO UPDATE SET title=excluded.title,day=excluded.day,clock=excluded.clock,
                 task=excluded.task,vital=excluded.vital""",
                 (entry.id,entry.title,entry.day,entry.clock,entry.task,entry.vital,entry.done))
+            if entry.repeat=='Once':
+                db.execute('DELETE FROM repeats WHERE id=?',(entry.id,))
+            else:
+                db.execute('INSERT OR REPLACE INTO repeats VALUES(?,?)',(entry.id,entry.repeat))
             if entry.cutoff:
                 db.execute('INSERT OR REPLACE INTO focus_cutoff VALUES(?,?)',(entry.id,entry.cutoff))
             else:
@@ -116,7 +133,27 @@ class CalendarStore:
 
     def complete(self,ids):
         with closing(self.connect()) as db,db:
-            db.executemany('UPDATE entries SET done=1 WHERE id=? AND task=1 AND done=0',((id,) for id in ids))
+            for key in ids:
+                updated=db.execute('''UPDATE entries SET done=1 WHERE id=? AND task=1 AND done=0
+                                      AND id NOT IN (SELECT id FROM removed)''',(key,))
+                if not updated.rowcount:
+                    continue
+                row=db.execute('''SELECT e.day,r.cadence FROM entries e
+                                  JOIN repeats r ON e.id=r.id WHERE e.id=?''',(key,)).fetchone()
+                if not row:
+                    continue
+                day,cadence=row
+                start=date.fromisoformat(day)
+                interval=7 if cadence=='Weekly' else 1
+                jumps=max(1,((date.today()-start).days+interval-1)//interval)
+                next_day=start+timedelta(days=interval*jumps)
+                while cadence=='Weekdays' and next_day.weekday()>=5:
+                    next_day+=timedelta(days=1)
+                child=uuid4().hex
+                db.execute('''INSERT INTO entries SELECT ?,title,?,clock,task,vital,0
+                              FROM entries WHERE id=?''',(child,next_day.isoformat(),key))
+                db.execute('INSERT INTO repeats VALUES(?,?)',(child,cadence))
+                db.execute('INSERT INTO focus_cutoff SELECT ?,clock FROM focus_cutoff WHERE id=?',(child,key))
 
     def remove(self,id):
         with closing(self.connect()) as db,db:

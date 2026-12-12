@@ -1,6 +1,76 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Foul Imp · Windows desktop pet</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foul Imp — A terrible influence for Windows</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#19161c;color:#f3edf1;font:1.1rem/1.6 system-ui}main,header{max-width:980px;margin:auto;padding:24px}header{border-bottom:1px solid #655868;display:flex;justify-content:space-between}a{color:#a3f5b8}section{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;padding:48px 0}h1{font-size:clamp(3rem,8vw,6rem);line-height:.95;margin:0;color:#b5ffbd}img{width:100%;background:radial-gradient(ellipse,#57424f,transparent 70%)}article{background:#352322;padding:24px;border-radius:8px}h2{color:#d9c4e0;margin-top:0}dt{font-weight:700;color:#b5ffbd}dd{margin:0 0 12px}@media(max-width:640px){section{grid-template-columns:1fr;padding:28px 0}img{max-width:300px;margin:auto}}
-</style><header><strong>Foul Imp</strong><a href="https://github.com/tamarin08/foul-imp">Source on GitHub</a><a href="#controls">Desktop controls</a></header><main><section><div><h1>Foul Imp</h1><p>A temperamental little television lives on your Windows desktop. Give it a task, drag it out of the way, or squish it and hear its opinion.</p><a href="#calendar">Explore Imp Calendar ↓</a></div><img src="imp.png" alt="A mahogany television with purple flames and a smug green face"></section><article id="calendar"><h2>Imp Calendar</h2><p>Click the dark panel above the dial. Today and Tomorrow open together. Type “Call the office before 5 PM” under either day and press Enter. Click Finish when it’s done.</p></article><h2 id="controls">On the desktop</h2><dl><dt>Channel dial</dt><dd>Quick tasks, focus timers and games.</dd><dt>Flames</dt><dd>Cut off a performance.</dd><dt>Cabinet corners</dt><dd>Drag to resize the Imp.</dd><dt>Right-click</dt><dd>Mute the Imp or adjust transparency.</dd></dl></main></html>
-
+*{box-sizing:border-box}
+body{margin:0;color:#fff6e5;background:#19141e;font:18px/1.5 system-ui}
+main,header,footer{width:min(1120px,90%);margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:22px 0;font: bold 15px Consolas,monospace}
+header{border-bottom:1px solid #594658}
+a{color:#afffa2;text-underline-offset:5px}
+a:hover{color:white}
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:5vw 0 6vw}
+h1,h2,p{margin:0}
+h1{font:italic 1000 clamp(72px,10vw,146px)/.83 'Arial Black',system-ui;letter-spacing:-.08em;text-transform:uppercase;transform:rotate(-4deg);text-shadow:4px 6px #79423a,8px 11px #100c14}
+h1 span{display:block;color:#afffa2}
+p{max-width:43ch;margin:26px 0;color:#e2d6e7}
+.cta{display:inline-block;background:#afffa2;color:#17151b;padding:12px 20px;border-radius:8px;box-shadow:0 5px #538563;text-decoration:none;font-weight:800}
+.cta:hover{background:#fff;color:#24152a}
+.stage{position:relative;text-align:center;background:radial-gradient(ellipse,#74548170,transparent 70%)}
+button{cursor:pointer;border:0;background:none;padding:0;width:100%}
+img{display:block;width:100%;filter:drop-shadow(0 15px 12px #0006)}
+output{display:inline-block;transform:rotate(3deg);padding:7px 18px;background:#d7b8f0;color:#201627;font:bold 17px Consolas,monospace;border-radius:6px;box-shadow:4px 4px #100b14}
+section{border-radius:12px;padding:clamp(22px,4vw,54px);background:#492720;border:2px solid #814b3a;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+h2{font:900 clamp(30px,4vw,52px)/1.1 system-ui;letter-spacing:-.045em}
+section p{margin-bottom:0}
+dl{margin:0;background:#121b19;padding:24px;border:3px solid #79524a;border-radius:10px}
+dt{font-weight:800;color:#afffa2}
+dd{margin:0 0 14px}
+dd:last-child{margin:0}
+@media(max-width:740px){.hero,section{grid-template-columns:1fr}.hero{padding:48px 0}.stage{margin-top:24px}img{max-width:400px;margin:auto}footer{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){button:hover{transform:rotate(2deg)}button:active{transform:scale(1.08,.81);transform-origin:50% 80%}}
+</style>
+</head>
+<body>
+<header><strong>☠ FOUL IMP</strong><a href="https://github.com/tamarin08/foul-imp">GitHub ↗</a></header>
+<main>
+<div class="hero">
+<div>
+<h1>Foul<span>Imp</span></h1>
+<p>A tiny TV with a big mouth. It lives on your Windows desktop, keeps track of your plans, and takes it personally when you shrink it.</p>
+<a class="cta" href="#controls">How to handle one ↓</a>
+</div>
+<div class="stage">
+<button aria-label="Squish the Imp"><img src="imp.png" alt="A smug green face on a mahogany TV with purple flames"></button>
+<output aria-live="polite">Go on. Squish me.</output>
+</div>
+</div>
+<section id="controls">
+<div><h2>“I’ve seen your calendar. We need to talk.”</h2>
+<p>Click the brown panel above the dial. Type “Call the office at 2:30pm” under Today or Tomorrow and press Enter. For repeat offenders, choose Daily, Weekdays or Weekly under Time, repeat &amp; priority.</p></div>
+<dl>
+<dt>Click the dial</dt><dd>Start a focus timer or challenge me to Snake.</dd>
+<dt>Tap the flames</dt><dd>Cut me off mid-sentence.</dd>
+<dt>Drag a corner</dt><dd>Make me larger. Obviously.</dd>
+<dt>Right-click</dt><dd>Adjust transparency or mute me.</dd>
+</dl>
+</section>
+</main>
+<footer>WINDOWS · DESKTOP PET<a href="https://github.com/tamarin08/foul-imp#readme">Project guide ↗</a></footer>
+<script>
+const pet=document.querySelector('img');
+const lines=['That was my good antenna.','I just felt a pixel die.','Try that again. I dare you.'];
+let count=0;
+let recovery;
+document.querySelector('button').onclick=()=>{
+  clearTimeout(recovery);
+  pet.src='ouch.png';
+  document.querySelector('output').textContent=lines[count++%lines.length];
+  recovery=setTimeout(()=>{pet.src='imp.png'},950);
+};
+</script>
+</body>
+</html>

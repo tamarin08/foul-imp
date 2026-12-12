@@ -1,4 +1,4 @@
-# Foul Imp 0.26.0
+# Foul Imp 0.27.0
 
 ## Crash landing and farewell
 
@@ -7,6 +7,8 @@ On a fresh profile, the TV tumbles onto the desktop automatically. Squish it to 
 In the Control Room, **Settings > App > Abandon Imp** starts a farewell after you confirm. **Keep my Imp**, Escape, or the flames cancel before the reset. The TV slumps, shakes, and tumbles out while the farewell gets louder within your volume limits and respects mute and Reduce Motion. A completed reset archives the old pet, tasks, calendar, and settings in a sibling `FoulImp-abandoned-...` folder, then opens a fresh arrival.
 
 ## Imp Calendar
+
+Type “Call the office at 2:30pm” or pick an hour under **Time, repeat & priority**. Choose Daily, Weekdays or Weekly to schedule the next occurrence when you finish a task. In Full Calendar, **Repeat task** also sends the item to the Imp. Search for “tomorrow” or a weekday and press Enter to jump there.
 
 Click the TV's dark brown panel or open **Imp Calendar** from the Windows Start Menu. It runs as a separate window and shares its local calendar with Foul Imp. **Today & Tomorrow** shows **Today** and **Tomorrow** side by side. Each column has its own quick-add field. Today is focused at launch. Type a task such as “Call doctor before 5 PM” to see the deadline preview, then press Enter to save it. You can also fill in the optional time separately. **Ctrl+1** focuses Today and **Ctrl+2** focuses Tomorrow. Click the action on a task row or select it and press Space to finish. Double-click its title to edit. **Tour** opens a practice walkthrough.
 
@@ -78,7 +80,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.26.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.27.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 

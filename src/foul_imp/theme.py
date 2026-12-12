@@ -3,11 +3,11 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import font as tkfont
 
-BG='#171317'
-PANEL='#262028'
-MAHOGANY='#422620'
-PHOSPHOR='#baf4c5'
-PURPLE='#baa8c6'
+BG='#151119'
+PANEL='#302539'
+MAHOGANY='#542c24'
+PHOSPHOR='#a4ffac'
+PURPLE='#d4b4ef'
 TEXT='#efe7ef'
 DIM='#d1c4d3'
 BEZEL='#54382f'
@@ -25,13 +25,13 @@ def readable_controls(window):
                     background='#382d3a',foreground='#fff5ff',bordercolor='#655264')
     style.map('Readable.TButton',background=[('active','#504052')],
               foreground=[('disabled','#a79aa9')],bordercolor=[('focus',PHOSPHOR)])
-    style.configure('Action.Readable.TButton',background='#365444',foreground='#edfff0')
+    style.configure('Action.Readable.TButton',background='#235b39',foreground='#edfff0')
     style.map('Action.Readable.TButton',background=[('active','#41664e')])
     style.configure('Readable.Treeview',font=('Segoe UI',12),foreground='#fcf4fc',
                     background='#231f27',fieldbackground='#231f27',
                     rowheight=round(window.winfo_fpixels('1i')/3))
     style.configure('Readable.Treeview.Heading',font=('Segoe UI Semibold',11),
-                    foreground='#f5eaf7',background='#423346',padding=(7,7))
+                    foreground='#f5eaf7',background='#493457',padding=(7,7))
     style.map('Readable.Treeview',background=[('selected','#3d604b')],
               foreground=[('selected','#ffffff')])
 
@@ -110,8 +110,8 @@ class GlassButton(tk.Canvas):
         self.delete('all');w=max(int(self.cget('width')),self.winfo_width());h=max(int(self.cget('height')),self.winfo_height());r=7
         focused=self.focus_get()==self
         surface,glass,edge,ink={
-            'standard':('#302632','#403444','#66526a',TEXT),
-            'primary':('#263f31','#36533f','#69957a',PHOSPHOR),
+            'standard':('#362840','#493653','#83658d',TEXT),
+            'primary':('#25613e','#377951','#85e596','#f2fff1'),
             'warning':('#452a22','#5b392c','#8c664c',AMBER),
         }[self.variant]
         outline=ink if self.hover or focused else edge
