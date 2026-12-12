@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from .imp_calendar import REPEATS, CalendarStore, import_entries, make_entry
-from .theme import BroadcastHeader,flame_trim,tuner_style,BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
+from .theme import station_header,broadcast_bands,ghost,GlassButton,tuner_style,BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
 from .windows import SingleInstance,instance_key
 
 
@@ -60,17 +60,14 @@ class ImpCalendar:
         style.configure('CalendarDay.TButton',padding=(4,4),font=('Segoe UI',11))
         style.configure('Selected.CalendarDay.TButton',background='#436a52',foreground='#fff')
         readable_controls(root)
-        shell=ttk.Frame(root,padding=18)
+        shell=ttk.Frame(root,padding=8)
         shell.pack(fill='both',expand=True)
         tuner_style(style)
-        cabinet=BroadcastHeader(shell,icon.parent.parent/'sprites'/'questioning-256.png')
-        cabinet.pack(fill='x')
-        header=cabinet.controls
-        ttk.Label(header,text='Imp Calendar',font=('Trebuchet MS',21,'bold italic'),foreground=PHOSPHOR,
-                  style='CalendarHeader.TLabel').pack(side='left')
-        flame_trim(shell)
-        ttk.Button(header,text='Tour',command=self.show_guide).pack(side='right')
-        ttk.Label(header,text='Find event or date',style='CalendarHeader.TLabel').pack(side='left',padx=(24,6))
+        header=station_header(shell)
+        tk.Label(header,text='Imp Calendar',font=('Georgia',21,'bold'),fg=TEXT,bg=BG).pack(side='left')
+        broadcast_bands(shell)
+        GlassButton(header,'Tour',self.show_guide).pack(side='right')
+        tk.Label(header,text='Search',bg=BG,fg=PURPLE,font=('Segoe UI',11)).pack(side='left',padx=(24,8))
         self.query=tk.StringVar(self.root)
         self.search_box=ttk.Entry(header,textvariable=self.query)
         self.search_box.pack(side='left',fill='x',expand=True,padx=(0,12))
@@ -79,7 +76,7 @@ class ImpCalendar:
         self.search_box.bind('<Down>',lambda event:self.focus_results())
         self.tabs=ttk.Notebook(shell)
         self.tabs.pack(fill='both',expand=True)
-        self.short=ttk.Frame(self.tabs,padding=12)
+        self.short=ttk.Frame(self.tabs,padding=5)
         self.full=ttk.Frame(self.tabs,padding=12)
         self.tabs.add(self.short,text='Today & Tomorrow')
         self.tabs.add(self.full,text='Full Calendar')
@@ -111,26 +108,31 @@ class ImpCalendar:
         style=ttk.Style(self.root)
         style.configure('Agenda.TFrame',background=PANEL)
         style.configure('Agenda.TLabel',background=PANEL,foreground=TEXT)
-        style.configure('Agenda.Readable.Treeview',rowheight=38)
+        style.configure('Agenda.Readable.Treeview',rowheight=round(self.root.winfo_fpixels('1i')*.43),
+                        background=PANEL,fieldbackground=PANEL,borderwidth=0)
+        self.dates=[]
+        self.empty_states=[]
         for offset in (0,1):
             pane=ttk.Frame(self.short,padding=10,style='Agenda.TFrame')
             pane.grid(row=0,column=offset,sticky='nsew',padx=(0,8) if offset==0 else (8,0))
             accent=(PHOSPHOR,PURPLE)[offset]
-            tk.Frame(pane,bg=accent,height=3).pack(fill='x',pady=(0,8))
-            heading=ttk.Label(pane,font=('Trebuchet MS',18,'bold italic'),foreground=accent,style='Agenda.TLabel')
+            heading=ttk.Label(pane,font=('Georgia',20,'bold'),foreground=TEXT,style='Agenda.TLabel')
             heading.pack(anchor='w')
-            ttk.Label(pane,text='Type a task and hit Enter',style='Agenda.TLabel').pack(anchor='w')
-            row=ttk.Frame(pane)
-            row.pack(fill='x',pady=(8,4))
+            date_line=ttk.Label(pane,font=('Consolas',11,'bold'),foreground=accent,style='Agenda.TLabel')
+            date_line.pack(anchor='w',pady=(1,10))
+            self.dates.append(date_line)
+            row=tk.Frame(pane,bg=PANEL)
+            row.pack(fill='x',pady=(0,5))
             title=tk.StringVar(self.root)
             clock=tk.StringVar(self.root)
             vital=tk.BooleanVar(self.root)
-            entry=ttk.Entry(row,textvariable=title)
+            entry=ttk.Entry(row,textvariable=title,width=10)
             entry.pack(side='left',fill='x',expand=True,padx=(0,6))
-            ttk.Button(row,text='+ Add',command=lambda day=offset:self.add_short(day),
-                       style='Action.Readable.TButton').pack(side='right')
+            GlassButton(row,'+ Add',lambda day=offset:self.add_short(day),variant='primary').pack(side='right')
             options=ttk.Frame(pane)
-            details=ttk.Button(pane,text='Time, repeat & priority  ▾')
+            style.configure('Details.TButton',background=PANEL,foreground=PURPLE,borderwidth=0,
+                            lightcolor=PANEL,darkcolor=PANEL,bordercolor=PANEL,padding=(0,4),font=('Segoe UI',11))
+            details=ttk.Button(pane,text='Time, repeat & priority  ▾',style='Details.TButton')
             details.pack(anchor='w')
             def toggle_options(box=options,button=details):
                 if box.winfo_manager():
@@ -157,7 +159,12 @@ class ImpCalendar:
             for value in (title,clock,vital,repeat):
                 value.trace_add('write',update_preview)
             agenda=self.entry_list(pane)
-            agenda.configure(style='Agenda.Readable.Treeview')
+            agenda.configure(style='Agenda.Readable.Treeview',show='')
+            empty=tk.Frame(agenda,bg=PANEL)
+            ghost(empty,45,('#9482ac','#9582a6')[offset],sleeping=bool(offset)).pack()
+            tk.Label(empty,text=('Suspiciously quiet.','I’ll haunt you tomorrow.')[offset],
+                     font=('Georgia',12,'italic'),fg=PURPLE,bg=PANEL).pack(pady=5)
+            self.empty_states.append(empty)
             agenda.heading('status',text='Action')
             agenda.heading('name',text='Task or event')
             agenda.bind('<Double-1>',lambda event,tree=agenda:self.open_agenda_item(event,tree))
@@ -168,8 +175,6 @@ class ImpCalendar:
                 field.bind('<Return>',lambda event,day=offset:self.add_short(day))
             self.agendas.append((heading,entry,title,clock,vital,agenda))
         self.short_title_box=self.agendas[0][1]
-        ttk.Label(self.short,text='Double-click to edit   ·   Ctrl+1 Today   ·   Ctrl+2 Tomorrow   ·   Ctrl+F Search',
-                  foreground=PURPLE).grid(row=1,column=0,columnspan=2,sticky='w',pady=(8,0))
 
     def build_full(self):
         search=ttk.Frame(self.full)
@@ -253,7 +258,7 @@ class ImpCalendar:
         columns=('date','time','name','status') if show_date else ('time','name','status')
         tree=ttk.Treeview(frame,columns=columns,show='headings',height=4 if show_date else 6,
                           selectmode='browse',style='Readable.Treeview')
-        tree.tag_configure('alternate',background='#1c2725')
+        tree.tag_configure('alternate',background='#32283d')
         tree.tag_configure('vital',foreground='#ffd28f')
         tree.tag_configure('done',foreground='#cbc2ce')
         for col,title,width in [('date','Date',108),('time','Time',98),('name','Title',190),('status','Status',100)]:
@@ -262,7 +267,13 @@ class ImpCalendar:
                 tree.column(col,width=width,minwidth=42 if col!='name' else 100,stretch=col=='name')
         scroll=ttk.Scrollbar(frame,command=tree.yview)
         tree.configure(yscrollcommand=scroll.set)
-        scroll.pack(side='right',fill='y')
+        def update_scroll(first,last):
+            scroll.set(first,last)
+            if float(first)<=0 and float(last)>=1:
+                scroll.pack_forget()
+            elif not scroll.winfo_manager():
+                scroll.pack(before=tree,side='right',fill='y')
+        tree.configure(yscrollcommand=update_scroll)
         tree.pack(fill='both',expand=True)
         detail=ttk.Label(parent,justify='left',foreground=TEXT)
         def show_detail(event=None):
@@ -309,7 +320,12 @@ class ImpCalendar:
             entries=[entry for entry in self.entries if entry.day==day.isoformat()]
             pending=sum(entry.task and not entry.done for entry in entries)
             count=f' · {pending} open' if pending else ''
-            heading.configure(text=f'{("Today","Tomorrow")[offset]}{count} · {day:%b %d}')
+            heading.configure(text=('Today','Tomorrow')[offset])
+            self.dates[offset].configure(text=f'{day:%A, %b %d}{count}'.upper())
+            if entries:
+                self.empty_states[offset].place_forget()
+            else:
+                self.empty_states[offset].place(relx=.5,rely=.45,anchor='center')
             self.fill_list(agenda,entries)
         self.render_results()
 
@@ -424,7 +440,7 @@ class ImpCalendar:
 
     @staticmethod
     def preview_capture(label,title,deadline,offset):
-        message='Try “Feed the beast at 5pm”'
+        message=''
         if title.strip() or deadline.strip():
             try:
                 entry=capture_entry(title,date.today()+timedelta(days=offset),deadline)
