@@ -18,28 +18,34 @@ AMBER='#ffd0a0'
 MONO='Consolas'
 
 
-def ghost(parent,size=48,color=PURPLE,*,sleeping=False):
+def imp_tv(parent,size=48,color=PURPLE,*,sleeping=False):
     """Horned station mascot, drawn in a 64-unit square."""
     scale=size/64
     background=ttk.Style(parent).lookup(parent.cget('style'),'background') if isinstance(parent,ttk.Frame) else parent.cget('bg')
     canvas=tk.Canvas(parent,width=size,height=size,bg=background or BG,highlightthickness=0)
     def shape(points,fill):
         canvas.create_polygon([v*scale for v in points],fill=fill)
-    canvas.create_oval(9*scale,11*scale,55*scale,56*scale,fill=color,outline='')
-    shape([10,29,5,5,24,17,40,17,59,5,54,29,58,58,44,52,32,61,20,52,6,58],color)
-    for x in (22,42):
-        if sleeping:
-            canvas.create_line((x-5)*scale,33*scale,(x+5)*scale,33*scale,fill=BG,width=3*scale)
-        else:
-            canvas.create_oval((x-3)*scale,25*scale,(x+3)*scale,37*scale,fill=BG,outline='')
-    shape([25,40,32,43,39,40,34,48,30,48],BG)
+    def stroke(points,ink,width=3):
+        canvas.create_line([v*scale for v in points],fill=ink,width=width*scale,capstyle='round')
+    stroke([21,3,32,16,43,3],color)
+    shape([5,4,20,16,44,16,59,4,56,19,8,19],color)
+    shape([3,19,7,15,57,15,61,19,61,53,57,57,7,57,3,53],color)
+    shape([8,24,12,20,44,20,48,24,48,48,44,52,12,52,8,48],BG)
+    for y in (27,38):
+        canvas.create_oval(51*scale,(y-3)*scale,57*scale,(y+3)*scale,fill=BG,outline='')
+    for x in (14,50):
+        stroke([x,56,x,60],color,5)
+    tilt=0 if sleeping else 5
+    stroke([15,28,23,28+tilt],PHOSPHOR,4)
+    stroke([41,28,33,28+tilt],PHOSPHOR,4)
+    stroke([19,39,25,44,31,44,37,39],PHOSPHOR)
     return canvas
 
 
 def station_header(parent):
     header=tk.Frame(parent,bg=BG)
     header.pack(fill='x',padx=14,pady=(9,8))
-    ghost(header,round(parent.winfo_fpixels('1i')*.51)).pack(side='left',padx=(0,12))
+    imp_tv(header,round(parent.winfo_fpixels('1i')*.51)).pack(side='left',padx=(0,12))
     return header
 
 

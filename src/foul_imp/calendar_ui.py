@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from .imp_calendar import REPEATS, CalendarStore, import_entries, make_entry
-from .theme import station_header,broadcast_bands,ghost,GlassButton,tuner_style,BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
+from .theme import station_header,broadcast_bands,imp_tv,GlassButton,tuner_style,BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
 from .windows import SingleInstance,instance_key
 
 
@@ -161,7 +161,7 @@ class ImpCalendar:
             agenda=self.entry_list(pane)
             agenda.configure(style='Agenda.Readable.Treeview',show='')
             empty=tk.Frame(agenda,bg=PANEL)
-            ghost(empty,45,('#9482ac','#9582a6')[offset],sleeping=bool(offset)).pack()
+            imp_tv(empty,45,('#9482ac','#9582a6')[offset],sleeping=bool(offset)).pack()
             tk.Label(empty,text=('Suspiciously quiet.','I’ll haunt you tomorrow.')[offset],
                      font=('Georgia',12,'italic'),fg=PURPLE,bg=PANEL).pack(pady=5)
             self.empty_states.append(empty)
