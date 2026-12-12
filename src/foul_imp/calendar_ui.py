@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from .imp_calendar import REPEATS, CalendarStore, import_entries, make_entry
-from .theme import BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
+from .theme import BroadcastHeader,flame_trim,tuner_style,BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
 from .windows import SingleInstance,instance_key
 
 
@@ -62,12 +62,13 @@ class ImpCalendar:
         readable_controls(root)
         shell=ttk.Frame(root,padding=18)
         shell.pack(fill='both',expand=True)
-        header=ttk.Frame(shell,padding=(14,9),style='CalendarHeader.TFrame')
-        header.pack(fill='x',pady=(0,12))
-        self.mascot=tk.PhotoImage(file=str(icon.parent.parent/'sprites'/'smug-256.png')).subsample(5)
-        ttk.Label(header,image=self.mascot,style='CalendarHeader.TLabel').pack(side='left',padx=(0,8))
-        ttk.Label(header,text='Imp Calendar',font=('Segoe UI Semibold',21),foreground=PHOSPHOR,
+        tuner_style(style)
+        cabinet=BroadcastHeader(shell,icon.parent.parent/'sprites'/'questioning-256.png')
+        cabinet.pack(fill='x')
+        header=cabinet.controls
+        ttk.Label(header,text='Imp Calendar',font=('Trebuchet MS',21,'bold italic'),foreground=PHOSPHOR,
                   style='CalendarHeader.TLabel').pack(side='left')
+        flame_trim(shell)
         ttk.Button(header,text='Tour',command=self.show_guide).pack(side='right')
         ttk.Label(header,text='Find event or date',style='CalendarHeader.TLabel').pack(side='left',padx=(24,6))
         self.query=tk.StringVar(self.root)
@@ -116,9 +117,9 @@ class ImpCalendar:
             pane.grid(row=0,column=offset,sticky='nsew',padx=(0,8) if offset==0 else (8,0))
             accent=(PHOSPHOR,PURPLE)[offset]
             tk.Frame(pane,bg=accent,height=3).pack(fill='x',pady=(0,8))
-            heading=ttk.Label(pane,font=('Segoe UI Semibold',18),foreground=accent,style='Agenda.TLabel')
+            heading=ttk.Label(pane,font=('Trebuchet MS',18,'bold italic'),foreground=accent,style='Agenda.TLabel')
             heading.pack(anchor='w')
-            ttk.Label(pane,text='Add a task · Enter to save',style='Agenda.TLabel').pack(anchor='w')
+            ttk.Label(pane,text='Type a task and hit Enter',style='Agenda.TLabel').pack(anchor='w')
             row=ttk.Frame(pane)
             row.pack(fill='x',pady=(8,4))
             title=tk.StringVar(self.root)
@@ -126,15 +127,15 @@ class ImpCalendar:
             vital=tk.BooleanVar(self.root)
             entry=ttk.Entry(row,textvariable=title)
             entry.pack(side='left',fill='x',expand=True,padx=(0,6))
-            ttk.Button(row,text='Add task',command=lambda day=offset:self.add_short(day),
+            ttk.Button(row,text='+ Add',command=lambda day=offset:self.add_short(day),
                        style='Action.Readable.TButton').pack(side='right')
             options=ttk.Frame(pane)
-            details=ttk.Button(pane,text='Time, repeat & priority…')
+            details=ttk.Button(pane,text='Time, repeat & priority  ▾')
             details.pack(anchor='w')
             def toggle_options(box=options,button=details):
                 if box.winfo_manager():
                     box.pack_forget()
-                    button.configure(text='Time, repeat & priority…')
+                    button.configure(text='Time, repeat & priority  ▾')
                 else:
                     box.pack(after=button,fill='x',pady=4)
                     button.configure(text='Hide details')
@@ -252,7 +253,7 @@ class ImpCalendar:
         columns=('date','time','name','status') if show_date else ('time','name','status')
         tree=ttk.Treeview(frame,columns=columns,show='headings',height=4 if show_date else 6,
                           selectmode='browse',style='Readable.Treeview')
-        tree.tag_configure('alternate',background='#2d2530')
+        tree.tag_configure('alternate',background='#1c2725')
         tree.tag_configure('vital',foreground='#ffd28f')
         tree.tag_configure('done',foreground='#cbc2ce')
         for col,title,width in [('date','Date',108),('time','Time',98),('name','Title',190),('status','Status',100)]:

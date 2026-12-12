@@ -3,19 +3,75 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import font as tkfont
 
-BG='#151119'
-PANEL='#302539'
-MAHOGANY='#542c24'
-PHOSPHOR='#a4ffac'
-PURPLE='#d4b4ef'
-TEXT='#efe7ef'
+BG='#110f16'
+PANEL='#251e30'
+MAHOGANY='#48221e'
+PHOSPHOR='#adff9b'
+PURPLE='#dfbbff'
+TEXT='#fff2db'
 DIM='#d1c4d3'
-BEZEL='#54382f'
+BEZEL='#925544'
 RIM='#554459'
-SCREEN='#101a16'
+SCREEN='#0b1915'
 SCANLINE='#15221b'
 AMBER='#ffd0a0'
 MONO='Consolas'
+
+
+class BroadcastHeader(tk.Canvas):
+    """A cabinet fascia with a phosphor display and a bank of controls."""
+    def __init__(self,parent,sprite):
+        self.scale=parent.winfo_fpixels('1i')/96
+        super().__init__(parent,height=round(88*self.scale),highlightthickness=0,bg=BG)
+        self.controls=tk.Frame(self,bg=MAHOGANY)
+        self.portrait=tk.PhotoImage(master=self,file=str(sprite)).subsample(max(1,round(3/self.scale)))
+        self.bind('<Configure>',self.paint)
+
+    def paint(self,event):
+        self.delete('fascia')
+        w,h=event.width,event.height
+        for y in range(h):
+            color=('#47221d','#542821','#50251f','#4a231e','#582b23')[y%5]
+            self.create_line(0,y,w,y,fill=color,tags='fascia')
+        for y,color in [(1,'#bf8062'),(4,'#281210'),(h-5,'#a66a53'),(h-2,'#2d1715')]:
+            self.create_line(0,y,w,y,fill=color,tags='fascia')
+        # Leave the foreground controls unobstructed at narrow window sizes.
+        self.controls.place(x=h+6,y=h//2,anchor='w',width=max(1,w-h-22))
+        self.create_rectangle(7,7,h, h-7,fill='#1b1026',outline='#ac806a',tags='fascia')
+        self.create_image(h//2+3,h//2,image=self.portrait,tags='fascia')
+
+
+def flame_trim(parent):
+    """Layer curling violet flames above the tuner rail."""
+    strip=tk.Canvas(parent,height=24,bg=BG,highlightthickness=0)
+    strip.pack(fill='x')
+    def draw(event):
+        strip.delete('all')
+        for layer,color in enumerate(('#432854','#754495','#b27be1')):
+            for i,x in enumerate(range(-24,event.width+30,24)):
+                top=(i*13+layer*7)%13+layer*5
+                strip.create_polygon(x,24,x+10,18,x+5,top+4,x+20,top,
+                                     x+12,top+6,x+25,15,x+31,24,
+                                     smooth=True,fill=color)
+        strip.create_line(0,23,event.width,23,fill='#e9beff')
+    strip.bind('<Configure>',draw)
+
+
+def tuner_style(style):
+    style.configure('TNotebook',background=BG,borderwidth=0,tabmargins=(0,0,0,5))
+    style.configure('TNotebook.Tab',padding=(14,9),font=('Segoe UI Semibold',12),
+                    background='#302339',foreground=TEXT,bordercolor=BG,lightcolor=RIM,darkcolor=BG)
+    style.map('TNotebook.Tab',background=[('selected',PHOSPHOR),('active','#56376a')],
+              foreground=[('selected','#102416'),('active',TEXT)])
+    for control in ('TEntry','TCombobox','TSpinbox'):
+        style.configure(control,fieldbackground=SCREEN,foreground=TEXT,insertcolor=PHOSPHOR,
+                        bordercolor='#665574',lightcolor=SCREEN,darkcolor=SCREEN)
+        style.map(control,bordercolor=[('focus',PHOSPHOR)])
+    style.configure('TButton',lightcolor='#584266',darkcolor='#1d1322',bordercolor=RIM)
+    style.configure('TCheckbutton',background=BG,foreground=TEXT,indicatorbackground=SCREEN)
+    style.map('TCheckbutton',background=[('active',PANEL)],indicatorbackground=[('selected',PHOSPHOR)])
+    style.configure('Vertical.TScrollbar',background=RIM,troughcolor=BG,arrowcolor=TEXT,
+                    bordercolor=BG,lightcolor=RIM,darkcolor=BG)
 
 
 def readable_controls(window):
@@ -25,13 +81,13 @@ def readable_controls(window):
                     background='#382d3a',foreground='#fff5ff',bordercolor='#655264')
     style.map('Readable.TButton',background=[('active','#504052')],
               foreground=[('disabled','#a79aa9')],bordercolor=[('focus',PHOSPHOR)])
-    style.configure('Action.Readable.TButton',background='#235b39',foreground='#edfff0')
-    style.map('Action.Readable.TButton',background=[('active','#41664e')])
+    style.configure('Action.Readable.TButton',background=PHOSPHOR,foreground=SCREEN,lightcolor=PHOSPHOR,darkcolor='#528343')
+    style.map('Action.Readable.TButton',background=[('active','#d1ffc2')])
     style.configure('Readable.Treeview',font=('Segoe UI',12),foreground='#fcf4fc',
-                    background='#231f27',fieldbackground='#231f27',
+                    background='#111b19',fieldbackground='#111b19',
                     rowheight=round(window.winfo_fpixels('1i')/3))
     style.configure('Readable.Treeview.Heading',font=('Segoe UI Semibold',11),
-                    foreground='#f5eaf7',background='#493457',padding=(7,7))
+                    foreground='#f5eaf7',background='#3a2948',padding=(7,7))
     style.map('Readable.Treeview',background=[('selected','#3d604b')],
               foreground=[('selected','#ffffff')])
 
@@ -39,9 +95,9 @@ def readable_controls(window):
 def title_strip(parent, text, *, warning=False, size=16):
     """Give small windows the same cabinet trim and title treatment."""
     frame=tk.Frame(parent,bg=MAHOGANY,highlightthickness=1,highlightbackground=BEZEL)
-    tk.Frame(frame,bg=AMBER if warning else '#729680',height=2).pack(fill='x')
+    tk.Frame(frame,bg=AMBER if warning else '#ba82ec',height=3).pack(fill='x')
     tk.Label(frame,text=text,bg=MAHOGANY,fg=AMBER if warning else TEXT,
-             font=('Segoe UI Semibold',size),anchor='w',padx=16,pady=10).pack(fill='x')
+             font=('Trebuchet MS',size,'bold'),anchor='w',padx=16,pady=10).pack(fill='x')
     frame.pack(fill='x')
     return frame
 
@@ -111,7 +167,7 @@ class GlassButton(tk.Canvas):
         focused=self.focus_get()==self
         surface,glass,edge,ink={
             'standard':('#362840','#493653','#83658d',TEXT),
-            'primary':('#25613e','#377951','#85e596','#f2fff1'),
+            'primary':(PHOSPHOR,'#d1ffc2','#669c5a',SCREEN),
             'warning':('#452a22','#5b392c','#8c664c',AMBER),
         }[self.variant]
         outline=ink if self.hover or focused else edge
@@ -119,7 +175,7 @@ class GlassButton(tk.Canvas):
         self.create_polygon(points,smooth=True,splinesteps=16,fill='#201b23' if self.down else glass if self.hover else surface,outline=outline,width=1)
         if not self.down:
             self.create_line(r+1,3,w-r-1,3,fill=edge)
-            self.create_rectangle(4,r,w-4,h//2,fill=glass,outline='')
+            self.create_line(r,h-4,w-r,h-4,fill='#18121c',width=2)
         self.create_text(w//2,h//2+(1 if self.down else 0),text=self.caption,fill=ink,font=self.font)
 
 

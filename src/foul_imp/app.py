@@ -27,7 +27,7 @@ from .windows import WindowsAdapter,SingleInstance,activate_existing,quit_existi
 from .tray import Tray
 from .voice import Voice,AUDITION
 from .pet_window import NativePet,resize_release_speed
-from .theme import GlassButton,PortraitButton,PetScreen,BG,PANEL,PHOSPHOR,TEXT,DIM,PURPLE,MAHOGANY,BEZEL,RIM,SCREEN,AMBER,MONO,readable_controls,title_strip
+from .theme import BroadcastHeader,flame_trim,tuner_style,GlassButton,PortraitButton,PetScreen,BG,PANEL,PHOSPHOR,TEXT,DIM,PURPLE,MAHOGANY,BEZEL,RIM,SCREEN,AMBER,MONO,readable_controls,title_strip
 from .calendar_sync import FeedSecret,fetch_calendar,parse_calendar
 from .sfx import SoundEffects
 from .audio_duck import NotificationMixer
@@ -177,15 +177,14 @@ class App:
         return GlassButton(parent,text,lambda:self.guard(command),**kw)
 
     def build_panel(self):
-        shell=tk.Frame(self.panel,bg=MAHOGANY,highlightthickness=1,highlightbackground=BEZEL)
-        shell.pack(fill='x',padx=16,pady=(12,12))
-        tk.Frame(shell,bg='#86634f',height=2).pack(fill='x')
-        header=tk.Frame(shell,bg=MAHOGANY,padx=14,pady=8)
-        header.pack(fill='x')
+        shell=BroadcastHeader(self.panel,ROOT/'assets/sprites/smug-256.png')
+        shell.pack(fill='x',padx=14,pady=(10,0))
+        header=shell.controls
         identity=tk.Frame(header,bg=MAHOGANY)
         identity.pack(side='left',fill='x',expand=True)
-        self.label(identity,'FOUL IMP   /   CONTROL ROOM',10,PURPLE,anchor='w').pack(fill='x')
+        self.label(identity,'●  FOUL IMP   /   CONTROL ROOM',10,PURPLE,anchor='w').pack(fill='x')
         self.brand_label=self.label(identity,self.state.imp.name[:18],20,MINT,anchor='w')
+        self.brand_label.configure(font=('Trebuchet MS',20,'bold italic'))
         self.brand_label.pack(fill='x')
         self.button(header,'Calendar',self.open_imp_calendar,variant='primary').pack(side='right')
         self.button(header,'Disable enforcement',self.disable,variant='warning').pack(side='right',padx=(6,6))
@@ -193,6 +192,8 @@ class App:
         self.header_audio=self.button(header,'Mute all',self.toggle_all_audio)
         self.header_audio.pack(side='right',padx=(6,6))
         nav=ttk.Style(self.panel)
+        tuner_style(nav)
+        flame_trim(self.panel)
         nav.configure('Room.TNotebook',tabposition='wn' if self.panel.winfo_screenwidth()>=1200 else 'nw')
         nav.configure('Room.TNotebook.Tab',padding=(10,10),font=('Segoe UI Semibold',11))
         self.notebook=ttk.Notebook(self.panel,style='Room.TNotebook');self.notebook.pack(fill='both',expand=True,padx=16)
@@ -216,8 +217,8 @@ class App:
             summary.columnconfigure(column,weight=1,uniform='readings')
             card=tk.Frame(summary,bg=SCREEN,padx=12,pady=6,highlightthickness=1,highlightbackground='#355243')
             card.grid(row=0,column=column,sticky='nsew',padx=(0,8 if column<2 else 0))
-            tk.Label(card,text=title,bg=SCREEN,fg=DIM,font=('Segoe UI Semibold',11),anchor='w').pack(fill='x')
-            self.cards[key]=tk.Label(card,text='—',bg=SCREEN,fg=MINT,font=(MONO,22),anchor='w')
+            tk.Label(card,text=title.upper(),bg=SCREEN,fg=PURPLE,font=(MONO,11,'bold'),anchor='w').pack(fill='x')
+            self.cards[key]=tk.Label(card,text='—',bg=SCREEN,fg=MINT,font=(MONO,22,'bold'),anchor='w')
             self.cards[key].pack(fill='x')
         policy=tk.Frame(self.home,bg=PANEL,padx=12,pady=6);policy.pack(fill='x',padx=12)
         self.policy_label=self.label(policy,'',11,MINT,anchor='w');self.policy_label.pack(fill='x')
