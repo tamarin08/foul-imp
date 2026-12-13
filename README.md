@@ -1,4 +1,4 @@
-# Foul Imp 0.32.0
+# Foul Imp 0.33.0
 
 **[Download for Windows x64](https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe)**  ·  [Visit the website](https://tamarin08.github.io/foul-imp/)  ·  [Release notes](https://github.com/tamarin08/foul-imp/releases/latest)
 
@@ -84,7 +84,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.32.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.33.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 
@@ -214,3 +214,11 @@ build\packaging-env\Scripts\python.exe tools\check-package.py
 The package check verifies the PE GUI subsystem, version, normal-user manifest and DPI metadata, then runs the actual EXE with Python/Conda/Tcl/Tk removed from its environment. `--self-test REPORT.json` uses a disposable profile and plays no audio. Runtime component licenses and the CC0 sound dedication are bundled. Build tooling is isolated from the user's Python installation.
 
 See `docs/VALIDATION.md` for observed results and the remaining Windows verification checklist. The APIs used for foreground detection, minimization and notification icons follow [Microsoft's foreground-window documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getforegroundwindow), [ShowWindow documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showwindow), and [notification-icon documentation](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyiconw). The GUI uses [Python's Tk interface](https://docs.python.org/3/library/tkinter.html).
+
+### Cabinet materials
+
+The app and website share three tinted [CC0 materials from ambientCG](https://docs.ambientcg.com/license/).
+[Wood 049](https://ambientcg.com/view?id=Wood049) supplies the mahogany finish,
+[Paper 001](https://ambientcg.com/view?id=Paper001) supplies the fibres from its displacement map,
+and [Metal 032](https://ambientcg.com/view?id=Metal032) supplies the alloy finish.
+The Windows build bundles the three tiles from `site/` and needs no network access for them.

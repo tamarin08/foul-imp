@@ -385,7 +385,8 @@ class App:
         pet,dialogue=side_by_side(settings_page('Pet'))
         app_page=settings_page('App')
         s=self.state.settings
-        self.label(a,'Focus controls',16,PHOSPHOR).pack(anchor='w',pady=(0,8))
+        from .cabinet import plaque
+        plaque(a,'Focus controls').pack(fill='x',pady=(0,8))
         self.enabled=tk.BooleanVar(value=s.enabled);self.preview=tk.BooleanVar(value=s.preview_only)
         ttk.Checkbutton(a,text='Enable enforcement for my selected apps',variable=self.enabled,command=self.apply_settings).pack(anchor='w')
         ttk.Checkbutton(a,text='Preview only (detect, never minimize)',variable=self.preview,command=self.apply_settings).pack(anchor='w')
@@ -401,7 +402,7 @@ class App:
             ttk.Spinbox(row,from_=0,to=100,textvariable=var,width=3).pack(side='left',padx=(0,10))
         self.button(a,'EZ Ban Manager…',self.open_ban_manager,variant='primary').pack(anchor='w',pady=(14,6))
         self.label(a,'Choose apps and Steam games, then organize them into groups.',9,DIM,justify='left',wraplength=440).pack(anchor='w')
-        self.label(b,'Voice',16,PHOSPHOR).pack(anchor='w',pady=(0,8))
+        plaque(b,'Voice').pack(fill='x',pady=(0,8))
         self.sound=tk.BooleanVar(value=s.sound)
         ttk.Checkbutton(b,text='Enable character speech',variable=self.sound,command=self.apply_settings).pack(anchor='w')
         row=tk.Frame(b,bg=BG);row.pack(fill='x',pady=8)
@@ -429,7 +430,7 @@ class App:
         self.button(row,'Audition preset',self.audition).pack(side='left',padx=(0,8))
         self.button(row,'Stop audio',self.stop_audio).pack(side='left')
         self.voice_label=self.label(b,'',9,DIM,wraplength=440,justify='left');self.voice_label.pack(anchor='w',pady=8)
-        self.label(effects,'Sound effects',16,PHOSPHOR).pack(anchor='w',pady=(0,8))
+        plaque(effects,'Sound effects').pack(fill='x',pady=(0,8))
         self.sfx_enabled=tk.BooleanVar(value=s.sfx_enabled)
         ttk.Checkbutton(effects,text='Enable sound effects',variable=self.sfx_enabled,command=self.apply_settings).pack(anchor='w')
         self.cartoon_sfx=tk.BooleanVar(value=s.cartoon_sfx)
@@ -440,7 +441,7 @@ class App:
         self.sfx_choice=tk.StringVar(value='squish')
         self.button(effects,'Open sound cabinet',self.open_sound_cabinet).pack(anchor='w',pady=6)
         self.label(effects,'Preview clips and assign sounds to individual reactions.',9,DIM).pack(anchor='w')
-        self.label(pet,'On the desktop',16,PHOSPHOR).pack(anchor='w',pady=(12,4))
+        plaque(pet,'On the desktop').pack(fill='x',pady=(12,4))
         self.topmost=tk.BooleanVar(value=s.topmost);self.reduced=tk.BooleanVar(value=s.reduce_motion)
         ttk.Checkbutton(pet,text='Keep the pet on top',variable=self.topmost,command=self.apply_settings).pack(anchor='w')
         ttk.Checkbutton(pet,text='Reduce motion (no spring animation)',variable=self.reduced,command=self.apply_settings).pack(anchor='w')
@@ -457,7 +458,7 @@ class App:
         self.challenge_interval=tk.StringVar(value=str(s.challenge_interval_minutes))
         ttk.Spinbox(row,from_=10,to=120,textvariable=self.challenge_interval,width=5).pack(side='left')
         self.label(pet,'Invitations wait for free time or earned leisure.\nThey never open a game window by themselves.',9,DIM,justify='left').pack(anchor='w')
-        self.label(dialogue,'Dialogue',16,PHOSPHOR).pack(anchor='w',pady=(16,4))
+        plaque(dialogue,'Dialogue').pack(fill='x',pady=(16,4))
         row=tk.Frame(dialogue,bg=BG);row.pack(fill='x',pady=(0,6))
         self.label(row,'Text size').pack(side='left',padx=(0,8))
         sizes=ttk.Combobox(row,textvariable=self.dialogue_size,values=tuple(DIALOGUE_SIZES),state='readonly',width=12)
@@ -467,7 +468,7 @@ class App:
         match.pack(anchor='w')
         preview_dialogue=self.button(dialogue,'Preview dialogue',self.preview_dialogue_appearance)
         preview_dialogue.pack(anchor='w',pady=6)
-        self.label(app_page,'App and files',16,PHOSPHOR).pack(anchor='w',pady=(0,8))
+        plaque(app_page,'App and files').pack(fill='x',pady=(0,8))
         for caption,command in (
             ('Return pet to screen',lambda:self.place_pet(reset=True)),
             ('Export local data…',self.export),

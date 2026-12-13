@@ -1,9 +1,8 @@
 """Reusable cabinet surround, illuminated nameplate and mechanical keys."""
 import tkinter as tk
 from tkinter import ttk
-from math import sin,pi
-from random import Random
-from functools import lru_cache
+from pathlib import Path
+import sys
 
 PAPER='#fff1cf'
 INK='#35251d'
@@ -13,38 +12,53 @@ BLACK='#1b1514'
 MINT='#b8ffbf'
 LILAC='#e4bfff'
 
-@lru_cache(maxsize=1)
-def veneer():
-    rng=Random(82)
-    # A repeating walnut grain. The phase wraps at both seams.
-    w,h=512,128
-    lines=[rng.gauss(0,4) for _ in range(h)]
-    data=bytearray()
-    for j in range(h):
-        for i in range(w):
-            u=i*2*pi/w
-            v=j+1.7*sin(u+0.049*j)+.45*sin(3*u+.098*j)
-            tone=lines[int(v)%h]+6*sin(v*pi/8)+4*sin(v*pi/32)+rng.uniform(-2,2)
-            data.extend((int(98+tone),int(49+tone*.67),int(33+tone*.53)))
-    return b'P6 512 128 255\n'+data
+def material(widget,name):
+    root=widget._root()
+    cache=root.__dict__.setdefault('_materials',{})
+    if name not in cache:
+        base=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parents[2]))
+        cache[name]=tk.PhotoImage(master=root,file=str(base/'site'/(name+'.png')))
+    return cache[name]
+
+def tiles(c,name,w,h,tag='grain'):
+    tile=material(c,name)
+    for x in range(0,w,tile.width()):
+        for y in range(0,h,tile.height()):
+            c.create_image(x,y,image=tile,anchor='nw',tags=tag)
+
+def screw(c,x,y):
+    for r,col in enumerate(('#29130f','#e6cea2','#625039','#bca581','#d5c5ac')):
+        a=7-r
+        c.create_oval(x-a,y-a,x+a,y+a,outline=col,fill=col,tags='grain')
+    c.create_line(x-4,y+3,x+4,y-1,width=2,fill='#ffebcc',tags='grain')
+    c.create_line(x-4,y+2,x+4,y-2,width=2,fill='#42332a',tags='grain')
+
+def plaque(parent,title):
+    c=tk.Canvas(parent,height=42,width=120,bg=BLACK,highlightthickness=0)
+    def paint(e):
+        c.delete('all')
+        tiles(c,'alloy',e.width,e.height)
+        c.create_line(0,41,0,0,e.width,0,fill='#fff3d6',width=3)
+        c.create_line(0,40,e.width-1,40,e.width-1,0,fill='#584739',width=3)
+        for x in (15,e.width-16):screw(c,x,20)
+        for y,colour in ((21,'#ecdbbb'),(20,'#281a13')):
+            c.create_text(32,y,text=title,anchor='w',font=('Georgia',-22,'bold italic'),fill=colour)
+    c.bind('<Configure>',paint)
+    return c
 
 def cabinet(parent,title):
     c=tk.Canvas(parent,bg='#592d20',bd=0,highlightthickness=0)
     c.pack(fill='both',expand=True)
-    c.tile=tk.PhotoImage(master=c,data=veneer(),format='PPM')
     def paint(event):
         c.delete('grain')
         w,h=event.width,event.height
-        for x in range(0,w,512):
-            for y in range(0,h,128):
-                c.create_image(x,y,image=c.tile,anchor='nw',tags='grain')
+        tiles(c,'mahogany',w,h)
         for i,col in enumerate(('#241111','#cf9870','#8a5033','#693720')):
             c.create_line(i,h-i,i,i,w-i,i,fill=col,tags='grain')
             c.create_line(i,h-i-1,w-i-1,h-i-1,w-i-1,i,fill='#321815',tags='grain')
         for x in (16,w-16):
             for y in (16,h-16):
-                c.create_oval(x-5,y-5,x+5,y+5,fill='#c3af8b',outline='#231816',tags='grain')
-                c.create_line(x-3,y+2,x+3,y-2,width=2,fill='#5b4e3f',tags='grain')
+                screw(c,x,y)
         # Smoked glass with a grinning trace and angled horns.
         def polygon(coords,col):
             c.create_polygon(*coords,fill=col,tags='grain')
@@ -63,10 +77,19 @@ def cabinet(parent,title):
         for dy,col in ((3,'#28130e'),(1,'#985933'),(0,PAPER)):
             c.create_text(114,42+dy,text=title,font=('Georgia',-37,'bold italic'),fill=col,anchor='w',tags='grain')
         if w>935:
-            for n in range(11):
-                x=400+n*8
-                c.create_line(x,29,x,60,width=4,fill='#9e6341',capstyle='round',tags='grain')
-                c.create_line(x,27,x,58,width=4,fill='#261610',capstyle='round',tags='grain')
+            # Stamped faceplate beneath the speaker perforations.
+            if not hasattr(c,'plate'):
+                c.plate=tk.PhotoImage(master=c,width=170,height=48)
+                c.plate.tk.call(c.plate,'copy',material(c,'alloy'),'-from',0,0,170,48)
+            c.create_rectangle(397,16,572,69,fill='#231713',outline='#ad7858',tags='grain')
+            c.create_image(399,18,image=c.plate,anchor='nw',tags='grain')
+            c.create_line(399,65,399,18,568,18,fill='#ffebc8',tags='grain')
+            c.create_line(399,66,569,66,569,18,fill='#5e4c38',width=2,tags='grain')
+            for x in (412,555):screw(c,x,42)
+            for n in range(13):
+                x=430+n*9
+                for y,col in ((29,'#fbe7c9'),(27,'#514139'),(29,'#20191a')):
+                    c.create_line(x,y,x,57 if col=='#20191a' else y+30,width=5,fill=col,capstyle='round',tags='grain')
         # Polished metal edging reflecting the dark glass and the wood case.
         for i,colour in enumerate(('#301917','#b29176','#fff1d5','#7d6450','#473327')):
             c.create_line(12+i,h-13+i,12+i,77+i,w-12-i,77+i,w-12-i,h-13+i,fill=colour,tags='grain')
@@ -101,15 +124,19 @@ def deck(parent):
     return ttk.Notebook(parent,style='Deck.TNotebook')
 
 def binding(parent):
-    c=tk.Canvas(parent,bg=PAPER,height=24,highlightthickness=0)
+    c=tk.Canvas(parent,bg=PAPER,height=30,highlightthickness=0)
     c.pack(fill='x')
     def draw(event):
         c.delete('all')
+        tiles(c,'stock',event.width,30)
         c.create_rectangle(0,0,event.width,10,fill=BLACK,outline='')
         for x in range(26,event.width-10,32):
-            c.create_oval(x-5,11,x+5,21,fill='#392f28',outline='#c3a781')
+            c.create_oval(x-6,12,x+7,26,fill='#aa8055',outline='#fffcdd')
+            c.create_oval(x-5,13,x+5,24,fill='#392f28',outline='#c3a781')
             for dx,col in enumerate(('#31251e','#776658','#dbc9b0','#fff6e2','#bca994','#6b5948')):
-                c.create_line(x-3+dx,2,x-3+dx,16,fill=col)
+                c.create_line(x-3+dx,4,x-3+dx,20,fill=col,capstyle='round')
+            for y,colour in ((6,'#fffaeb'),(8,'#ead4b8'),(15,'#766252'),(16,'#4e4032')):
+                c.create_line(x-3,y,x+3,y,fill=colour)
     c.bind('<Configure>',draw)
 
 class Ledger(tk.Canvas):
@@ -183,6 +210,9 @@ class Ledger(tk.Canvas):
         w,h=self.winfo_width(),self.winfo_height()
         if w<50:return
         pen=Font(self,family='Segoe UI Semibold',size=-18)
+        tiles(self,'stock',w,h)
+        for y,col in enumerate(('#ac8966','#c7a67c','#ddbf94','#e5cda8','#f3deba')):
+            self.create_line(0,y,w,y,fill=col)
         # Thin layers along the bottom of the tear-off pad.
         for y in range(0,h,self.line):
             n=self.offset+y//self.line

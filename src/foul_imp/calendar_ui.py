@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from .imp_calendar import REPEATS, CalendarStore, import_entries, make_entry
 from .theme import SCREEN,GlassButton,tuner_style,BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
-from .cabinet import Ledger,cabinet,deck,nav_keys,binding,BLACK,GREEN,PLUM,INK,PAPER,LILAC,MINT
+from .cabinet import tiles,Ledger,cabinet,deck,nav_keys,binding,BLACK,GREEN,PLUM,INK,PAPER,LILAC,MINT
 from .windows import SingleInstance,instance_key
 
 
@@ -136,6 +136,11 @@ class ImpCalendar:
             colour=(GREEN,PLUM)[offset]
             band=tk.Frame(pane,bg=colour,padx=14,pady=7,relief='raised',bd=2)
             band.pack(fill='x')
+            for edge in (0,1):
+                seam=tk.Canvas(band,height=2,bg=colour,highlightthickness=0)
+                seam.place(relx=0,rely=edge,y=4 if edge else -4,relwidth=1,anchor='sw' if edge else 'nw')
+                seam.create_line(0,1,3000,1,dash=(5,4),fill='#130e11')
+                seam.create_line(0,0,3000,0,dash=(5,4),fill='#beac8e')
             number=tk.Label(band,bg='#171713',fg=PAPER,font=('Georgia',-41,'bold'),bd=3,relief='sunken',width=2,padx=5)
             number.pack(side='left',padx=(0,10))
             self.numbers.append(number)
@@ -147,8 +152,16 @@ class ImpCalendar:
             date_line=tk.Label(band,bg=colour,fg=(MINT,LILAC)[offset],font=('Segoe UI Semibold',-16))
             date_line.pack(anchor='w')
             self.dates.append(date_line)
-            row=tk.Frame(pane,bg=PAPER)
-            row.pack(fill='x',padx=13,pady=(14,6))
+            bank=tk.Frame(pane,bg='#ae9f86',bd=3,relief='raised')
+            bank.pack(fill='x')
+            back=tk.Canvas(bank,bg='#ae9f86',highlightthickness=0)
+            back.place(x=0,y=0,relwidth=1,relheight=1)
+            def brushed(e):
+                e.widget.delete('grain')
+                tiles(e.widget,'alloy',e.width,e.height)
+            back.bind('<Configure>',brushed)
+            row=tk.Frame(bank,bg='#ae9f86')
+            row.pack(fill='x',padx=10,pady=(9,6))
             title=tk.StringVar(self.root)
             clock=tk.StringVar(self.root)
             vital=tk.BooleanVar(self.root)
@@ -163,8 +176,8 @@ class ImpCalendar:
             entry.bind('<FocusIn>',lambda e,b=field:b.configure(highlightbackground=GREEN))
             entry.bind('<FocusOut>',lambda e,b=field:b.configure(highlightbackground='#b69774'))
             GlassButton(row,'+ Add',lambda day=offset:self.add_short(day),variant=('primary','violet')[offset]).pack(side='right')
-            options=tk.Frame(pane,bg=PAPER)
-            options.pack(fill='x',padx=13)
+            options=tk.Frame(bank,bg='#261d17',relief='sunken',bd=2)
+            options.pack(anchor='w',padx=10)
             def pick_time(variable=clock,anchor=options):
                 self.time_menu(anchor,variable)
             def pick_repeat(variable=repeat,anchor=options):
@@ -174,11 +187,11 @@ class ImpCalendar:
             buttons=[]
             for caption,command in [('Time',pick_time),('Repeat',pick_repeat),('Vital',lambda v=vital:v.set(not v.get()))]:
                 button=GlassButton(options,caption,command,variant='paper')
-                button.pack(side='left',padx=(0,6))
+                button.pack(side='left',padx=2)
                 buttons.append(button)
-            preview=ttk.Label(pane,foreground=colour,background=PAPER,font=('Segoe UI Semibold',-16),wraplength=360)
+            preview=tk.Label(bank,fg=(MINT,LILAC)[offset],bg='#1c1a19',anchor='w',padx=8,relief='sunken',bd=2,font=('Segoe UI Semibold',-16),wraplength=340)
             self.previews.append(preview)
-            preview.pack(fill='x',padx=16,pady=(6,8))
+            preview.pack(fill='x',padx=10,pady=(5,6))
             def update_preview(*args,label=preview,text=title,deadline=clock,day=offset,priority=vital,cadence=repeat,keys=buttons,ghost=hint):
                 if text.get():ghost.place_forget()
                 else:ghost.place(x=13,rely=.5,anchor='w')
@@ -352,6 +365,7 @@ class ImpCalendar:
     def render_days(self):
         sheet=self.month_sheet
         sheet.delete('all')
+        tiles(sheet,'stock',sheet.winfo_width(),sheet.winfo_height())
         w,h=sheet.winfo_width(),sheet.winfo_height()
         if w<5:return
         def label(x,y,text,size,colour=INK,command=None,font='Segoe UI Semibold'):

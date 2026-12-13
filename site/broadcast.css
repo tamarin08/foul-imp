@@ -54,3 +54,28 @@ details[open] summary:before{content:"−";background:#204e40;color:#adffbd;box-
 details p{padding-left:48px}
 @media(max-width:900px){header nav{flex-wrap:nowrap}header nav a{padding:7px 6px;flex:auto;text-align:center;font-size:clamp(12px,3.2vw,15px)}.grid{gap:36px}}
 @media(max-width:380px){header nav a{padding-inline:3px}}
+
+/* The same veneers, engraved plates and paper used by the Windows cabinet. */
+header,footer{
+  background:linear-gradient(#ffdaab23,#10040045),url(mahogany.png) #602d1f;
+  box-shadow:inset 0 2px #ffc89288,inset 0 -5px 7px #200d0a99;
+}
+footer{border-top:5px ridge #d5c3a1}
+.hero,#setup{border-block:5px ridge #aa8b6f}
+.hero{background:radial-gradient(ellipse at 76% 48%,#704d83cf,#25162aed 58%,#150f16fa),url(alloy.png)}
+#setup{background:linear-gradient(110deg,#27142bef,#563153dc),url(alloy.png)}
+#features,#help{background:linear-gradient(100deg,#fef7de55,#bc8a5033),url(stock.png)}
+#features article{background:linear-gradient(90deg,#74400e20,transparent 4%,transparent 98%,#77451224),url(stock.png)}
+#features article small,article h3{background:linear-gradient(95deg,var(--spine),#0002),var(--spine)}
+article h3{border-bottom:1px dashed #d8bc93;padding-bottom:14px}
+figcaption,#setup>div>small,.manual{
+  background:linear-gradient(#ffecd676,#fff2 47%,#0001 51%,#fff2),url(alloy.png);
+  color:#2c1911;text-shadow:0 1px #ffefce;border:2px outset #d3b893;
+  box-shadow:0 2px #311b1399,0 5px 10px #25130e44;border-radius:3px;
+}
+.manual,#setup>div>small{display:inline-block;padding:6px 12px}
+.manual:hover{color:#192d20;background-color:#bcf9bc;background-blend-mode:normal,soft-light}
+.manual:active{transform:translateY(2px);border-style:inset}
+.button:active{transform:translateY(3px);box-shadow:inset 0 3px 6px #14231677}
+#help summary:before{background-image:linear-gradient(#fff9,transparent 48%,#39190b26 50%,transparent),url(alloy.png)}
+#help details[open] summary:before{background:#204e40}

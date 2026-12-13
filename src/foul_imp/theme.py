@@ -106,12 +106,11 @@ def readable_controls(window):
 
 def title_strip(parent, text, *, warning=False, size=16):
     """Give small windows the same cabinet trim and title treatment."""
-    from .cabinet import veneer
+    from .cabinet import tiles
     frame=tk.Canvas(parent,bg=MAHOGANY,bd=0,height=size*3+13,highlightthickness=0)
-    frame.tile=tk.PhotoImage(master=frame,data=veneer(),format='PPM')
     def paint(event):
         frame.delete('all')
-        for x in range(0,event.width,512):frame.create_image(x,0,image=frame.tile,anchor='nw')
+        tiles(frame,'mahogany',event.width,event.height)
         for i,col in enumerate(('#201714','#958573','#eedcbb','#6e6256')):
             frame.create_line(0,event.height-1-i,event.width,event.height-1-i,fill=col)
         for y,col in ((2,'#1a0c06'),(0,AMBER if warning else TEXT)):
