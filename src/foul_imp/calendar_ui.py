@@ -9,7 +9,8 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from .imp_calendar import REPEATS, CalendarStore, import_entries, make_entry
-from .theme import station_header,broadcast_bands,imp_tv,GlassButton,tuner_style,BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
+from .theme import SCREEN,GlassButton,tuner_style,BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
+from .cabinet import cabinet,deck,nav_keys,binding,BLACK,GREEN,PLUM,INK,PAPER,LILAC,MINT
 from .windows import SingleInstance,instance_key
 
 
@@ -62,7 +63,7 @@ class ImpCalendar:
         root.iconbitmap(str(icon))
         root.configure(bg=BG)
         root.geometry(f'{min(1080,root.winfo_screenwidth()-60)}x{min(750,root.winfo_screenheight()-100)}')
-        root.minsize(min(810,root.winfo_screenwidth()-60),min(620,root.winfo_screenheight()-100))
+        root.minsize(min(960,root.winfo_screenwidth()-40),min(710,root.winfo_screenheight()-65))
         style=ttk.Style(root)
         style.theme_use('clam')
         style.configure('.',background=BG,foreground=TEXT,font=('Segoe UI',12))
@@ -79,31 +80,35 @@ class ImpCalendar:
         style.configure('CalendarDay.TButton',padding=(4,4),font=('Segoe UI',11))
         style.configure('Selected.CalendarDay.TButton',background='#436a52',foreground='#fff')
         readable_controls(root)
-        shell=ttk.Frame(root,padding=8)
-        shell.pack(fill='both',expand=True)
         tuner_style(style)
-        header=station_header(shell)
-        tk.Label(header,text='Imp Calendar',font=('Georgia',21,'bold'),fg=TEXT,bg=BG).pack(side='left')
-        broadcast_bands(shell)
-        self.undo_button=GlassButton(header,'Undo add',self.undo_add)
-        tk.Label(header,text='Find a date or task',bg=BG,fg=PURPLE,font=('Segoe UI',11)).pack(side='left',padx=(24,8))
+        surround,shell=cabinet(root,'Imp Calendar')
+        search=tk.Frame(surround,bg='#241818',bd=2,relief='sunken')
+        search.place(relx=1,x=-36,y=41,anchor='e')
+        tk.Label(search,text='Find',font=('Segoe UI Semibold',-17),fg=LILAC,bg=SCREEN,padx=12,pady=7).pack(side='left')
         self.query=tk.StringVar(self.root)
-        self.search_box=ttk.Entry(header,textvariable=self.query)
-        self.search_box.pack(side='left',fill='x',expand=True,padx=(0,12))
+        self.search_box=tk.Entry(search,textvariable=self.query,bg=SCREEN,fg=TEXT,insertbackground=MINT,
+                                 relief='flat',font=('Segoe UI',-18),width=18)
+        self.search_box.pack(side='left',fill='y')
+        tk.Label(search,text='Ctrl F',font=('Consolas',-14),fg=MINT,bg=SCREEN,padx=9).pack(side='left',fill='y')
         self.search_box.bind('<Return>',lambda event:self.go())
         self.search_box.bind('<Escape>',self.clear_search)
         self.search_box.bind('<Down>',lambda event:self.focus_results())
-        self.tabs=ttk.Notebook(shell)
-        self.tabs.pack(fill='both',expand=True)
-        self.short=ttk.Frame(self.tabs,padding=5)
-        self.full=ttk.Frame(self.tabs,padding=12)
+        header=tk.Frame(shell,bg=BLACK)
+        header.pack(fill='x',padx=12,pady=(10,0))
+        self.tabs=deck(shell)
+        self.short=tk.Frame(self.tabs,bg=BLACK,padx=10,pady=6)
+        self.full=ttk.Frame(self.tabs,padding=10)
         self.tabs.add(self.short,text='Today & Tomorrow')
         self.tabs.add(self.full,text='Year planner')
-        self.message=tk.StringVar(root,value='Enter to add    ·    Click a title to edit    ·    Ctrl+F to search    ·    Ctrl+1 / 2 for today / tomorrow')
-        ttk.Label(shell,textvariable=self.message,wraplength=960).pack(side='bottom',before=self.tabs,fill='x',pady=(8,0))
+        nav_keys(header,self.tabs)
+        self.undo_button=GlassButton(header,'Undo add',self.undo_add,variant='dark')
+        self.undo_timer=None
+        self.message=tk.StringVar(root,value='Enter to save     •     Click a title to edit     •     Ctrl + 1 or 2 to switch days')
+        tk.Label(shell,textvariable=self.message,bg=BLACK,fg='#ebd4b6',font=('Segoe UI',-16),anchor='w').pack(side='bottom',fill='x',padx=18,pady=(2,9))
+        self.tabs.pack(fill='both',expand=True)
         self.build_short()
         self.build_full()
-        self.tabs.bind('<<NotebookTabChanged>>',self.tab_changed)
+        self.tabs.bind('<<NotebookTabChanged>>',self.tab_changed,add='+')
         root.bind('<Control-f>',self.find)
         root.bind('<Control-z>',lambda e:self.undo_add() if self.last_add and self.tabs.index('current')==0 else None)
         root.bind('<Control-1>',lambda event:self.focus_short(0))
@@ -119,145 +124,201 @@ class ImpCalendar:
         self.agendas=[]
         self.repeats=[]
         style=ttk.Style(self.root)
-        style.configure('Agenda.TFrame',background=PANEL)
-        style.configure('Agenda.TCheckbutton',background=PANEL)
-        style.configure('Agenda.TLabel',background=PANEL,foreground=TEXT)
-        style.configure('Agenda.Readable.Treeview',rowheight=round(self.root.winfo_fpixels('1i')*.36),
-                        background=PANEL,fieldbackground=PANEL,borderwidth=0)
+        style.configure('Agenda.Readable.Treeview',rowheight=55,font=('Segoe UI Semibold',-18),
+                        background=PAPER,fieldbackground=PAPER,foreground=INK,borderwidth=0,relief='flat')
+        style.map('Agenda.Readable.Treeview',background=[('selected','#d2e2c4')],foreground=[('selected',INK)])
         self.dates=[]
         self.empty_states=[]
+        self.previews=[]
+        self.numbers=[]
+        self.counts=[]
         for offset in (0,1):
-            pane=ttk.Frame(self.short,padding=10,style='Agenda.TFrame')
-            pane.grid(row=0,column=offset,sticky='nsew',padx=(0,8) if offset==0 else (8,0))
-            accent=(PHOSPHOR,PURPLE)[offset]
-            heading=ttk.Label(pane,font=('Georgia',20,'bold'),foreground=TEXT,style='Agenda.TLabel')
+            pane=tk.Frame(self.short,bg=PAPER)
+            pane.grid(row=0,column=offset,sticky='nsew',padx=6)
+            binding(pane)
+            colour=(GREEN,PLUM)[offset]
+            band=tk.Frame(pane,bg=colour,padx=14,pady=9)
+            band.pack(fill='x')
+            number=tk.Label(band,bg=colour,fg=PAPER,font=('Georgia',-48,'bold'))
+            number.pack(side='left',padx=(0,10))
+            self.numbers.append(number)
+            count=tk.Label(band,bg=colour,fg=(MINT,LILAC)[offset],font=('Segoe UI Semibold',-16))
+            count.pack(side='right')
+            self.counts.append(count)
+            heading=tk.Label(band,bg=colour,fg=PAPER,font=('Georgia',-28,'bold italic'))
             heading.pack(anchor='w')
-            date_line=ttk.Label(pane,font=('Segoe UI Semibold',12),foreground=accent,style='Agenda.TLabel')
-            date_line.pack(anchor='w',pady=(1,10))
+            date_line=tk.Label(band,bg=colour,fg=(MINT,LILAC)[offset],font=('Segoe UI Semibold',-16))
+            date_line.pack(anchor='w')
             self.dates.append(date_line)
-            row=tk.Frame(pane,bg=PANEL)
-            row.pack(fill='x',pady=(0,5))
+            row=tk.Frame(pane,bg=PAPER)
+            row.pack(fill='x',padx=13,pady=(14,6))
             title=tk.StringVar(self.root)
             clock=tk.StringVar(self.root)
             vital=tk.BooleanVar(self.root)
-            entry=ttk.Entry(row,textvariable=title,width=10)
-            entry.pack(side='left',fill='x',expand=True,padx=(0,6))
-            GlassButton(row,'+ Add',lambda day=offset:self.add_short(day),variant='primary').pack(side='right')
-            options=ttk.Frame(pane,style="Agenda.TFrame")
-            options.pack(fill='x',pady=4)
             repeat=tk.StringVar(self.root,value='Once')
             self.repeats.append(repeat)
-            ttk.Combobox(options,textvariable=repeat,values=REPEATS,state='readonly',width=9).pack(side='left',padx=(0,6))
-            time_box=time_picker(options,clock)
-            time_box.pack(side='left',padx=(0,10))
-            time_box.configure(width=8)
-            time_box.bind('<FocusIn>',lambda e:e.widget.selection_range(0,'end'))
-            ttk.Checkbutton(options,text='Vital',variable=vital,style='Agenda.TCheckbutton').pack(side='left')
-            preview=ttk.Label(pane,text='Repeat   ·   Time   ·   Priority',wraplength=345,foreground=PHOSPHOR,style='Agenda.TLabel')
-            preview.pack(fill='x')
-            def update_preview(*args,label=preview,text=title,deadline=clock,day=offset,priority=vital,cadence=repeat):
+            field=tk.Frame(row,bg='#fffaf0',highlightbackground='#b69774',highlightthickness=1)
+            field.pack(side='left',fill='both',expand=True,padx=(0,7))
+            entry=tk.Entry(field,textvariable=title,width=10,font=('Segoe UI',-19),bg='#fffaf0',fg=INK,insertbackground=GREEN,bd=0)
+            entry.pack(fill='both',expand=True,padx=9,pady=4)
+            hint=tk.Label(field,text='Add a task…',bg='#fffaf0',fg='#7a6956',font=('Segoe UI',-18))
+            hint.bind('<Button-1>',lambda event,e=entry:e.focus_set())
+            entry.bind('<FocusIn>',lambda e,b=field:b.configure(highlightbackground=GREEN))
+            entry.bind('<FocusOut>',lambda e,b=field:b.configure(highlightbackground='#b69774'))
+            GlassButton(row,'+ Add',lambda day=offset:self.add_short(day),variant=('primary','violet')[offset]).pack(side='right')
+            options=tk.Frame(pane,bg=PAPER)
+            options.pack(fill='x',padx=13)
+            def pick_time(variable=clock,anchor=options):
+                self.time_menu(anchor,variable)
+            def pick_repeat(variable=repeat,anchor=options):
+                menu=tk.Menu(anchor,tearoff=False,font=('Segoe UI',12))
+                for name in REPEATS:menu.add_radiobutton(label=name,variable=variable,value=name)
+                menu.tk_popup(anchor.winfo_rootx()+95,anchor.winfo_rooty()+anchor.winfo_height())
+            buttons=[]
+            for caption,command in [('Time',pick_time),('Repeat',pick_repeat),('Vital',lambda v=vital:v.set(not v.get()))]:
+                button=GlassButton(options,caption,command,variant='paper')
+                button.pack(side='left',padx=(0,6))
+                buttons.append(button)
+            preview=ttk.Label(pane,foreground=colour,background=PAPER,font=('Segoe UI Semibold',-16),wraplength=360)
+            self.previews.append(preview)
+            preview.pack(fill='x',padx=16,pady=(6,8))
+            def update_preview(*args,label=preview,text=title,deadline=clock,day=offset,priority=vital,cadence=repeat,keys=buttons,ghost=hint):
+                if text.get():ghost.place_forget()
+                else:ghost.place(x=13,rely=.5,anchor='w')
+                keys[0].set_text(deadline.get() or 'Time')
+                keys[1].set_text('Repeat' if cadence.get()=='Once' else cadence.get())
+                keys[2].variant='warning' if priority.get() else 'paper'
+                keys[2].draw()
                 self.preview_capture(label,text.get(),deadline.get(),day,cadence.get())
-                if priority.get():
-                    label.configure(text=label.cget('text')+' · Ultra Vital')
-            for value in (title,clock,vital,repeat):
-                value.trace_add('write',update_preview)
+                if priority.get():label.configure(text=label.cget('text')+' · Vital')
+            for value in (title,clock,vital,repeat):value.trace_add('write',update_preview)
+            update_preview()
+            tk.Frame(pane,bg='#bea17f',height=2).pack(fill='x',padx=12)
             agenda=self.entry_list(pane)
             agenda.configure(style='Agenda.Readable.Treeview',show='')
-            empty=tk.Frame(agenda,bg=PANEL)
-            imp_tv(empty,45,('#9482ac','#9582a6')[offset],sleeping=bool(offset)).pack()
-            tk.Label(empty,text=('Try “Book dentist at 2 pm”','Try “Walk at 8 am daily”')[offset],
-                     font=('Segoe UI',11),fg=PURPLE,bg=PANEL).pack(pady=5)
+            agenda.column('time',width=108,anchor='center')
+            agenda.column('status',width=60,anchor='center')
+            agenda.tag_configure('alternate',background='#f3e3be')
+            agenda.tag_configure('vital',foreground='#922d25')
+            agenda.tag_configure('done',foreground='#706452')
+            empty=tk.Frame(agenda,bg=PAPER)
+            tk.Label(empty,text='Nothing booked',font=('Georgia',-24,'italic'),fg=colour,bg=PAPER).pack()
+            tk.Label(empty,text=('Try “Lunch at noon”','Try “Walk at 8 am daily”')[offset],font=('Segoe UI',-17),fg=INK,bg=PAPER).pack(pady=5)
             self.empty_states.append(empty)
-            agenda.heading('status',text='Action')
-            agenda.heading('name',text='Task or event')
             agenda.bind('<Double-1>',lambda event:'break')
             agenda.bind('<Button-1>',lambda event,tree=agenda:self.click_completion(event,tree))
             agenda.bind('<space>',lambda event,tree=agenda:self.mark_done(tree))
             agenda.bind('<Return>',lambda event,tree=agenda:self.open_agenda_item(None,tree))
-            for field in (entry,time_box):
+            for field in (entry,):
                 field.bind('<Return>',lambda event,day=offset:self.add_short(day))
             self.agendas.append((heading,entry,title,clock,vital,agenda))
         self.short_title_box=self.agendas[0][1]
 
-    def build_full(self):
-        search=ttk.Frame(self.full)
-        search.pack(fill='x',pady=(0,8))
-        ttk.Button(search,text='Import ICS / CSV…',command=self.import_file).pack(side='right')
-        self.full_repeat=tk.StringVar(self.root,value='Once')
-        ttk.Label(search,text='Repeat task').pack(side='left',padx=(0,6))
-        ttk.Combobox(search,textvariable=self.full_repeat,values=REPEATS,state='readonly',width=12).pack(side='left')
-        self.query.trace_add('write',self.search_changed)
-        content=ttk.Frame(self.full)
-        content.pack(fill='both',expand=True)
-        left=ttk.Frame(content)
-        left.pack(side='left',fill='y',padx=(0,12))
-        year_nav=ttk.Frame(left)
-        year_nav.pack(fill='x')
-        ttk.Button(year_nav,text='‹ Year',command=lambda:self.step_year(-1)).pack(side='left')
-        self.year_label=ttk.Label(year_nav,font=('Segoe UI Semibold',14),anchor='center')
-        self.year_label.pack(side='left',fill='x',expand=True)
-        ttk.Button(year_nav,text='Year ›',command=lambda:self.step_year(1)).pack(side='right')
-        self.months=ttk.Frame(left)
-        self.months.pack(fill='x',pady=6)
-        for month in range(1,13):
-            cell=ttk.Button(self.months,text=calendar.month_abbr[month],width=5,
-                            command=lambda m=month:self.select_day(self.day.replace(month=m,day=1)))
-            cell.grid(row=(month-1)//4,column=(month-1)%4,padx=1,pady=1,sticky='ew')
-        month_nav=ttk.Frame(left)
-        month_nav.pack(fill='x',pady=4)
-        ttk.Button(month_nav,text='‹',width=3,command=lambda:self.step_month(-1)).pack(side='left')
-        ttk.Button(month_nav,text='›',width=3,command=lambda:self.step_month(1)).pack(side='right')
-        self.month_name=ttk.Label(month_nav,font=('Segoe UI Semibold',13),foreground=PHOSPHOR)
-        self.month_name.pack(expand=True)
-        self.grid=ttk.Frame(left)
-        self.grid.pack()
-        ttk.Button(left,text='Today',command=lambda:self.select_day(date.today())).pack(anchor='w',pady=8)
+    def time_menu(self,anchor,variable):
+        box=tk.Toplevel(self.root)
+        box.title('Time')
+        box.configure(bg=BLACK,padx=12,pady=12)
+        box.transient(self.root)
+        box.geometry(f'+{min(anchor.winfo_rootx(),self.root.winfo_screenwidth()-340)}+{min(anchor.winfo_rooty()+40,self.root.winfo_screenheight()-305)}')
+        value=tk.StringVar(box,value=variable.get())
+        field=ttk.Entry(box,textvariable=value,width=17,font=('Segoe UI',14))
+        field.pack(fill='x',pady=(0,8))
+        field.focus_set()
+        field.select_range(0,'end')
+        def save(text):
+            from .imp_calendar import clock_value
+            try:
+                if re.fullmatch(r'[1-9]|1[0-2]',text.strip()):raise ValueError
+                variable.set(display_time(clock_value(text)))
+            except ValueError:
+                message.configure(text='Use 5 pm or 17:00')
+                return
+            box.destroy()
+        message=tk.Label(box,text='Try 2:30 pm or 14:30',bg=BLACK,fg=PAPER)
+        message.pack()
+        grid=tk.Frame(box,bg=BLACK)
+        grid.pack()
+        for i,t in enumerate(('8 am','Noon','5 pm','Any time','Save')):
+            GlassButton(grid,t,lambda t=t:save(value.get() if t=='Save' else '' if t=='Any time' else t),
+                        variant='primary' if t=='Save' else 'standard').grid(row=i//3,column=i%3,padx=2,pady=3)
+        field.bind('<Return>',lambda e:save(value.get()))
+        box.bind('<Escape>',lambda e:box.destroy())
+        box.grab_set()
 
-        right=ttk.Frame(content)
+    def build_full(self):
+        self.query.trace_add('write',self.search_changed)
+        left=tk.Frame(self.full,bg=PAPER,padx=10,pady=8)
+        left.pack(side='left',fill='y',padx=(0,14))
+        self.month_sheet=tk.Canvas(left,bg=PAPER,highlightthickness=0,width=330,height=320,takefocus=True)
+        self.month_sheet.pack(fill='both',expand=True)
+        self.month_sheet.bind('<Configure>',lambda e:self.render_days())
+        for key,delta in [('Left',-1),('Right',1),('Up',-7),('Down',7)]:
+            self.month_sheet.bind('<'+key+'>',lambda e,n=delta:self.select_day(self.day+timedelta(days=n)))
+        tools=tk.Frame(left,bg=PAPER)
+        tools.pack(fill='x',pady=(6,0))
+        GlassButton(tools,'Today',lambda:self.select_day(date.today()),variant='paper').pack(side='left')
+        GlassButton(tools,'Import ICS / CSV',self.import_file,variant='paper').pack(side='right')
+        right=tk.Frame(self.full,bg=BLACK)
         right.pack(side='left',fill='both',expand=True)
-        self.day_heading=ttk.Label(right,font=('Segoe UI Semibold',14),foreground=PHOSPHOR)
-        self.day_heading.pack(anchor='w')
+        self.day_heading=tk.Label(right,font=('Georgia',-23,'bold italic'),anchor='w',fg=MINT,bg=BLACK)
+        self.day_heading.pack(fill='x',pady=(0,5))
+        editor=tk.Frame(right,bg='#302637',padx=10,pady=8)
+        editor.pack(side='bottom',fill='x')
+        actions=tk.Frame(right,bg=BLACK)
+        actions.pack(side='bottom',fill='x',pady=6)
+        for name,fn in [('Edit',self.edit),('Done',lambda:self.mark_done(self.events)),('Remove',self.remove)]:
+            GlassButton(actions,name,fn,variant='dark').pack(side='left',padx=(0,4))
         self.events=self.entry_list(right,show_date=True)
-        self.events.bind('<Double-1>',lambda event:self.go() if self.query.get() else self.edit())
-        self.events.bind('<Return>',lambda event:self.go())
-        actions=ttk.Frame(right)
-        actions.pack(fill='x',pady=5)
-        ttk.Button(actions,text='Edit selected',command=self.edit).pack(side='left',padx=(0,5))
-        ttk.Button(actions,text='Mark task done',command=lambda:self.mark_done(self.events)).pack(side='left',padx=(0,5))
-        ttk.Button(actions,text='Remove',command=self.remove).pack(side='left')
-        self.form_heading=ttk.Label(right,text='Add an event')
+        self.events.column('date',width=140)
+        self.events.column('time',width=128)
+        self.events.bind('<Double-1>',lambda event:self.edit())
+        self.events.bind('<Return>',lambda event:self.edit())
+        self.events.bind('<Delete>',lambda event:self.remove())
+        self.form_heading=tk.Label(editor,text='Add an event',font=('Segoe UI Semibold',-17),bg='#302637',fg=LILAC)
         self.form_heading.pack(anchor='w')
         self.full_title=tk.StringVar(self.root)
         self.full_time=tk.StringVar(self.root)
         self.full_task=tk.BooleanVar(self.root)
         self.full_vital=tk.BooleanVar(self.root)
         self.full_cutoff=tk.StringVar(self.root)
-        self.full_title_box=ttk.Entry(right,textvariable=self.full_title)
-        self.full_title_box.pack(fill='x',pady=4)
-        options=ttk.Frame(right)
+        self.full_repeat=tk.StringVar(self.root,value='Once')
+        self.full_title_box=tk.Entry(editor,textvariable=self.full_title,bg='#fffaf0',fg=INK,font=('Segoe UI',-18),relief='flat')
+        self.full_title_box.pack(fill='x',pady=4,ipady=4)
+        options=tk.Frame(editor,bg='#302637')
         options.pack(fill='x')
-        ttk.Label(options,text='Time').pack(side='left',padx=(0,4))
+        def caption(text):
+            tk.Label(options,text=text,bg='#302637',fg=PAPER,font=('Segoe UI',-16)).pack(side='left',padx=(0,6))
+        caption('Time')
         time_box=time_picker(options,self.full_time)
-        time_box.pack(side='left',padx=(0,5))
-        ttk.Checkbutton(options,text='Send as task',variable=self.full_task).pack(side='left')
-        ttk.Checkbutton(options,text='Ultra Vital',variable=self.full_vital).pack(side='left',padx=5)
-        cutoff=ttk.Frame(right)
-        cutoff.pack(fill='x',pady=(4,0))
-        ttk.Label(cutoff,text='Focus cutoff').pack(side='left',padx=(0,5))
+        time_box.pack(side='left',padx=(0,9))
+        caption('Repeat')
+        ttk.Combobox(options,textvariable=self.full_repeat,values=REPEATS,state='readonly',width=11).pack(side='left')
+        toggles=tk.Frame(editor,bg='#302637')
+        toggles.pack(fill='x',pady=4)
+        cutoff=tk.Frame(editor,bg='#302637')
         cutoff_box=time_picker(cutoff,self.full_cutoff)
-        cutoff_box.pack(side='left',padx=(0,7))
-        ttk.Label(cutoff,text='Alarm 30 min before cutoff',foreground=PURPLE).pack(side='left')
-        submit=ttk.Frame(right)
-        submit.pack(fill='x',pady=5)
-        self.save_button=ttk.Button(submit,text='Add event',command=self.add_full,style='Action.Readable.TButton')
+        cutoff_box.pack(side='left')
+        tk.Label(cutoff,text='Cutoff  ·  alarm 30 min earlier',bg='#302637',fg=PAPER,font=('Segoe UI',-16)).pack(side='left',padx=6)
+        def priority(*args):
+            if self.full_vital.get():cutoff.pack(after=toggles,fill='x')
+            else:
+                cutoff.pack_forget()
+                self.full_cutoff.set('')
+        self.full_vital.trace_add('write',priority)
+        for text,var in [('Send as task',self.full_task),('Ultra Vital',self.full_vital)]:
+            tk.Checkbutton(toggles,text=text,variable=var,bg='#302637',fg=PAPER,selectcolor=GREEN,activebackground=PLUM,
+                           activeforeground=PAPER,font=('Segoe UI',-16)).pack(side='left')
+        submit=tk.Frame(editor,bg='#302637')
+        submit.pack(fill='x',pady=(4,0))
+        self.save_button=GlassButton(submit,'Add event',self.add_full,variant='primary')
         self.save_button.pack(side='left',padx=(0,5))
-        ttk.Button(submit,text='Clear',command=self.clear_form).pack(side='left')
+        GlassButton(submit,'Clear',self.clear_form,variant='dark').pack(side='left')
         for field in (self.full_title_box,time_box,cutoff_box):
             field.bind('<Return>',lambda event:self.add_full())
 
     def entry_list(self,parent,show_date=False):
-        frame=ttk.Frame(parent)
-        frame.pack(fill='both',expand=True,pady=(4,0))
+        frame=tk.Frame(parent,bg=PAPER if not show_date else BLACK)
+        frame.pack(fill='both',expand=True,pady=(0,0))
         columns=('date','time','name','status') if show_date else ('time','name','status')
         tree=ttk.Treeview(frame,columns=columns,show='headings',height=4 if show_date else 6,
                           selectmode='browse',style='Readable.Treeview')
@@ -278,6 +339,7 @@ class ImpCalendar:
                 scroll.pack(before=tree,side='right',fill='y')
         tree.configure(yscrollcommand=update_scroll)
         tree.pack(fill='both',expand=True)
+        if show_date:return tree
         detail=ttk.Label(parent,justify='left',foreground=TEXT)
         def show_detail(event=None):
             selected=self.selected(tree)
@@ -301,21 +363,37 @@ class ImpCalendar:
             self.render_lists()
 
     def render_days(self):
-        self.year_label.configure(text=str(self.day.year))
-        self.month_name.configure(text=self.day.strftime('%B'))
-        for widget in self.grid.winfo_children():
-            widget.destroy()
-        for col,name in enumerate(calendar.day_abbr):
-            ttk.Label(self.grid,text=name,anchor='center').grid(row=0,column=col,sticky='ew')
+        sheet=self.month_sheet
+        sheet.delete('all')
+        w,h=sheet.winfo_width(),sheet.winfo_height()
+        if w<5:return
+        def label(x,y,text,size,colour=INK,command=None,font='Segoe UI Semibold'):
+            ident=sheet.create_text(x,y,text=text,fill=colour,font=(font,-size))
+            if command:sheet.tag_bind(ident,'<Button-1>',lambda e:command())
+        def tile(x,y,width,height,text,command,selected=False):
+            tag='tile%d-%d'%(x,y)
+            sheet.create_rectangle(x-width/2+1,y-height/2+1,x+width/2-1,y+height/2-1,
+                                   fill=GREEN if selected else '#f1dfba',outline='',tags=tag)
+            sheet.create_text(x,y,text=text,font=('Segoe UI Semibold',-16),fill=PAPER if selected else INK,tags=tag)
+            sheet.tag_bind(tag,'<Button-1>',lambda e:command())
+        label(w/2,21,self.day.year,29,GREEN,font='Georgia')
+        for d,x in ((-1,24),(1,w-24)):
+            tile(x,21,46,36,'‹' if d<0 else '›',lambda d=d:self.step_year(d))
+        for m in range(12):
+            tile((m%6+.5)*w/6,65+(m//6)*34,w/6,34,calendar.month_abbr[m+1],
+                 lambda m=m:self.select_day(self.day.replace(month=m+1,day=1)),m+1==self.day.month)
+        label(w/2,143,self.day.strftime('%B'),25,PLUM,font='Georgia')
+        for i,day in enumerate(calendar.day_abbr):label((i+.5)*w/7,178,day,15,GREEN)
         dates={entry.day for entry in self.entries}
-        for row,week in enumerate(calendar.Calendar().monthdayscalendar(self.day.year,self.day.month),1):
-            for col,number in enumerate(week):
-                if number:
-                    day=self.day.replace(day=number)
-                    caption=str(number)+(' •' if day.isoformat() in dates else '')
-                    style='Selected.CalendarDay.TButton' if self.day==day else 'CalendarDay.TButton'
-                    ttk.Button(self.grid,text=caption,width=4,style=style,command=lambda selected=day:self.select_day(selected)).grid(
-                        row=row,column=col,padx=1,pady=1)
+        height=(h-198)/6
+        for row,week in enumerate(calendar.Calendar().monthdayscalendar(self.day.year,self.day.month)):
+            for col,num in enumerate(week):
+                if not num:continue
+                day=self.day.replace(day=num)
+                x,y=(col+.5)*w/7,195+(row+.5)*height
+                tile(x,y,w/7,height,str(num),lambda d=day:self.select_day(d),day==self.day)
+                if day.isoformat() in dates:
+                    sheet.create_oval(x+13,y-9,x+18,y-4,fill=LILAC if day==self.day else PLUM,outline='',state='disabled')
 
     def render_lists(self):
         for offset,(heading,_,_,_,_,agenda) in enumerate(self.agendas):
@@ -324,7 +402,9 @@ class ImpCalendar:
             pending=sum(entry.task and not entry.done for entry in entries)
             count=f' · {pending} open' if pending else ''
             heading.configure(text=('Today','Tomorrow')[offset])
-            self.dates[offset].configure(text=f'{day:%A, %b %d}{count}'.upper())
+            self.dates[offset].configure(text=day.strftime('%A  /  %B'))
+            self.numbers[offset].configure(text=day.strftime('%d'))
+            self.counts[offset].configure(text=f'{pending} open' if pending else '')
             if entries:
                 self.empty_states[offset].place_forget()
             else:
@@ -334,12 +414,13 @@ class ImpCalendar:
 
     def render_results(self):
         query=self.query.get().strip().casefold()
+        self.events.configure(displaycolumns=('date','time','name') if query else ('time','name','status'))
         self.day_heading.configure(text='Search results' if query else self.day.strftime('%A, %B %d'))
         events=(entry for entry in self.entries if (query in f'{entry.title} {entry.day} {entry.clock}'.casefold()
                 if query else entry.day==self.day.isoformat()))
         self.fill_list(self.events,events,True)
         if query and not self.events.get_children():
-            self.day_heading.configure(text='Enter a date or weekday · Esc for today')
+            self.day_heading.configure(text='No matches  ·  Esc to clear')
 
     @staticmethod
     def fill_list(tree,entries,show_date=False):
@@ -349,7 +430,9 @@ class ImpCalendar:
             status=('Done' if entry.done else f'Focus {entry.cutoff}' if entry.cutoff else
                     'Ultra Vital' if entry.vital else 'Task' if entry.task else 'Event')
             if not show_date and entry.task and not entry.done:
-                status='☐ Done'
+                status="☐"
+            if not show_date and entry.done:status="✓"
+            if not show_date and not entry.task:status="–"
             values=(display_time(entry.clock) or 'All day',('↻ ' if entry.repeat!='Once' else '')+('Vital · ' if entry.vital else '')+entry.title,status)
             tags=('alternate',) if index%2 else ()
             tags+=('done',) if entry.done else ('vital',) if entry.vital else ()
@@ -367,7 +450,8 @@ class ImpCalendar:
     def select_day(self,day):
         if day!=self.day:
             fields=(self.full_title,self.full_time,self.full_task,self.full_vital,self.full_cutoff,self.full_repeat)
-            if not self.edit_id:self.drafts[self.day]=[field.get() for field in fields]
+            if not self.edit_id and any((self.full_title.get(),self.full_time.get(),self.full_cutoff.get(),self.full_task.get(),self.full_vital.get(),self.full_repeat.get()!='Once')):
+                self.drafts[self.day]=[field.get() for field in fields]
             self.day=day
             self.clear_form()
             for field,value in zip(fields,self.drafts.pop(day,())):field.set(value)
@@ -454,7 +538,7 @@ class ImpCalendar:
                 if entry.repeat!='Once':message+='  ·  '+entry.repeat
             except ValueError as error:
                 message=str(error)
-        label.configure(text=message or "Repeat   ·   Time   ·   Priority")
+        label.configure(text=message or ("Today" if not offset else "Tomorrow")+"  ·  Any time")
 
     def add_short(self,offset):
         _,field,title,clock,vital,_=self.agendas[offset]
@@ -463,6 +547,8 @@ class ImpCalendar:
             self.store.save(entry)
             self.last_add=entry
             self.undo_button.pack(side='right')
+            if self.undo_timer:self.root.after_cancel(self.undo_timer)
+            self.undo_timer=self.root.after(12000,self.expire_undo)
             title.set('')
             clock.set('')
             vital.set(False)
@@ -470,6 +556,12 @@ class ImpCalendar:
             field.focus_set()
             self.message.set('Added for '+entry.day+'  '+display_time(entry.clock)+'    ·    Ctrl+Z to undo')
         return self.change(add)
+
+    def expire_undo(self):
+        self.last_add=None
+        self.undo_button.pack_forget()
+        self.undo_timer=None
+        if self.message.get().startswith('Added for '):self.message.set('Enter to save     •     Click a title to edit     •     Ctrl + F to search')
 
     def undo_add(self):
         def undo():
@@ -500,7 +592,7 @@ class ImpCalendar:
         self.full_vital.set(False)
         self.full_cutoff.set('')
         self.form_heading.configure(text='Add an event')
-        self.save_button.configure(text='Add event')
+        self.save_button.set_text('Add event')
 
     def edit(self):
         entry=self.selected(self.events)
@@ -516,7 +608,7 @@ class ImpCalendar:
         self.full_vital.set(bool(entry.vital))
         self.full_cutoff.set(display_time(entry.cutoff))
         self.form_heading.configure(text='Edit the selected event')
-        self.save_button.configure(text='Save changes')
+        self.save_button.set_text('Save changes')
         self.full_title_box.focus_set()
 
     def open_agenda_item(self,event,tree):
@@ -582,6 +674,7 @@ class ImpCalendar:
         return 'break'
 
     def close(self):
+        if self.undo_timer:self.root.after_cancel(self.undo_timer)
         self.root.after_cancel(self.poll)
         self.root.destroy()
 

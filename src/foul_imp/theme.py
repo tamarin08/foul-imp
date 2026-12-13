@@ -140,7 +140,7 @@ class PetScreen(tk.Canvas):
 
 class GlassButton(tk.Canvas):
     def __init__(self,parent,text,command,variant='standard',**kw):
-        self.font=tkfont.Font(family='Segoe UI Semibold',size=11)
+        self.font=tkfont.Font(family='Segoe UI Semibold',size=-18)
         self.variant=variant
         self.caption=text;self.command=command;self.hover=False;self.down=False
         width=self.font.measure(text)+30;height=self.font.metrics('linespace')+18
@@ -170,26 +170,36 @@ class GlassButton(tk.Canvas):
         return 'break'
 
     def set_text(self,text):
+        if self.caption==text:return
         self.caption=text;self.configure(width=self.font.measure(text)+30);self.draw()
 
     def draw(self):
         self.delete('all');w=max(int(self.cget('width')),self.winfo_width());h=max(int(self.cget('height')),self.winfo_height());r=7
         focused=self.focus_get()==self
-        surface,glass,edge,ink={
-            'standard':('#e4d2b2','#fff1d4','#897861',SCREEN),
-            'primary':(PHOSPHOR,'#d1ffc2','#669c5a',SCREEN),
-            'warning':('#452a22','#5b392c','#8c664c',AMBER),
+        face,top,edge,ink={
+            'standard':('#dfc9a4','#fffae8','#907958',SCREEN),
+            'primary':('#74d695','#dbffde','#357456','#10291d'),
+            'warning':('#78402d','#a65d43','#462117',TEXT),
+            'lit':('#315344','#406854','#12231e',PHOSPHOR),
+            'dark':('#342e2c','#554944','#181210',TEXT),
+            'paper':('#eddbb8','#fff5df','#bba684','#453327'),
+            'violet':('#b399c9','#eddbff','#826098','#26162d'),
         }[self.variant]
-        outline=PURPLE if focused else TEXT if self.hover else edge
-        points=[r,1,w-r,1,w-1,1,w-1,r,w-1,h-r,w-1,h-1,w-r,h-1,r,h-1,1,h-1,1,h-r,1,r,1,1]
-        self.create_polygon(points,smooth=True,splinesteps=16,fill=glass if self.down or self.hover else surface,outline=outline,width=1)
-
-        if not self.down:
-            self.create_line(6,3,w-6,3,fill=glass,width=2)
-            self.create_line(5,h-3,w-5,h-3,fill=edge,width=3)
-        else:
-            self.create_line(5,3,w-5,3,fill=edge,width=2)
-        self.create_text(w//2,h//2+(1 if self.down else 0),text=self.caption,fill=ink,font=self.font)
+        def rgb(col):return bytes.fromhex(col[1:])
+        def blend(a,b,k):
+            return '#%02x%02x%02x'%tuple(int(x+(y-x)*k) for x,y in zip(rgb(a),rgb(b)))
+        rim=PURPLE if focused else top if self.hover else edge
+        for y in range(h):
+            inset=(6,3,2,1,1,0)[min(y,h-y-1,5)]
+            t=y/h
+            if y in (0,h-1):colour=rim
+            elif self.down:colour=blend(edge,face,min(1,t*4))
+            elif y>=h-4:colour=edge
+            else:colour=blend(top,face,min(1,t*1.7))
+            self.create_line(inset,y,w-inset,y,fill=colour)
+        self.create_line(1,5,1,h-6,fill=rim)
+        self.create_line(w-2,5,w-2,h-6,fill=edge)
+        self.create_text(w//2,h//2+(1 if self.down else -1),text=self.caption,fill=ink,font=self.font)
 
 
 class PortraitButton(tk.Canvas):

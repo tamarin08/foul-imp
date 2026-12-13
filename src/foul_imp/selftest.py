@@ -430,8 +430,7 @@ def run(report_path):
                 view.agendas[0][2].set('Today entry')
                 view.add_short(0)
                 view.agendas[1][2].set('Tomorrow entry before 5 PM')
-                assert any('5:00 PM' in widget.cget('text') for widget in
-                           view.agendas[1][0].master.winfo_children() if isinstance(widget,tk.ttk.Label))
+                assert '5:00 PM' in view.previews[1].cget('text')
                 view.agendas[1][4].set(True)
                 view.add_short(1)
                 assert len(view.agendas[0][-1].get_children())==len(view.agendas[1][-1].get_children())==1
