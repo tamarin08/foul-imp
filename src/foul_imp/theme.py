@@ -82,6 +82,8 @@ def tuner_style(style):
                     bordercolor=BG,lightcolor=RIM,darkcolor=BG)
     style.configure('Readable.Treeview',borderwidth=0,bordercolor=BG,lightcolor=BG,darkcolor=BG)
     style.configure('Readable.Treeview.Heading',borderwidth=0,lightcolor=PANEL,darkcolor=PANEL,bordercolor=PANEL)
+    from .hardware import controls
+    controls(style)
 
 
 def readable_controls(window):
@@ -104,10 +106,17 @@ def readable_controls(window):
 
 def title_strip(parent, text, *, warning=False, size=16):
     """Give small windows the same cabinet trim and title treatment."""
-    frame=tk.Frame(parent,bg=MAHOGANY,highlightthickness=1,highlightbackground=BEZEL)
-    tk.Frame(frame,bg=AMBER if warning else '#ba82ec',height=3).pack(fill='x')
-    tk.Label(frame,text=text,bg=MAHOGANY,fg=AMBER if warning else TEXT,
-             font=('Georgia',size,'bold'),anchor='w',padx=16,pady=10).pack(fill='x')
+    from .cabinet import veneer
+    frame=tk.Canvas(parent,bg=MAHOGANY,bd=0,height=size*3+13,highlightthickness=0)
+    frame.tile=tk.PhotoImage(master=frame,data=veneer(),format='PPM')
+    def paint(event):
+        frame.delete('all')
+        for x in range(0,event.width,512):frame.create_image(x,0,image=frame.tile,anchor='nw')
+        for i,col in enumerate(('#201714','#958573','#eedcbb','#6e6256')):
+            frame.create_line(0,event.height-1-i,event.width,event.height-1-i,fill=col)
+        for y,col in ((2,'#1a0c06'),(0,AMBER if warning else TEXT)):
+            frame.create_text(14,event.height//2+y-2,text=text,fill=col,font=('Georgia',size,'bold italic'),anchor='w')
+    frame.bind('<Configure>',paint)
     frame.pack(fill='x')
     return frame
 
@@ -176,30 +185,16 @@ class GlassButton(tk.Canvas):
     def draw(self):
         self.delete('all');w=max(int(self.cget('width')),self.winfo_width());h=max(int(self.cget('height')),self.winfo_height());r=7
         focused=self.focus_get()==self
-        face,top,edge,ink={
-            'standard':('#dfc9a4','#fffae8','#907958',SCREEN),
-            'primary':('#74d695','#dbffde','#357456','#10291d'),
-            'warning':('#78402d','#a65d43','#462117',TEXT),
-            'lit':('#315344','#406854','#12231e',PHOSPHOR),
-            'dark':('#342e2c','#554944','#181210',TEXT),
-            'paper':('#eddbb8','#fff5df','#bba684','#453327'),
-            'violet':('#b399c9','#eddbff','#826098','#26162d'),
-        }[self.variant]
-        def rgb(col):return bytes.fromhex(col[1:])
-        def blend(a,b,k):
-            return '#%02x%02x%02x'%tuple(int(x+(y-x)*k) for x,y in zip(rgb(a),rgb(b)))
-        rim=PURPLE if focused else top if self.hover else edge
-        for y in range(h):
-            inset=(6,3,2,1,1,0)[min(y,h-y-1,5)]
-            t=y/h
-            if y in (0,h-1):colour=rim
-            elif self.down:colour=blend(edge,face,min(1,t*4))
-            elif y>=h-4:colour=edge
-            else:colour=blend(top,face,min(1,t*1.7))
-            self.create_line(inset,y,w-inset,y,fill=colour)
-        self.create_line(1,5,1,h-6,fill=rim)
-        self.create_line(w-2,5,w-2,h-6,fill=edge)
-        self.create_text(w//2,h//2+(1 if self.down else -1),text=self.caption,fill=ink,font=self.font)
+        from .hardware import cap,COLOURS
+        self.face=cap(self,self.variant,w,h,self.down,self.hover)
+        self.create_image(0,0,image=self.face,anchor='nw')
+        shift=2 if self.down else -1
+        ink=COLOURS[self.variant][1]
+        light=self.variant in ('dark','warning','lit')
+        x=w//2+(3 if self.variant=='lit' else 0)
+        self.create_text(x,h//2+shift+1,text=self.caption,fill='#1a100d' if light else '#fff9df',font=self.font)
+        self.create_text(x,h//2+shift,text=self.caption,fill=ink,font=self.font)
+        if focused:self.create_rectangle(4,4,w-5,h-6,outline=ink,dash=(2,3))
 
 
 class PortraitButton(tk.Canvas):

@@ -27,6 +27,7 @@ from .windows import WindowsAdapter,SingleInstance,activate_existing,quit_existi
 from .tray import Tray
 from .voice import Voice,AUDITION
 from .pet_window import NativePet,resize_release_speed
+from .hardware import Fader
 from .theme import station_header,broadcast_bands,tuner_style,GlassButton,PortraitButton,PetScreen,BG,PANEL,PHOSPHOR,TEXT,DIM,PURPLE,MAHOGANY,BEZEL,RIM,SCREEN,AMBER,MONO,readable_controls,title_strip
 from .calendar_sync import FeedSecret,fetch_calendar,parse_calendar
 from .sfx import SoundEffects
@@ -201,7 +202,7 @@ class App:
         self.build_activity()
         self.notebook.bind('<<NotebookTabChanged>>',lambda event:self.refresh_activity())
         nav_keys(nav,self.notebook)
-        self.footer=self.label(shell,'',9,DIM,anchor='w',justify='left',padx=16,pady=6,wraplength=760)
+        self.footer=self.label(shell,'',9,DIM,anchor='w',justify='left',padx=16,pady=6,wraplength=1100)
         self.footer.pack(side='bottom',before=self.notebook,fill='x')
 
     def build_home(self):
@@ -374,7 +375,7 @@ class App:
             columns=[]
             for index in range(2):
                 page.columnconfigure(index,weight=1,uniform='settings')
-                section=tk.Frame(page,bg=BG)
+                section=tk.Frame(page,bg=BG,bd=3,relief="ridge",padx=12,pady=10)
                 section.grid(row=0,column=index,sticky='new',padx=(0,16) if index==0 else (16,0))
                 columns.append(section)
             return columns
@@ -416,25 +417,26 @@ class App:
         ttk.Label(b,textvariable=self.neural_status,wraplength=320).pack(anchor='w')
         self.button(b,'Get or use Kokoro voice…',self.choose_neural_voice).pack(anchor='w',pady=5)
         self.espeak_path=tk.StringVar(value=s.espeak_path)
-        ttk.Entry(b,textvariable=self.espeak_path).pack(fill='x',pady=5)
+        path_box=ttk.Entry(b,textvariable=self.espeak_path)
+        if s.espeak_path:path_box.pack(fill='x',pady=5)
         self.button(b,'Choose installed eSpeak NG…',self.choose_espeak).pack(anchor='w')
         self.volume=tk.IntVar(value=s.volume)
         self.label(b,'Voice volume (0–100)').pack(anchor='w',pady=(10,0))
-        tk.Scale(b,from_=0,to=100,orient='horizontal',variable=self.volume,bg=BG,fg=TEXT,troughcolor=PANEL,highlightthickness=0,activebackground=MINT,command=lambda value:self.change_volume('voice',value)).pack(fill='x')
+        Fader(b,self.volume,lambda v:self.change_volume('voice',v)).pack(fill='x')
         self.audition_line=tk.StringVar(value=AUDITION[0])
         ttk.Combobox(b,textvariable=self.audition_line,values=AUDITION,state='readonly',width=40).pack(fill='x',pady=6)
         row=tk.Frame(b,bg=BG);row.pack(fill='x',pady=5)
         self.button(row,'Audition preset',self.audition).pack(side='left',padx=(0,8))
         self.button(row,'Stop audio',self.stop_audio).pack(side='left')
         self.voice_label=self.label(b,'',9,DIM,wraplength=440,justify='left');self.voice_label.pack(anchor='w',pady=8)
-        self.label(effects,'Sound effects',16,PHOSPHOR).pack(anchor='w',pady=(10,4))
+        self.label(effects,'Sound effects',16,PHOSPHOR).pack(anchor='w',pady=(0,8))
         self.sfx_enabled=tk.BooleanVar(value=s.sfx_enabled)
         ttk.Checkbutton(effects,text='Enable sound effects',variable=self.sfx_enabled,command=self.apply_settings).pack(anchor='w')
         self.cartoon_sfx=tk.BooleanVar(value=s.cartoon_sfx)
         ttk.Checkbutton(effects,text='Use supplied cartoon clips for reactions',variable=self.cartoon_sfx,command=self.apply_settings).pack(anchor='w')
         self.sfx_volume=tk.IntVar(value=s.sfx_volume)
         self.label(effects,'Effects volume (independent of speech)').pack(anchor='w')
-        tk.Scale(effects,from_=0,to=100,orient='horizontal',variable=self.sfx_volume,bg=BG,fg=TEXT,troughcolor=PANEL,highlightthickness=0,activebackground=MINT,command=lambda value:self.change_volume('effects',value)).pack(fill='x')
+        Fader(effects,self.sfx_volume,lambda v:self.change_volume('effects',v)).pack(fill='x')
         self.sfx_choice=tk.StringVar(value='squish')
         self.button(effects,'Open sound cabinet',self.open_sound_cabinet).pack(anchor='w',pady=6)
         self.label(effects,'Preview clips and assign sounds to individual reactions.',9,DIM).pack(anchor='w')
@@ -444,10 +446,7 @@ class App:
         ttk.Checkbutton(pet,text='Reduce motion (no spring animation)',variable=self.reduced,command=self.apply_settings).pack(anchor='w')
         row=tk.Frame(pet,bg=BG);row.pack(fill='x',pady=5)
         self.label(row,'Pet size').pack(side='left',padx=(0,10));self.sprite_size=tk.IntVar(value=s.sprite_size)
-        scale=tk.Scale(row,from_=128,to=768,resolution=8,orient='horizontal',variable=self.sprite_size,bg=BG,fg=MINT,troughcolor='#4c3748',highlightthickness=0,length=250,command=self.preview_size)
-        scale.pack(side='left')
-        scale.bind('<ButtonPress-1>',self.begin_size_slider)
-        scale.bind('<ButtonRelease-1>',self.finish_size_slider)
+        Fader(row,self.sprite_size,self.preview_size,128,768,8,self.begin_size_slider,self.finish_size_slider).pack(side='left')
         self.pet_behaviors=tk.BooleanVar(value=s.pet_behaviors);self.arcade_invites=tk.BooleanVar(value=s.arcade_invites)
         self.idle_chatter=tk.BooleanVar(value=s.idle_chatter)
         ttk.Checkbutton(pet,text='Occasional idle chatter (every 3–6 minutes)',variable=self.idle_chatter,command=self.apply_settings).pack(anchor='w')
@@ -1202,7 +1201,7 @@ class App:
         else:text='Select a task to start a focus timer.'
         self.break_label.configure(text=text)
         self.voice_label.configure(text=self.voice.status)
-        self.footer.configure(text=self.status_text if self.status_text!='Local profile loaded.' else 'Flames silence speech     •     Brown panel opens Calendar     •     Right-click for sound and opacity')
+        self.footer.configure(text=self.status_text if self.status_text!='Local profile loaded.' else 'Flames silence speech    •    Right-click for sound and opacity')
         self.present()
 
     def desktop_command(self,command):

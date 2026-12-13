@@ -28,3 +28,29 @@ figcaption{position:absolute;bottom:-39px;right:14px;background:#ffedcb;color:#3
 @media(max-width:1050px){.signal{opacity:.35}.hero p{font-size:17px}}
 @media(max-width:900px){.hero{grid-template-columns:1fr;gap:40px;padding-block:52px 84px}.signal{height:42%;top:auto;bottom:5%;opacity:1}.hero .copy{padding-bottom:0}.hero h1{font-size:min(20vw,120px)}figure{transform:none}figcaption{transform:none}nav{flex-wrap:wrap}}
 @media(max-width:440px){.hero .button{padding:14px 17px}.hero p{font-size:16px}.version{font-size:13px}nav{font-size:13px}.hero h1{margin-bottom:32px}figcaption{font-size:11px}.signal{height:26%}}
+
+/* Moulded keys and a stitched programme booklet. */
+header{border-bottom:5px ridge #d5c3a1;padding-block:19px}
+header .brand{letter-spacing:-1.6px;text-shadow:1px 2px #240d09}
+header nav{background:#160f0c;padding:5px;gap:3px;border-radius:9px;box-shadow:inset 0 2px 4px #000,0 1px #ad7153}
+header nav a{padding:8px 16px;border-radius:5px;border:1px solid #201715;border-top-color:#c2ad9e;background:linear-gradient(#7d726b,#554943 46%,#3c3430 47%,#4b4139);color:#fff1d4;box-shadow:inset 0 -3px #211a17;text-shadow:0 1px 1px black;font-weight:600}
+header nav a:hover,header nav a:focus-visible{background:linear-gradient(#628872,#3f735b 46%,#2b5745 47%,#386955);color:#ceffce}
+header nav a:active{transform:translateY(2px);box-shadow:inset 0 2px #161310}
+i{box-shadow:inset 0 -2px #2e8a56,inset 0 2px white,0 0 0 3px #171311,0 0 0 4px #8c785b,0 0 14px #67ffb7;margin:0 6px}
+#features,#help{background-image:repeating-linear-gradient(0deg,#82581508 0 1px,transparent 1px 4px),linear-gradient(92deg,#fff1d0,#f6e4bd)}
+.grid{gap:25px}
+article{--spine:#204e40;position:relative;padding:0 0 26px;background:#fff3d7;border:0;border-radius:5px 5px 1px 1px;box-shadow:0 1px #b5996d,0 3px #fdf4dd,0 4px #c4a67b,0 6px #fcf0d4,0 7px #ad8a59,0 10px 17px #52301133}
+article:nth-child(2){--spine:#543959}article:nth-child(3){--spine:#693a2c}
+article:before{content:"";position:absolute;top:-9px;height:24px;left:14px;right:12px;background:repeating-linear-gradient(90deg,transparent 0 13px,#47362e 13px 14px,#bdb2a2 14px 16px,#fff9ed 16px 18px,#7a7165 18px 20px,#281d18 20px 21px,transparent 21px 30px);filter:drop-shadow(0 2px 1px #1e140f99)}
+#features article small{display:block;padding:28px 22px 2px;color:#fff1d4;background:var(--spine);border-radius:4px 4px 0 0}
+article h3{margin:0;background:var(--spine);color:#fff1d4;padding:4px 22px 18px;box-shadow:0 2px 2px #26070744}
+article p{padding:20px 22px 8px;font-size:17px}
+.manual{display:inline-block;margin:6px 22px 0;color:#204e40;font-weight:700}.manual:hover{color:#543959}
+#setup{background:linear-gradient(110deg,#2c1e30,#573650);box-shadow:inset 0 8px 20px #1a0f1f99}
+details{border:0;border-top:1px solid #c6ad82;border-bottom:1px solid #fff6de}
+summary{list-style:none;display:flex;align-items:center;gap:16px}
+summary:before{content:"+";display:grid;place-items:center;flex:none;width:30px;height:30px;background:linear-gradient(#f9e6c3,#eddbbd 46%,#c7b28b 47%,#d5c19e);border-radius:5px;box-shadow:0 2px 0 #917956,0 3px 4px #4f2c173d;border:1px solid #ac936a}
+details[open] summary:before{content:"−";background:#204e40;color:#adffbd;box-shadow:inset 0 2px 3px #081b13}
+details p{padding-left:48px}
+@media(max-width:900px){header nav{flex-wrap:nowrap}header nav a{padding:7px 6px;flex:auto;text-align:center;font-size:clamp(12px,3.2vw,15px)}.grid{gap:36px}}
+@media(max-width:380px){header nav a{padding-inline:3px}}

@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from .imp_calendar import REPEATS, CalendarStore, import_entries, make_entry
 from .theme import SCREEN,GlassButton,tuner_style,BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
-from .cabinet import cabinet,deck,nav_keys,binding,BLACK,GREEN,PLUM,INK,PAPER,LILAC,MINT
+from .cabinet import Ledger,cabinet,deck,nav_keys,binding,BLACK,GREEN,PLUM,INK,PAPER,LILAC,MINT
 from .windows import SingleInstance,instance_key
 
 
@@ -124,9 +124,6 @@ class ImpCalendar:
         self.agendas=[]
         self.repeats=[]
         style=ttk.Style(self.root)
-        style.configure('Agenda.Readable.Treeview',rowheight=55,font=('Segoe UI Semibold',-18),
-                        background=PAPER,fieldbackground=PAPER,foreground=INK,borderwidth=0,relief='flat')
-        style.map('Agenda.Readable.Treeview',background=[('selected','#d2e2c4')],foreground=[('selected',INK)])
         self.dates=[]
         self.empty_states=[]
         self.previews=[]
@@ -137,9 +134,9 @@ class ImpCalendar:
             pane.grid(row=0,column=offset,sticky='nsew',padx=6)
             binding(pane)
             colour=(GREEN,PLUM)[offset]
-            band=tk.Frame(pane,bg=colour,padx=14,pady=9)
+            band=tk.Frame(pane,bg=colour,padx=14,pady=7,relief='raised',bd=2)
             band.pack(fill='x')
-            number=tk.Label(band,bg=colour,fg=PAPER,font=('Georgia',-48,'bold'))
+            number=tk.Label(band,bg='#171713',fg=PAPER,font=('Georgia',-41,'bold'),bd=3,relief='sunken',width=2,padx=5)
             number.pack(side='left',padx=(0,10))
             self.numbers.append(number)
             count=tk.Label(band,bg=colour,fg=(MINT,LILAC)[offset],font=('Segoe UI Semibold',-16))
@@ -157,7 +154,7 @@ class ImpCalendar:
             vital=tk.BooleanVar(self.root)
             repeat=tk.StringVar(self.root,value='Once')
             self.repeats.append(repeat)
-            field=tk.Frame(row,bg='#fffaf0',highlightbackground='#b69774',highlightthickness=1)
+            field=tk.Frame(row,bg='#fffaf0',bd=2,relief='sunken',highlightbackground='#b69774',highlightthickness=1)
             field.pack(side='left',fill='both',expand=True,padx=(0,7))
             entry=tk.Entry(field,textvariable=title,width=10,font=('Segoe UI',-19),bg='#fffaf0',fg=INK,insertbackground=GREEN,bd=0)
             entry.pack(fill='both',expand=True,padx=9,pady=4)
@@ -171,7 +168,7 @@ class ImpCalendar:
             def pick_time(variable=clock,anchor=options):
                 self.time_menu(anchor,variable)
             def pick_repeat(variable=repeat,anchor=options):
-                menu=tk.Menu(anchor,tearoff=False,font=('Segoe UI',12))
+                menu=tk.Menu(anchor,tearoff=False,font=('Segoe UI',12),bg=PAPER,fg=INK)
                 for name in REPEATS:menu.add_radiobutton(label=name,variable=variable,value=name)
                 menu.tk_popup(anchor.winfo_rootx()+95,anchor.winfo_rooty()+anchor.winfo_height())
             buttons=[]
@@ -194,23 +191,13 @@ class ImpCalendar:
             for value in (title,clock,vital,repeat):value.trace_add('write',update_preview)
             update_preview()
             tk.Frame(pane,bg='#bea17f',height=2).pack(fill='x',padx=12)
-            agenda=self.entry_list(pane)
-            agenda.configure(style='Agenda.Readable.Treeview',show='')
-            agenda.column('time',width=108,anchor='center')
-            agenda.column('status',width=60,anchor='center')
-            agenda.tag_configure('alternate',background='#f3e3be')
-            agenda.tag_configure('vital',foreground='#922d25')
-            agenda.tag_configure('done',foreground='#706452')
+            agenda=Ledger(pane,self.open_agenda_item,self.mark_done)
+            agenda.pack(fill='both',expand=True)
             empty=tk.Frame(agenda,bg=PAPER)
             tk.Label(empty,text='Nothing booked',font=('Georgia',-24,'italic'),fg=colour,bg=PAPER).pack()
             tk.Label(empty,text=('Try “Lunch at noon”','Try “Walk at 8 am daily”')[offset],font=('Segoe UI',-17),fg=INK,bg=PAPER).pack(pady=5)
             self.empty_states.append(empty)
-            agenda.bind('<Double-1>',lambda event:'break')
-            agenda.bind('<Button-1>',lambda event,tree=agenda:self.click_completion(event,tree))
-            agenda.bind('<space>',lambda event,tree=agenda:self.mark_done(tree))
-            agenda.bind('<Return>',lambda event,tree=agenda:self.open_agenda_item(None,tree))
-            for field in (entry,):
-                field.bind('<Return>',lambda event,day=offset:self.add_short(day))
+            entry.bind('<Return>',lambda event,day=offset:self.add_short(day))
             self.agendas.append((heading,entry,title,clock,vital,agenda))
         self.short_title_box=self.agendas[0][1]
 
@@ -262,7 +249,7 @@ class ImpCalendar:
         right.pack(side='left',fill='both',expand=True)
         self.day_heading=tk.Label(right,font=('Georgia',-23,'bold italic'),anchor='w',fg=MINT,bg=BLACK)
         self.day_heading.pack(fill='x',pady=(0,5))
-        editor=tk.Frame(right,bg='#302637',padx=10,pady=8)
+        editor=tk.Frame(right,bg='#302637',padx=10,pady=8,bd=3,relief='ridge')
         editor.pack(side='bottom',fill='x')
         actions=tk.Frame(right,bg=BLACK)
         actions.pack(side='bottom',fill='x',pady=6)
@@ -282,7 +269,7 @@ class ImpCalendar:
         self.full_vital=tk.BooleanVar(self.root)
         self.full_cutoff=tk.StringVar(self.root)
         self.full_repeat=tk.StringVar(self.root,value='Once')
-        self.full_title_box=tk.Entry(editor,textvariable=self.full_title,bg='#fffaf0',fg=INK,font=('Segoe UI',-18),relief='flat')
+        self.full_title_box=tk.Entry(editor,textvariable=self.full_title,bg='#fffaf0',fg=INK,font=('Segoe UI',-18),relief='sunken',bd=2)
         self.full_title_box.pack(fill='x',pady=4,ipady=4)
         options=tk.Frame(editor,bg='#302637')
         options.pack(fill='x')
@@ -305,9 +292,9 @@ class ImpCalendar:
                 cutoff.pack_forget()
                 self.full_cutoff.set('')
         self.full_vital.trace_add('write',priority)
+        ttk.Style(self.root).configure('Editor.TCheckbutton',background='#302637')
         for text,var in [('Send as task',self.full_task),('Ultra Vital',self.full_vital)]:
-            tk.Checkbutton(toggles,text=text,variable=var,bg='#302637',fg=PAPER,selectcolor=GREEN,activebackground=PLUM,
-                           activeforeground=PAPER,font=('Segoe UI',-16)).pack(side='left')
+            ttk.Checkbutton(toggles,text=text,variable=var,style='Editor.TCheckbutton').pack(side='left',padx=2)
         submit=tk.Frame(editor,bg='#302637')
         submit.pack(fill='x',pady=(4,0))
         self.save_button=GlassButton(submit,'Add event',self.add_full,variant='primary')
@@ -370,11 +357,14 @@ class ImpCalendar:
         def label(x,y,text,size,colour=INK,command=None,font='Segoe UI Semibold'):
             ident=sheet.create_text(x,y,text=text,fill=colour,font=(font,-size))
             if command:sheet.tag_bind(ident,'<Button-1>',lambda e:command())
+        from .hardware import cap
+        self.day_keys=[]
         def tile(x,y,width,height,text,command,selected=False):
             tag='tile%d-%d'%(x,y)
-            sheet.create_rectangle(x-width/2+1,y-height/2+1,x+width/2-1,y+height/2-1,
-                                   fill=GREEN if selected else '#f1dfba',outline='',tags=tag)
-            sheet.create_text(x,y,text=text,font=('Segoe UI Semibold',-16),fill=PAPER if selected else INK,tags=tag)
+            image=cap(sheet,'lit' if selected else 'paper',int(width)-2,max(14,int(height)-2))
+            self.day_keys.append(image)
+            sheet.create_image(x,y,image=image,tags=tag)
+            sheet.create_text(x,y-1,text=text,font=('Segoe UI Semibold',-16),fill=PAPER if selected else INK,tags=tag)
             sheet.tag_bind(tag,'<Button-1>',lambda e:command())
         label(w/2,21,self.day.year,29,GREEN,font='Georgia')
         for d,x in ((-1,24),(1,w-24)):
@@ -400,7 +390,6 @@ class ImpCalendar:
             day=self.tomorrow-timedelta(days=1-offset)
             entries=[entry for entry in self.entries if entry.day==day.isoformat()]
             pending=sum(entry.task and not entry.done for entry in entries)
-            count=f' · {pending} open' if pending else ''
             heading.configure(text=('Today','Tomorrow')[offset])
             self.dates[offset].configure(text=day.strftime('%A  /  %B'))
             self.numbers[offset].configure(text=day.strftime('%d'))
@@ -409,7 +398,7 @@ class ImpCalendar:
                 self.empty_states[offset].place_forget()
             else:
                 self.empty_states[offset].place(relx=.5,rely=.45,anchor='center')
-            self.fill_list(agenda,entries)
+            agenda.show(entries)
         self.render_results()
 
     def render_results(self):
@@ -612,27 +601,14 @@ class ImpCalendar:
         self.full_title_box.focus_set()
 
     def open_agenda_item(self,event,tree):
-        row=tree.identify_row(event.y) if event else next(iter(tree.selection()),None)
-        if row and (not event or tree.identify_column(event.x) in ('#1','#2')):
-            tree.selection_set(row)
-            entry=self.selected(tree)
-            if entry:
-                self.tabs.select(self.full)
-                self.select_day(date.fromisoformat(entry.day))
-                self.events.selection_set(row)
-                self.events.see(row)
-                if not entry.done:self.edit()
+        entry=self.selected(tree)
+        if entry:
+            self.tabs.select(self.full)
+            self.select_day(date.fromisoformat(entry.day))
+            self.events.selection_set(entry.id)
+            self.events.see(entry.id)
+            if not entry.done:self.edit()
         return 'break'
-
-    def click_completion(self,event,tree):
-        row=tree.identify_row(event.y)
-        if row and tree.identify_column(event.x) in ('#1','#2'):
-            return self.open_agenda_item(event,tree)
-        if tree.identify_region(event.x,event.y)=='cell' and tree.identify_column(event.x)=='#3' and row:
-            tree.selection_set(row)
-            entry=self.selected(tree)
-            if entry and entry.task and not entry.done:
-                return self.mark_done(tree)
 
     def mark_done(self,tree):
         entry=self.selected(tree)
