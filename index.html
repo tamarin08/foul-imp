@@ -6,15 +6,15 @@
 <title>Foul Imp — A talking desktop pet and calendar for Windows</title>
 <meta name="description" content="Adopt a haunted television for Windows. Try the interactive Imp, see how to set reminders and focus timers, and download Foul Imp for Windows x64.">
 <link rel="canonical" href="https://tamarin08.github.io/foul-imp/">
-<meta property="og:image" content="https://tamarin08.github.io/foul-imp/room.png">
-<link rel="stylesheet" href="broadcast.css?v=34">
-<link rel="icon" href="imp-tv.svg">
-<script src="station.js" defer></script>
+<meta property="og:image" content="https://tamarin08.github.io/foul-imp/on-air.png">
+<link rel="stylesheet" href="broadcast.css?v=0341">
+<link rel="icon" href="imp-badge.png">
+<script src="station.js?v=0341" defer></script>
 </head>
 <body>
 <header>
-<a class="brand" href="#"><img src="imp-tv.svg" alt="">Foul Imp</a>
-<nav><a href="#tour">App tour</a><a href="#setup">Setup</a><a href="#help">Help</a><a href="https://github.com/tamarin08/foul-imp">GitHub ↗</a></nav>
+<a class="brand" href="#"><img src="imp-badge.png" alt="">Foul Imp</a>
+<nav><a href="#desktop">Screenshots</a><a href="#tour">App tour</a><a href="#setup">Setup</a><a href="#help">Help</a></nav>
 <a class="button compact" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download ↓</a>
 </header>
 <main>
@@ -27,10 +27,10 @@
 <div class="copy">
 <small><i></i> On air &nbsp; / &nbsp; Windows desktop pet</small>
 <h1>Foul Imp</h1>
-<h2>Your diary is haunted.</h2>
-<p>Adopt a tiny television with a voice, a temper and access to your to-do list. He reads out reminders, times your breaks and takes full credit for your work.</p>
+<h2>Something’s come through the television.</h2>
+<p>A talking CRT has taken up residence on your Windows desktop. He announces reminders, times your breaks and takes full credit for your work.</p>
 <a class="button" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download for Windows ↓</a>
-<div class="version">Windows x64 &nbsp; · &nbsp; v0.33.0 &nbsp; · &nbsp; <a href="https://github.com/tamarin08/foul-imp/releases/latest">Release notes</a></div>
+<div class="version">Windows x64 &nbsp; · &nbsp; v0.34.0 &nbsp; · &nbsp; <a href="https://github.com/tamarin08/foul-imp/releases/latest">Release notes</a></div>
 </div>
 <div class="stage" role="group" aria-label="Interactive preview of the desktop controls">
 <div class="receiver">
@@ -52,7 +52,7 @@
 </g></svg>
 </button>
 <div class="console">
-<a href="#tour" data-page="0" class="grille" title="Open Calendar preview" aria-label="Brown panel — explore Imp Calendar"><span>Diary</span></a>
+<a href="#tour" data-page="0" class="grille" title="Open Calendar preview" aria-label="Brown panel — explore Imp Calendar"><span>CAL</span></a>
 <a href="#tour" data-page="2" class="knob" title="Open Control Room preview" aria-label="Dial — explore Control Room"></a>
 </div></div></div>
 <output aria-live="polite">Try me. Squish the screen.</output>
@@ -64,6 +64,15 @@
 <a href="#tour" data-page="0"><b>Brown panel</b> Calendar</a>
 <a href="#tour" data-page="2"><b>Dial</b> Control Room</a>
 </div>
+<section id="desktop">
+<small>On location &nbsp; / &nbsp; Desktop previews</small>
+<h2>Meanwhile, on your desktop…</h2>
+<div class="stills">
+<a href="on-air.png" target="_blank" rel="noopener"><img src="on-air.png" width="1440" height="900" alt="The real Imp smiling beside a fictional Notepad window on a purple sunset desktop."><span>Working beside the Imp ↗</span></a>
+<a href="planning.png" target="_blank" rel="noopener"><img src="planning.png" width="1440" height="900" alt="A smaller, puzzled Imp next to the two-day Calendar on a teal desktop."><span>Planning with the Imp ↗</span></a>
+</div>
+<p>Actual Imp artwork rendered by the Windows app on staged desktops. Drag a corner to resize him, or right-click to adjust transparency.</p>
+</section>
 <section id="tour">
 <small>01 &nbsp; / &nbsp; The programme guide</small>
 <h2>What does he actually do?</h2>
@@ -77,7 +86,7 @@
 <p>Check the time in the display and press <b>Enter</b>. Tick the task off to schedule the next walk. Made a mistake? <kbd>Ctrl + Z</kbd> undoes the last quick addition.</p>
 </article>
 <article>
-<h3>Bring your diary along.</h3>
+<h3>Tune in to your schedule.</h3>
 <p>Choose <b>Year planner</b>, pick a date and enter an event. Tick <b>Send as task</b> if you want the Imp to follow up. Search with <kbd>Ctrl + F</kbd> by title, date or weekday.</p>
 <p><b>Import ICS / CSV</b> adds events and skips duplicates. For recurring ICS events, only the listed start is imported. Use Repeat to set a new task schedule.</p>
 <a href="year.png">See the year planner ↗</a>
@@ -87,6 +96,12 @@
 <p>Click the dial and open the Control Room. Select a task, set a focus time and press <b>Focus</b>. Complete tasks to earn break time. Activity shows your last seven days.</p>
 <p>App blocking starts off. In <b>EZ Ban Manager</b>, group distractions like games or streaming apps. Use Preview to check what would be interrupted before enabling enforcement.</p>
 <a href="room.png">See the Control Room ↗</a>
+</article>
+<article>
+<h3>Give your games a curfew.</h3>
+<p>Click the dial → <b>EZ Ban Manager</b>. Choose <b>New group</b> and name it Games. Use <b>Add from Steam</b> to select installed games, or <b>Browse EXEs</b> for other apps.</p>
+<p>Check the file paths. <b>Enable / disable</b> switches the whole group. An app in another enabled group or Ungrouped stays selected. Click <b>Save changes</b>.</p>
+<p>Try Preview under <b>Settings → Focus</b> first. Grouping apps alone won’t turn on blocking.</p>
 </article>
 <article>
 <h3>Mind the furniture.</h3>
@@ -116,5 +131,5 @@
 <details><summary>Where are the shortcuts and the exit?</summary><p>For desktop and Start menu shortcuts, use <b>Control Room → Settings → App → Add app shortcuts</b>. To quit, open the Imp’s menu in the Windows notification area.</p></details>
 <details><summary>Can I start over or uninstall?</summary><p><b>Settings → App → Abandon Imp</b> starts a farewell after confirmation. Press Esc before the reset to cancel. Completing it archives your pet, tasks, calendar and settings and starts a new arrival. To remove the installed app and keep your profile, choose <b>Uninstall Foul Imp</b> in the Start menu.</p></details>
 </section></main>
-<footer><a class="brand" href="#"><img src="imp-tv.svg" alt="">Foul Imp</a><a href="https://github.com/tamarin08/foul-imp">Source code</a><a href="https://github.com/tamarin08/foul-imp/issues">Report a bug ↗</a></footer>
+<footer><a class="brand" href="#"><img src="imp-badge.png" alt="">Foul Imp</a><a href="https://github.com/tamarin08/foul-imp">GitHub ↗</a><a href="https://github.com/tamarin08/foul-imp/issues">Report a bug ↗</a></footer>
 </body></html>

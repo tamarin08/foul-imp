@@ -27,6 +27,7 @@ const pages = [
   ['Today & tomorrow','calendar',one('figure img').alt],
   ['Year planner','year','Year planner with a month keypad and event form.'],
   ['Focus','room','Control Room with the task list, focus timer and app groups.'],
+  ['EZ Ban Manager','groups','Practice group in EZ Ban Manager showing a fictional game and the Enable / disable control.'],
   ['Pet & games','games','Games tab in the Control Room with the two available challenges.']
 ]
 const articles = [...document.querySelectorAll('article')]
