@@ -109,17 +109,16 @@ class App:
         self.menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=TEXT)
         self.menu.add_command(label='Mute',command=self.toggle_all_audio)
         self.menu.add_separator()
+        self.state.settings.dialogue_follows_opacity=True
         self.opacity=tk.IntVar(value=self.state.settings.pet_opacity)
         self.menu.add_command(label='PET TRANSPARENCY',state='disabled')
         for value,label in [(100,'Solid'),(85,'15% transparent'),(70,'30% transparent'),(50,'50% transparent'),(35,'65% transparent'),(20,'80% transparent')]:
             self.menu.add_radiobutton(label=label,value=value,variable=self.opacity,command=self.apply_opacity)
         self.dialogue_size=tk.StringVar(value=self.state.settings.dialogue_size)
-        self.dialogue_follows=tk.BooleanVar(value=self.state.settings.dialogue_follows_opacity)
         dialogue_menu=tk.Menu(self.menu,tearoff=False,bg=PANEL,fg=TEXT)
         for label in DIALOGUE_SIZES:
             dialogue_menu.add_radiobutton(label=label,value=label,variable=self.dialogue_size,command=self.apply_dialogue_appearance)
         dialogue_menu.add_separator()
-        dialogue_menu.add_checkbutton(label='Match pet transparency',variable=self.dialogue_follows,command=self.apply_dialogue_appearance)
         dialogue_menu.add_command(label='Preview dialogue',command=self.preview_dialogue_appearance)
         self.menu.add_cascade(label='Dialogue text',menu=dialogue_menu)
         self.panel=tk.Toplevel(self.root);self.panel.title('Foul Imp — Control Room');self.panel.configure(bg=BG)
@@ -192,10 +191,9 @@ class App:
         self.notebook.pack(fill='both',expand=True,padx=10)
         self.home=ttk.Frame(self.notebook);self.settings_page=ttk.Frame(self.notebook);self.preview_page=ttk.Frame(self.notebook)
         self.calendar_page=ttk.Frame(self.notebook)
-        self.arcade_page=ttk.Frame(self.notebook)
-        self.notebook.add(self.home,text='Dashboard');self.notebook.add(self.settings_page,text='Settings');self.notebook.add(self.arcade_page,text='Games');self.notebook.add(self.calendar_page,text='Feeds')
+        self.notebook.add(self.home,text='Dashboard');self.notebook.add(self.settings_page,text='Settings');self.notebook.add(self.calendar_page,text='Feeds')
         if not getattr(sys,'frozen',False):self.notebook.add(self.preview_page,text='Character lab')
-        self.build_home();self.build_settings();self.build_preview();self.build_arcade();self.build_calendar()
+        self.build_home();self.build_settings();self.build_preview();self.build_calendar()
         self.activity_page=ttk.Frame(self.notebook)
         self.notebook.insert(1,self.activity_page,text='Activity')
         self.notebook.enable_traversal()
@@ -455,6 +453,9 @@ class App:
         ttk.Checkbutton(pet,text='Let the Imp invite me to ASCII minigames',variable=self.arcade_invites,command=self.apply_settings).pack(anchor='w')
         row=tk.Frame(pet,bg=BG);row.pack(fill='x',pady=6)
         self.label(row,'Challenge interval (minutes)').pack(side='left',padx=(0,8))
+        self.arcade_stats_label=self.label(pet,'',10,MINT,justify='left')
+        self.arcade_stats_label.pack(anchor='w')
+        self.refresh_arcade_stats()
         self.challenge_interval=tk.StringVar(value=str(s.challenge_interval_minutes))
         ttk.Spinbox(row,from_=10,to=120,textvariable=self.challenge_interval,width=5).pack(side='left')
         self.label(pet,'Invitations wait for free time or earned leisure.\nThey never open a game window by themselves.',9,DIM,justify='left').pack(anchor='w')
@@ -464,8 +465,6 @@ class App:
         sizes=ttk.Combobox(row,textvariable=self.dialogue_size,values=tuple(DIALOGUE_SIZES),state='readonly',width=12)
         sizes.pack(side='left')
         sizes.bind('<<ComboboxSelected>>',lambda event:self.apply_dialogue_appearance())
-        match=ttk.Checkbutton(dialogue,text='Match pet transparency',variable=self.dialogue_follows,command=self.apply_dialogue_appearance)
-        match.pack(anchor='w')
         preview_dialogue=self.button(dialogue,'Preview dialogue',self.preview_dialogue_appearance)
         preview_dialogue.pack(anchor='w',pady=6)
         plaque(app_page,'App and files').pack(fill='x',pady=(0,8))
@@ -501,42 +500,18 @@ class App:
                 widget.bind('<FocusIn>',show_focused,add='+')
                 widgets.extend(widget.winfo_children())
 
-    def build_arcade(self):
-        body=tk.Frame(self.arcade_page,bg=BG,padx=18,pady=18);body.pack(fill='both',expand=True)
-        self.label(body,'THE IMP CHALLENGES YOU',18,MINT).pack(anchor='w')
-        self.label(body,'ASCII games. Real grudges. The prize is permanent bragging rights.',11,PURPLE).pack(anchor='w',pady=8)
-        self.arcade_offer_label=self.label(body,'Challenge him whenever you like, or wait for an invitation.',10,TEXT,wraplength=850,justify='left')
-        self.arcade_offer_label.pack(anchor='w',pady=(4,16))
-        games=tk.Frame(body,bg=BG);games.pack(fill='x')
-        descriptions={
-            'rps':'First to three wins. Choose Rock, Paper or Scissors with R, P or S.',
-            'snake':'Race the Imp for food. Arrows or WASD steer. Space pauses.',
-        }
-        for index,(kind,name) in enumerate(GAME_NAMES.items()):
-            card=tk.Frame(games,bg=BG,padx=8,pady=8);card.grid(row=index//2,column=index%2,sticky='nw')
-            self.label(card,name.upper(),12,PURPLE).pack(anchor='w')
-            self.label(card,descriptions[kind],10,DIM,justify='left',wraplength=380).pack(anchor='w',pady=6)
-            self.button(card,'Play '+name,lambda k=kind:self.start_arcade(k)).pack(anchor='w',pady=(0,10))
-        games.columnconfigure(0,weight=1);games.columnconfigure(1,weight=1)
-        row=tk.Frame(body,bg=BG);row.pack(fill='x',pady=8)
-        self.button(row,'Accept his invitation',self.accept_challenge).pack(side='left',padx=(0,10))
-        self.button(row,'Tell him to wait',self.defer_challenge).pack(side='left')
-        self.arcade_stats_label=self.label(body,'',12,MINT,justify='left');self.arcade_stats_label.pack(anchor='w',pady=18)
-        self.label(body,'Games live in their own window. Buttons and keyboard controls both work.\nClosing a game is always allowed. Arcade results do not change task satisfaction or leisure credits.',9,DIM,justify='left').pack(anchor='w',pady=6)
-        self.refresh_arcade_stats()
-
     def refresh_arcade_stats(self):
         stats=self.state.arcade
         self.arcade_stats_label.configure(text=f'All-time scores   You: {stats.wins}   Imp: {stats.losses}   Draws: {stats.draws}')
 
     def start_arcade(self,kind):
+        if kind != self.pending_challenge or self.challenge_prompt is None or self.arcade_window is not None:
+            return
         self.close_challenge_prompt()
         self.challenge_until=0.;self.pet_layer.gesture_until=0.
-        if self.arcade_window is not None:self.arcade_window.close()
         self.pending_challenge=None;self.behaviors.defer_challenge(time.monotonic(),self.state.settings.challenge_interval_minutes)
-        game=make_game(kind)
-        self.arcade_window=ArcadeWindow(self.panel,game,self.arcade_finished,self.arcade_closed,lambda:self.start_arcade(kind),ROOT/'assets/icon/foul-imp.ico')
-        self.arcade_offer_label.configure(text='Challenge accepted. The Imp has begun drafting his victory speech.')
+        game=make_game(kind,satisfaction=self.state.satisfaction)
+        self.arcade_window=ArcadeWindow(self.panel,game,self.arcade_finished,self.arcade_closed,ROOT/'assets/icon/foul-imp.ico')
         self.react('game_start')
 
     def arcade_closed(self,window):
@@ -548,13 +523,11 @@ class App:
         if len(self.recorded_games)>128:self.recorded_games={game.id}
         self.refresh_arcade_stats();self.persist();self.react({'won':'game_user_win','lost':'game_imp_win','draw':'game_draw'}[game.status])
 
-    def accept_challenge(self):self.start_arcade(self.pending_challenge or 'rps')
 
     def defer_challenge(self):
         self.close_challenge_prompt()
         self.challenge_until=0.;self.pet_layer.gesture_until=0.
         self.pending_challenge=None;self.behaviors.defer_challenge(time.monotonic(),self.state.settings.challenge_interval_minutes)
-        self.arcade_offer_label.configure(text='Invitation dismissed. He will survive the indignity. You can still challenge him anytime.')
 
     def pet_tick(self,mono,now,local,awake):
         settings=self.state.settings
@@ -571,8 +544,6 @@ class App:
         for event in events:
             if event.kind=='challenge':
                 self.pending_challenge=self.behaviors.rng.choice(tuple(GAME_NAMES))
-                name=GAME_NAMES[self.pending_challenge]
-                self.arcade_offer_label.configure(text=f'The Imp challenges you to {name}. Accept here, or tell him to wait.')
                 self.react('game_offer')
                 self.challenge_until=mono+20
                 if self.reactions.current:
@@ -735,7 +706,6 @@ class App:
     def apply_dialogue_appearance(self):
         settings=self.state.settings
         settings.dialogue_size=self.dialogue_size.get()
-        settings.dialogue_follows_opacity=self.dialogue_follows.get()
         self.layout_bubble()
         self.persist()
 
@@ -1155,12 +1125,12 @@ class App:
             # "+-N" means an absolute negative desktop coordinate to Tk.
             window.geometry(f'{width}x{height}+{x}+{y}')
             self.bubble_bounds=bounds
-        if self.bubble_alpha is None:
-            window.deiconify()
-        alpha=pet.alpha_byte if settings.dialogue_follows_opacity else 255
+        hidden=self.bubble_alpha is None
+        alpha=pet.rendered_alpha
         if self.bubble_alpha!=alpha:
             window.attributes('-alpha',alpha/255)
             self.bubble_alpha=alpha
+        if hidden:window.deiconify()
 
     def refresh(self):
         s=self.state;now=utcnow();local=datetime.now().astimezone()
@@ -1466,7 +1436,6 @@ class App:
         self.behaviors.next_gesture=time.monotonic()+60
         self.behaviors.next_chatter=time.monotonic()+self.behaviors.rng.uniform(180,360)
         self.behaviors.defer_challenge(time.monotonic(),self.state.settings.challenge_interval_minutes)
-        self.arcade_offer_label.configure(text='Performance cancelled. Challenge him again whenever you like.')
         if self.arcade_window is not None:self.arcade_window.close()
         self.present()
 
@@ -1476,7 +1445,8 @@ class App:
         if self.challenge_prompt is not None:return
         if self.engine.paused(utcnow()) or self.runtime_resting:self.squish_reaction();return
         if time.monotonic()>=self.challenge_until:self.squish_reaction();return
-        kind=self.pending_challenge or 'rps';self.challenge_until=0.;self.pet_layer.gesture_until=0.
+        if not self.pending_challenge:return
+        kind=self.pending_challenge;self.challenge_until=0.;self.pet_layer.gesture_until=0.
         self.stop_audio()
         self.challenge_prompt=HazardPrompt(self.root,GAME_NAMES[kind],lambda:self.start_arcade(kind),self.defer_challenge,ROOT/'assets/icon/foul-imp.ico')
 
@@ -1673,7 +1643,7 @@ class App:
         menu.add_command(label='Control room…',command=self.open_panel)
         menu.add_command(label='Calendar & new task…',command=self.open_imp_calendar)
         care=tk.Menu(menu,tearoff=False,bg=PANEL,fg=MINT)
-        for label,kind in [('Scratch his antenna','scratch'),('Offer a static snack','snack'),('Play together','play')]:care.add_command(label=label,command=lambda k=kind:self.guard(lambda:self.care_for_pet(k)))
+        for label,kind in [('Scratch his antenna','scratch'),('Offer a static snack','snack')]:care.add_command(label=label,command=lambda k=kind:self.guard(lambda:self.care_for_pet(k)))
         active=self.state.focus_task
         if active:
             menu.add_command(label='Done: '+self.engine.task(active).title[:36],command=lambda:self.guard(self.quick_complete))
@@ -1686,10 +1656,6 @@ class App:
         menu.add_command(label=f'Take 5 minutes ({self.state.credits} banked)',state='normal' if self.state.credits>=5 else 'disabled',command=lambda:self.guard(self.quick_break))
         menu.add_separator()
         menu.add_cascade(label='Look after him…',menu=care)
-        games=tk.Menu(menu,tearoff=False,bg=PANEL,fg=MINT)
-        for kind,name in GAME_NAMES.items():games.add_command(label=name,command=lambda k=kind:self.guard(lambda:self.start_arcade(k)))
-        menu.add_cascade(label='Challenge him…',menu=games)
-        if self.pending_challenge:menu.add_command(label='Accept his invitation',command=self.accept_challenge)
         menu.add_separator()
         menu.add_command(label='EZ Ban Manager…',command=self.open_ban_manager)
         menu.add_command(label='View activity…',command=self.open_activity)
@@ -1716,7 +1682,6 @@ class App:
         self.pet_layer.play_gesture('nuzzle' if kind=='scratch' else 'boast',2)
         self.behaviors.next_chatter=time.monotonic()+180
         self.persist();self.present()
-        if kind=='play':self.start_arcade('rps')
 
     def quick_task(self):
         if self.quick_window is not None and self.quick_window.winfo_exists():self.quick_window.lift();return
@@ -1850,7 +1815,6 @@ class App:
     def open_panel(self):
         if not self.engine.paused(utcnow()) and not self.runtime_resting:self.sfx.play('dial',10)
         self.panel.deiconify();self.panel.lift();self.panel.focus_set()
-        if self.pending_challenge:self.notebook.select(self.arcade_page)
 
     def hide_panel(self):
         self.panel.withdraw()

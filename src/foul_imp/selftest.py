@@ -248,9 +248,9 @@ def run(report_path):
             pet.reduce_motion=False
             app.preview_dialogue_appearance()
             standard=bubble_font_size()
-            app.dialogue_size.set('Extra large');app.dialogue_follows.set(False);app.apply_dialogue_appearance()
+            app.dialogue_size.set('Extra large');app.apply_dialogue_appearance()
             assert bubble_font_size()==round((standard-1)*1.5)+1
-            check_bubble_alpha(255)
+            check_bubble_alpha()
             assert pet.alpha_byte<255 and not app.voice.is_speaking
             app.manual_until=0;app.present()
             assert app.bubble_window.state()=='withdrawn'
@@ -346,10 +346,17 @@ def run(report_path):
             pet.set_talking(False);pet.expression='neutral'
             report['checks'].append('Right-click mute/unmute updates persisted controls; ten distinct subtle speaking transforms render')
             credits=app.state.credits;satisfaction=app.state.satisfaction
-            app.start_arcade('rps');window=app.arcade_window
+            def invite(kind):
+                app.pending_challenge=kind
+                app.challenge_until=__import__('time').monotonic()+20
+                with patch.object(app.engine,'paused',return_value=False):app.challenge_squish()
+                app.challenge_prompt.accept()
+            app.start_arcade('rps')
+            assert app.arcade_window is None
+            invite('rps');window=app.arcade_window
             for _ in range(3):window.game._committed='rock';window.throw('paper')
             assert window.game.status=='won';window.close()
-            app.start_arcade('snake');window=app.arcade_window;window.toggle_snake()
+            invite('snake');window=app.arcade_window;window.toggle_snake()
             assert window.running and window.tick_job is not None
             window.pause_snake();assert window.tick_job is None and not window.running
             window.toggle_snake();window.after_cancel(window.tick_job);window.tick_job=None
@@ -360,6 +367,16 @@ def run(report_path):
             assert app.state.arcade.played==2 and app.state.arcade.draws==1
             assert app.state.credits==credits and app.state.satisfaction==satisfaction
             report['checks'].append('Both ASCII games, Snake start/pause/finish timer cleanup and cosmetic draw results')
+            for kind in ('rpg','fuses','drop','volts'):
+                invite(kind)
+                duel=app.arcade_window
+                if kind=='rpg':
+                    assert duel.game.boss in range(4) and duel.game.hint()
+                duel.throw(0)
+                assert duel.game.history
+                duel.close()
+            assert app.state.arcade.played==2
+            report['checks'].append('Midnight Matinee and three bonus games accept input without scoring unfinished matches')
             app.open_sound_cabinet();cabinet=app.sound_cabinet
             cabinet.event.set('complete');cabinet.catalog.selection_clear(0,'end');cabinet.catalog.selection_set(cabinet.names.index('cartoon_13'));cabinet.assign();cabinet.close()
             assert app.sfx.resolve('complete')=='cartoon_13'
@@ -423,7 +440,7 @@ def run(report_path):
             assert restored.pet.care_count==2
             assert sum(restored.focus_history.values())==2
             assert restored.settings.app_groups[0].name=='Steam games'
-            assert restored.settings.dialogue_size=='Extra large' and not restored.settings.dialogue_follows_opacity
+            assert restored.settings.dialogue_size=='Extra large' and restored.settings.dialogue_follows_opacity
             report['checks'].append('Task, idempotent reward, recurrence, transparency, pause, save and reload')
             from .install import install_application,powershell_path,uninstall_plan
             folders={name:profile/'uninstall-test'/name for name in ('local','desktop','programs')}

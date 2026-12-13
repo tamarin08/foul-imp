@@ -2,8 +2,9 @@
 from dataclasses import dataclass
 import random
 import uuid
+from .duels import BossDuel,DeadAir,DropThree,HighVoltage
 
-GAME_NAMES={'rps':'Rock / Paper / Scissors','snake':'Snake: Graveyard Duel'}
+GAME_NAMES={'rps':'Rock / Paper / Scissors','snake':'Snake: Graveyard Duel','rpg':'VS RPG','fuses':'Dead Air','drop':'Drop Three','volts':'High Voltage'}
 
 
 @dataclass
@@ -139,7 +140,11 @@ class SnakeVersus:
         return '\n'.join(rows)
 
 
-def make_game(kind,rng=None):
+def make_game(kind,rng=None,*,satisfaction=70,boss=None):
+    if kind=='drop':return DropThree(rng)
+    if kind=='volts':return HighVoltage(rng)
+    if kind=='rpg':return BossDuel(rng,satisfaction,boss)
+    if kind=='fuses':return DeadAir(rng)
     if kind=='rps':return RockPaperScissors(rng)
     if kind=='snake':return SnakeVersus(rng)
     raise ValueError('Unknown arcade game')

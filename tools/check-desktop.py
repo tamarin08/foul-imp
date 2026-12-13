@@ -118,10 +118,17 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
             assert voice_stop.called and effects_stop.called
         assert app.state.settings.volume==app.state.settings.sfx_volume==0
         before_games=(app.state.satisfaction,app.state.credits,app.state.completed_count)
-        app.start_arcade('rps');window=app.arcade_window
+        def invite(kind):
+            app.pending_challenge=kind
+            app.challenge_until=__import__('time').monotonic()+20
+            with patch.object(app.engine,'paused',return_value=False):app.challenge_squish()
+            app.challenge_prompt.accept()
+        app.start_arcade('rps')
+        assert app.arcade_window is None
+        invite('rps');window=app.arcade_window
         for _ in range(3):window.game._committed='rock';window.throw('paper')
         assert window.game.status=='won' and app.state.arcade.wins==1;window.close()
-        app.start_arcade('snake');window=app.arcade_window
+        invite('snake');window=app.arcade_window
         window.toggle_snake();assert window.running and window.tick_job is not None
         with patch.object(window,'focus_displayof',return_value=None):window.pause_if_unfocused()
         assert not window.running and window.tick_job is None
@@ -131,7 +138,7 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         assert window.game.status=='draw' and app.state.arcade.draws==1
         assert window.tick_job is None and not window.running and window.screen.get('1.0','end').isascii()
         app.arcade_finished(window.game);assert app.state.arcade.played==2
-        window.close();app.start_arcade('snake');window=app.arcade_window;window.toggle_snake();window.close()
+        window.close();invite('snake');window=app.arcade_window;window.toggle_snake();window.close()
         assert window.tick_job is None and window.focus_job is None and not window.running
         assert (app.state.satisfaction,app.state.credits,app.state.completed_count)==before_games
         app.open_sound_cabinet();cabinet=app.sound_cabinet

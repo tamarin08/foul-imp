@@ -171,6 +171,7 @@ class NativePet:
         self.guide_started=0.
         self.images={};self.surface=None;self.pressed=False;self.dragged=False;self.release_at=None
         self.animation_id=None;self.reduce_motion=False;self.closed=False;self.status='Per-pixel alpha ready'
+        self.rendered_alpha=255
         self.opacity=100
         self.resizing=None
         self.resize_settle_at=None
@@ -502,6 +503,9 @@ class NativePet:
         dst=W.POINT(x,y);src=W.POINT(0,0);size=W.SIZE(dim,dim);blend=Blend(0,0,opacity,1)
         if not self.user.UpdateLayeredWindow(self.hwnd,None,C.byref(dst),C.byref(size),dc,C.byref(src),0,C.byref(blend),2):
             raise OSError(f'Alpha compositing failed: {C.get_last_error()}')
+        if self.rendered_alpha!=opacity:
+            self.rendered_alpha=opacity
+            if self.on_layout:self.on_layout()
         self.user.SetWindowPos(self.hwnd,W.HWND(-1 if self.topmost else -2),x,y,dim,dim,
                               0x10|(0x40 if self.visible else 0))
 

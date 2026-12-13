@@ -1,8 +1,8 @@
-# Foul Imp 0.34.0
+# Foul Imp 0.35.0
 
 **[Download for Windows x64](https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe)**  ·  [Visit the website](https://tamarin08.github.io/foul-imp/)  ·  [Release notes](https://github.com/tamarin08/foul-imp/releases/latest)
 
-A haunted desktop TV with a talking pet, a calendar, focus timers and two games. Open the downloaded EXE to get started.
+A haunted desktop TV with a talking pet, a calendar, focus timers and six invitation-only games. Open the downloaded EXE to get started.
 
 ## Crash landing and farewell
 
@@ -44,7 +44,7 @@ Bundled speech uses native, cancellable per-utterance PCM playback rather than s
 
 Dialogue rewrites are on hold pending owner examples. The character direction is recorded in docs/CHARACTER_AND_SOUND.md; the dialogue bank is unchanged in this release.
 
-The dialogue bubble uses bold, pale mint text on a dark background, with compact proportions. Text, padding and wrapping adjust while you drag. Right-click the Imp and choose **Dialogue text**, or open the same controls in **Settings → Pet**, to choose Standard, Large or Extra large and preview the result silently. **Match pet transparency** is on by default and includes the resting dim. Turn it off for solid dialogue on bright or busy backgrounds.
+The dialogue bubble uses bold, pale mint text on a dark background, with compact proportions. Text, padding and wrapping adjust while you drag. Right-click the Imp and choose **Dialogue text**, or open the same controls in **Settings → Pet**, to choose Standard, Large or Extra large and preview the result silently. The bubble follows the opacity of the rendered pet, including rest and notification fades.
 
 The TV starts its spring on the first frame after you release a resize corner or the size slider. The wobble gets stronger with the total size change and with faster movement just before release. Growing overshoots outward and shrinking tucks inward before landing at the saved size. Reduce Motion skips the spring.
 
@@ -66,7 +66,7 @@ All ten expressions have distinct, subtle speaking squishes: neutral flutter, gl
 
 **Your own desk tyrant.** Every local profile now has its own saved imp identity and name. A pet-side adoption card offers random names, custom naming and an explicit voice audition. Five short lessons respond to real squish, resize, dial and flame interactions. You can skip a trick, return later or replay the guide. Lessons never add real obligations or rewards.
 
-**Pet first.** Launching starts the pet with the control room hidden. Click the brown panel for Calendar and quick entry. The dial opens Control room, focus, pet care and games. Rename the pet in Settings → App. Advanced schedules, imports and settings remain in Control room. Right-click offers audio mute/unmute and transparency; flames cancel current event states without erasing mood or tasks.
+**Pet first.** Launching starts the pet with the control room hidden. Click the brown panel for Calendar and quick entry. The dial opens Control room, focus and pet care. Rename the pet in Settings → App. Advanced schedules, imports and settings remain in Control room. Right-click offers audio mute/unmute and transparency; flames cancel current event states without erasing mood or tasks.
 
 **A real bundled voice.** eSpeak NG 1.52.0, its voice data, required runtime DLLs, licenses and matching source archive are inside the EXE. No speech-engine install, account or internet is needed. New profiles select the bundled engine; existing voice preferences are preserved. Speech starts on for new profiles; use the dial toggle, right-click mute, or Settings to change it. The adoption card can audition it. Three presets shape the synthetic voice. See `docs/BUNDLED_VOICE.md` for provenance and validation.
 
@@ -78,13 +78,13 @@ Latest changes: resize reactions, rare tiptoe challenges and flame cancellation.
 
 The supplied **50-clip cartoon pack** is available alongside the twelve original effects. Settings → Audio offers numbered auditions and **Use supplied cartoon clips for reactions**; uncheck it to restore the original reaction sounds. Short clips are provisionally assigned to reactions, with full-length clips retained for audition. Levels are attenuated below -6 dBFS with short endpoint fades. The source ZIP in Downloads is untouched. Cartoon pack attribution and the original archive readme are bundled under `assets/audio/sfx/cartoon/`; these third-party clips are separate from the CC0 originals. The archive states CC BY-NC 4.0, and the [source page](https://orangefreesounds.com/cartoon-sound-effects/) notes third-party cartoon origins; commercial redistribution rights are not established. The current dialogue bank has **202 lines across 21 groups**.
 
-A Windows desktop application using the owner's original CRT gremlin artwork. The control room uses phosphor green, mahogany and smoky purple, with beveled glass controls and moderately rounded corners. Features include ten expressions, a draggable per-pixel-alpha pet with corner resizing, squish and talking animations, idle behaviors, four ASCII minigames, recurring tasks, satisfaction, earned leisure, a focus timer, 196 original macabre dialogue lines, 12 original royalty-free sound effects, offline voice audition, opt-in foreground-app friction, and an optional calendar inbox.
+A Windows desktop application using the owner's original CRT gremlin artwork. The control room uses phosphor green, mahogany and smoky purple, with beveled glass controls and moderately rounded corners. Features include ten expressions, a draggable per-pixel-alpha pet with corner resizing, squish and talking animations, idle behaviors, six ASCII minigames, recurring tasks, satisfaction, earned leisure, a focus timer, 196 original macabre dialogue lines, 12 original royalty-free sound effects, offline voice audition, opt-in foreground-app friction, and an optional calendar inbox.
 
 **Enforcement starts disabled. Preview mode starts on. Site controls require separate opt-in in Foul Imp and Chrome.**
 
 ## Run
 
-Double-click **dist/0.34.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.35.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 
@@ -110,14 +110,22 @@ Resize by dragging any of the **four wooden TV frame corners**; the cursor chang
 
 Talking adds a small speaker-like flutter to the existing TV artwork while the voice backend is active. With speech off, the flutter follows the displayed dialogue. The Imp also preens, inspects, boasts and sulks, and dims into a stationary doze during pause, idle/lock. Reduce Motion disables these transformations. No new graphics or mouth sprites are generated.
 
-The **Games** tab offers two games in ordinary app windows, with rematch and close:
+Squish the Imp during his 20-second tiptoe invitation. He chooses a single game. Accept or dismiss it. There is no game launcher, boss picker or retry.
+
+- **VS RPG** gives you six turns against a surprise disguise. Guard Lord Dong’s toll, repair when His Reflection lights up, switch off Baron von Moth’s lamps or replay your moves backwards for The Director. Press Hint for a free suggestion. READ in the log means he saw your move and chose his best reply.
+- **Dead Air** asks you to leave the last fuse to him.
+- **Drop Three** lets you drop counters into four columns. Connect three in a straight line.
+- **High Voltage** is a dice race to 20. Bank points before a one wipes out your turn.
+
+Easy / Medium / Hard odds are 60/30/10 when pleased, 25/50/25 when irritable and 10/25/65 when furious. Random / strategic / read odds are 65/30/5 on Easy, 30/55/15 on Medium and 10/55/35 on Hard.
+
 
 - **Rock / Paper / Scissors**: you versus the Imp, first to three wins. R / P / S or buttons. The basic AI commits a random throw before you choose; tied throws do not score.
 - **Snake: Graveyard Duel**: two snakes share one ASCII arena. You are `@` with `o` body; the Imp is `X` with `x` body; eat `*` to grow. Arrows / WASD steer, buttons also work, and Space starts/pauses/resumes. Start explicitly when ready. The basic AI chases food and avoids occupied space. Walls/body collisions lose; simultaneous crashes draw. Surviving 240 ticks (about 38 seconds of play) compares lengths. Switching away pauses, and closing cancels the game timer.
 
-Wins, losses, draws and your best code-breaking result persist. Results grant bragging rights and reactions; task satisfaction and leisure credits are unchanged. Automatic invitations now pick versus games. Snake uses only its own window's keys; there are no global game controls.
+Wins, losses and draws persist. Results grant bragging rights and reactions; task satisfaction and leisure credits are unchanged. Automatic invitations now pick versus games. Snake uses only its own window's keys; there are no global game controls.
 
-By default the Imp waits at least 30 minutes between challenges, then offers one when free time is available. Invitations appear as dialogue and in the Games tab; clicking the pet's dial opens the pending invitation. They never start a game automatically. Focus sessions and active obligations defer invitations unless earned leisure is active. Settings offers separate idle-behavior and invitation toggles, plus a 10–120-minute invitation interval. Dismiss an invitation with **Tell him to wait**. Resuming from rest defers the next invitation rather than replaying missed ones.
+By default the Imp waits at least 30 minutes between challenges, then offers one when free time is available. The Imp stretches up and speaks when he has an invitation. They never start a game automatically. Focus sessions and active obligations defer invitations unless earned leisure is active. Settings offers separate idle-behavior and invitation toggles, plus a 10–120-minute invitation interval. Dismiss an invitation with **Tell him to wait**. Resuming from rest defers the next invitation rather than replaying missed ones.
 
 Add a task, select its size, and optionally schedule a start/due time in `YYYY-MM-DD HH:MM` Windows local time. Blank dates mean unrestricted backlog. Start a focus session on a selected task to activate it immediately. A finished timer asks you to confirm completion; it does not claim to verify your work or silently award anything. Completed/skipped tasks stay in the history.
 
