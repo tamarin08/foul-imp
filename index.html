@@ -1,67 +1,120 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Download Foul Imp for Windows. A haunted desktop TV with a talking pet, a two-day calendar, focus timers and games.">
+<title>Foul Imp — A talking desktop pet and calendar for Windows</title>
+<meta name="description" content="Adopt a haunted television for Windows. Try the interactive Imp, see how to set reminders and focus timers, and download Foul Imp for Windows x64.">
 <link rel="canonical" href="https://tamarin08.github.io/foul-imp/">
-<meta property="og:image" content="https://tamarin08.github.io/foul-imp/calendar.png">
-<title>Foul Imp — A haunted desktop pet for Windows</title>
-<link rel="stylesheet" href="broadcast.css">
+<meta property="og:image" content="https://tamarin08.github.io/foul-imp/room.png">
+<link rel="stylesheet" href="broadcast.css?v=34">
 <link rel="icon" href="imp-tv.svg">
+<script src="station.js" defer></script>
 </head>
 <body>
 <header>
 <a class="brand" href="#"><img src="imp-tv.svg" alt="">Foul Imp</a>
-<nav><a href="#features">How it works</a><a href="#setup">Setup</a><a href="#help">Help</a><a href="https://github.com/tamarin08/foul-imp">GitHub ↗</a></nav>
+<nav><a href="#tour">App tour</a><a href="#setup">Setup</a><a href="#help">Help</a><a href="https://github.com/tamarin08/foul-imp">GitHub ↗</a></nav>
 <a class="button compact" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download ↓</a>
 </header>
 <main>
 <section class="hero">
-<svg aria-hidden="true" class="signal" viewBox="0 0 1440 720" preserveAspectRatio="none">
-<defs>
-<path id="wave" d="M-80 680 H420 C840 680 495 65 1020 65 H1500"/>
-<pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff1d4" opacity=".18"/></pattern>
-</defs>
-<g fill="none" stroke-width="26">
-<use href="#wave" stroke="#62406d" y="-48"/><use href="#wave" stroke="#9c70b5" y="-22"/><use href="#wave" stroke="#d8acdc" y="4"/><use href="#wave" stroke="#e9cca1" y="30"/><use href="#wave" stroke="#6eac81" y="56"/>
-</g>
-<path d="M770 710 C670 500 802 280 850 350 Q840 256 950 210 Q867 315 977 295 C1171 254 1203 87 1178 44 Q1260 89 1250 218 Q1304 184 1355 86 Q1328 243 1400 215 Q1350 316 1440 363 V720Z" fill="url(#dots)"/>
-</svg>
+<svg class="wave" viewBox="0 0 1440 700" preserveAspectRatio="none" aria-hidden="true">
+<defs><path id="curve" d="M-20 640H400C846 640 517 72 1020 72H1500"/></defs>
+<g fill="none" stroke-width="25">
+<use href="#curve" stroke="#664076" y="-48"/><use href="#curve" stroke="#9f73bd" y="-24"/><use href="#curve" stroke="#e2acdf"/><use href="#curve" stroke="#f8d099" y="24"/><use href="#curve" stroke="#73bb8b" y="48"/>
+</g></svg>
 <div class="copy">
-<small><i></i> ON AIR &nbsp; / &nbsp; DESKTOP PET</small>
+<small><i></i> On air &nbsp; / &nbsp; Windows desktop pet</small>
 <h1>Foul Imp</h1>
 <h2>Your diary is haunted.</h2>
-<p>A little television moves into your Windows desktop. It keeps your appointments, times your breaks and takes full credit for your work.</p>
+<p>Adopt a tiny television with a voice, a temper and access to your to-do list. He reads out reminders, times your breaks and takes full credit for your work.</p>
 <a class="button" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download for Windows ↓</a>
-<div class="version">Windows x64  ·  v0.33.0  ·  <a href="https://github.com/tamarin08/foul-imp/releases/latest">Release notes</a></div>
+<div class="version">Windows x64 &nbsp; · &nbsp; v0.33.0 &nbsp; · &nbsp; <a href="https://github.com/tamarin08/foul-imp/releases/latest">Release notes</a></div>
 </div>
-<figure><a href="calendar.png" aria-label="Enlarge Calendar screenshot"><img src="calendar.png" width="1080" height="750" alt="In Imp Calendar, Call Sam at 2:30 pm is entered on the right-hand page of the two-day agenda."></a><figcaption>Imp Calendar &nbsp; / &nbsp; Enlarge ↗</figcaption></figure>
-</section>
-<div class="bands" aria-hidden="true"></div>
-<section id="features">
-<small>01 &nbsp; / &nbsp; THE PROGRAMME GUIDE</small>
-<h2>Meet the controls.</h2>
-<div class="grid">
-<article><small>PLANNING</small><h3>Imp Calendar</h3><p>Click the brown panel above the dial. Today and Tomorrow sit side by side. Type “Call Sam tomorrow at 2:30 pm” and press Enter.</p><a class="manual" href="year.png">View the year planner ↗</a></article>
-<article><small>FOCUS</small><h3>Focus timers</h3><p>Click the dial, pick a task and start a timer. Complete tasks to earn break time. You choose which apps the Imp can interrupt.</p></article>
-<article><small>GAMES</small><h3>Grudge matches</h3><p>Play Snake or Rock Paper Scissors against your Imp. When it starts gloating, tap the flames to cut it off.</p></article>
+<div class="stage" role="group" aria-label="Interactive preview of the desktop controls">
+<div class="receiver">
+<button class="fire" aria-label="Tap the flames to silence the Imp" title="Silence the Imp">
+<svg viewBox="0 0 480 150" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="heat" x2="0" y2="1"><stop stop-color="#efdcff"/><stop offset=".42" stop-color="#c088ff"/><stop offset="1" stop-color="#572083"/></linearGradient>
+<path id="blaze" d="M12 150Q-2 122 18 69Q16 108 48 110C17 51 88 62 66 15Q113 39 98 104Q141 81 123 53Q159 61 149 110C193 71 137 59 205 4Q180 62 229 84Q247 55 236 26Q304 77 266 118C324 103 272 58 340 17Q313 70 362 99Q355 59 385 54Q373 94 407 108Q393 59 450 26Q419 81 457 97L474 72Q465 105 475 150Z"/></defs>
+<use href="#blaze" fill="url(#heat)" stroke="#deb1fb" stroke-width="2"/>
+<use href="#blaze" transform="translate(32 66) scale(.86 .6)" fill="#dcafff"/>
+<use href="#blaze" transform="translate(48 91) scale(.8 .43)" fill="#faf0ff"/>
+</svg></button>
+<div class="case">
+<button class="glass" title="Squish the Imp" aria-label="Squish the Imp">
+<svg viewBox="0 0 320 240" aria-hidden="true">
+<g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+<path d="M98 99Q62 65 100 22L129 78M222 99Q258 65 220 22L191 78M84 110Q46 166 86 211M236 110Q274 166 234 211M119 85L160 107L201 85"/>
+<path class="eyes" d="M114 126v19M206 126v19" stroke-width="13"/>
+<path class="mouth" d="M133 172Q160 203 187 172"/>
+</g></svg>
+</button>
+<div class="console">
+<a href="#tour" data-page="0" class="grille" title="Open Calendar preview" aria-label="Brown panel — explore Imp Calendar"><span>Diary</span></a>
+<a href="#tour" data-page="2" class="knob" title="Open Control Room preview" aria-label="Dial — explore Control Room"></a>
+</div></div></div>
+<output aria-live="polite">Try me. Squish the screen.</output>
+<button class="motion" hidden>Pause animation</button>
+</div></section>
+<div class="legend">
+<button data-touch="glass"><b>Screen</b> Squish</button>
+<button data-touch="fire"><b>Flames</b> Silence</button>
+<a href="#tour" data-page="0"><b>Brown panel</b> Calendar</a>
+<a href="#tour" data-page="2"><b>Dial</b> Control Room</a>
+</div>
+<section id="tour">
+<small>01 &nbsp; / &nbsp; The programme guide</small>
+<h2>What does he actually do?</h2>
+<div class="keys" role="group" aria-label="Choose a demonstration" hidden></div>
+<div class="spread">
+<div class="notes">
+<article>
+<h3>Two days, one glance.</h3>
+<p>Click the brown panel above the dial. Today opens ready to type. Press <kbd>Ctrl + 2</kbd> for Tomorrow, or <kbd>Ctrl + 1</kbd> to return to Today.</p>
+<blockquote>Walk every Friday at 8 am</blockquote>
+<p>Check the time in the display and press <b>Enter</b>. Tick the task off to schedule the next walk. Made a mistake? <kbd>Ctrl + Z</kbd> undoes the last quick addition.</p>
+</article>
+<article>
+<h3>Bring your diary along.</h3>
+<p>Choose <b>Year planner</b>, pick a date and enter an event. Tick <b>Send as task</b> if you want the Imp to follow up. Search with <kbd>Ctrl + F</kbd> by title, date or weekday.</p>
+<p><b>Import ICS / CSV</b> adds events and skips duplicates. For recurring ICS events, only the listed start is imported. Use Repeat to set a new task schedule.</p>
+<a href="year.png">See the year planner ↗</a>
+</article>
+<article>
+<h3>Put him on watch.</h3>
+<p>Click the dial and open the Control Room. Select a task, set a focus time and press <b>Focus</b>. Complete tasks to earn break time. Activity shows your last seven days.</p>
+<p>App blocking starts off. In <b>EZ Ban Manager</b>, group distractions like games or streaming apps. Use Preview to check what would be interrupted before enabling enforcement.</p>
+<a href="room.png">See the Control Room ↗</a>
+</article>
+<article>
+<h3>Mind the furniture.</h3>
+<p>Each Imp gets a name and voice. His mood changes as you interact. Drag a corner to resize him, right-click for transparency or mute, and tap the flames to stop a performance without changing his mood.</p>
+<p>When he stretches up to challenge you, squish him. Play <b>Rock Paper Scissors</b> or <b>VS Snake</b> against him. Both are also in the Games tab.</p>
+<a href="games.png">See the Games tab ↗</a>
+</article>
+</div>
+<figure><a href="calendar.png" target="_blank" rel="noopener"><img src="calendar.png" width="1080" height="750" alt="Today and Tomorrow with a timed task being added to Tomorrow."><figcaption>Enlarge screenshot ↗</figcaption></a></figure>
 </div>
 </section>
 <section id="setup">
-<div><small>02 &nbsp; / &nbsp; INSTALLATION</small><h2>Let it in.</h2></div>
-<div><p>Download and open <strong>Foul-Imp.exe</strong>. Squish the TV to adopt your Imp, or give it a new name first.</p>
-<p>For desktop and Start menu shortcuts, open the dial menu and choose <strong>Control room → Settings → App → Add app shortcuts</strong>.</p>
-<a class="button" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download for Windows ↓</a></div>
-</section>
-<section id="help"><small>03 &nbsp; / &nbsp; OWNER’S MANUAL</small><h2>Reception trouble?</h2>
-<details open><summary>How do I get some peace?</summary><p>Click the purple flames to stop the current performance without changing his mood. Right-click the TV for Mute and transparency. Drag a corner to resize.</p></details>
-<details><summary>How do I set an alarm or repeat a task?</summary><p>Click the brown panel. Type “Walk every Friday at 8 am” and press Enter. Check the green preview before saving. For an Ultra Vital focus alarm, use Year planner, tick Ultra Vital and set a focus cutoff. The alarm starts 30 minutes before the cutoff. Esc pauses the focus screen.</p></details>
-<details><summary>Can I bring my calendar?</summary><p>Year planner → Import ICS / CSV adds entries alongside your own. Ctrl+F finds a task or a date. Ctrl+1 and Ctrl+2 jump to Today and Tomorrow.</p></details>
-<details><summary>What stays on my PC?</summary><p>Your pet and calendar are stored locally. Optional calendar feeds contact the address you supply. The optional neural voice pack downloads once and speaks offline.</p></details>
-<details><summary>How do I reset or uninstall?</summary><p>Control room → Settings → App → Abandon Imp archives your profile and starts again. To remove the installed app while keeping your profile, use Uninstall Foul Imp in the Start menu.</p></details>
-</section>
-</main>
-<footer><a class="brand" href="#"><img src="imp-tv.svg" alt=""> Foul Imp</a><a href="https://github.com/tamarin08/foul-imp/issues">Report a bug ↗</a></footer>
-</body>
-</html>
+<div><small>02 &nbsp; / &nbsp; First transmission</small><h2>Let it in.</h2>
+<a class="button" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download for Windows ↓</a>
+<p class="version">Windows x64 · <a href="https://github.com/tamarin08/foul-imp/releases/latest">All release files ↗</a></p></div>
+<ol>
+<li><strong>Open Foul-Imp.exe.</strong> On a fresh profile, a television lands on your desktop. Squish it to keep the name or edit the name and choose Adopt.</li>
+<li><strong>Give him a job.</strong> Click the brown panel, type “Call Sam at 2:30 pm” and press Enter. The task goes straight to your Imp.</li>
+<li><strong>Set the ground rules.</strong> Right-click to mute him. Use the dial to open Settings for voice, motion and focus controls.</li>
+</ol></section>
+<section id="help">
+<small>03 &nbsp; / &nbsp; Owner’s manual</small><h2>Reception trouble?</h2>
+<details><summary>What happens when a reminder goes off?</summary><p>The Imp glitches briefly, lowers other playing audio and announces the task. Tap the flames to cancel and restore the mix. Reduce Motion skips the visual glitch.</p></details>
+<details><summary>What does Ultra Vital do?</summary><p>In Year planner, select Ultra Vital and set a focus cutoff. An alert sounds 30 minutes before it. At the cutoff, a full-screen prompt appears. Mark it done or press <b>Esc</b> to pause for 15 minutes.</p><p>With enforcement enabled, Balanced and Strict can restrict selected distractions from the start of the scheduled day. Gentle gives a reminder.</p></details>
+<details><summary>Can I use Canvas without a browser extension?</summary><p>If your school permits calendar feeds, copy your private HTTPS iCal address from Canvas Calendar Feed into the app’s Feeds settings. You can enable read-only refresh every 15 minutes while the app runs. Keep the link private. If feeds are unavailable, import a permitted ICS file in Year planner.</p></details>
+<details><summary>What stays on my PC?</summary><p>Your profile, calendar and activity are stored locally. The bundled voice works offline. Optional feeds contact the address you supply, and the optional neural voice needs a download before it can speak offline.</p></details>
+<details><summary>Where are the shortcuts and the exit?</summary><p>For desktop and Start menu shortcuts, use <b>Control Room → Settings → App → Add app shortcuts</b>. To quit, open the Imp’s menu in the Windows notification area.</p></details>
+<details><summary>Can I start over or uninstall?</summary><p><b>Settings → App → Abandon Imp</b> starts a farewell after confirmation. Press Esc before the reset to cancel. Completing it archives your pet, tasks, calendar and settings and starts a new arrival. To remove the installed app and keep your profile, choose <b>Uninstall Foul Imp</b> in the Start menu.</p></details>
+</section></main>
+<footer><a class="brand" href="#"><img src="imp-tv.svg" alt="">Foul Imp</a><a href="https://github.com/tamarin08/foul-imp">Source code</a><a href="https://github.com/tamarin08/foul-imp/issues">Report a bug ↗</a></footer>
+</body></html>
