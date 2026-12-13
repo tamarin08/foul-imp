@@ -27,7 +27,7 @@ def run(report_path):
             settings_tabs=next(child for child in app.settings_page.winfo_children()
                                if isinstance(child,ttk.Notebook))
             assert [settings_tabs.tab(tab,'text') for tab in settings_tabs.tabs()]==['Focus','Audio','Pet','App']
-            assert ttk.Style(app.root).lookup('Readable.Treeview','font')=='{Segoe UI} 12'
+            assert ttk.Style(app.root).lookup('Readable.Treeview','font')=='{Segoe UI} -18'
             report['checks'].append('Focused settings pages and larger task-table type load in the desktop build')
             import ctypes as C
             import time
@@ -57,6 +57,38 @@ def run(report_path):
             app.cancel_performance()
             assert not app.blabbing and app.state.imp.tutorial_step==2
             for event in ('squish','resize','rightclick','dial'):assert app.tutorial_event(event)
+            from .ban_manager import BanManager
+            def press(caption):
+                def find(parent):
+                    for w in parent.winfo_children():
+                        if getattr(w,'caption',None)==caption:return w
+                        found=find(w)
+                        if found is not None:return found
+                btn=find(guide.body)
+                assert btn is not None,caption
+                btn.invoke()
+            assert guide.stage==0
+            press('Practise grouping')
+            sample=next(w for w in guide.winfo_children() if isinstance(w,BanManager))
+            sample.geometry('820x510')
+            sample.update_idletasks()
+            def buttons(parent):
+                for child in parent.winfo_children():
+                    if isinstance(child,ttk.Button):yield child
+                    yield from buttons(child)
+            actions={b.cget('text'):b for b in buttons(sample)}
+            for label in ('New group…','Add from Steam…','Enable / disable','Save changes'):
+                btn=actions[label]
+                assert btn.winfo_ismapped() and btn.winfo_height()>=25,label
+            actions['New group…'].invoke()
+            actions['Add from Steam…'].invoke()
+            assert sample.paths() and sample.groups[0].enabled
+            actions['Enable / disable'].invoke()
+            actions['Save changes'].invoke()
+            assert not app.state.settings.app_groups and guide.stage==1
+            press('Focus on a sample task');press('Complete task');press('Try reminders')
+            press('Check time');press('Try an alarm');press('3 pm');press('2:30 pm');press('Find Calendar')
+            assert guide.stage is None and not app.state.tasks
             guide.advance();assert app.tutorial is None and app.state.imp.tutorial_step==7
             assert app.state.imp.name=='Grimwick' and app.state.imp.adopted
             adopted_voice=app.state.imp.voice_seed;assert adopted_voice==guide.voice_seed

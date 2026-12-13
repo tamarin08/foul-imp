@@ -1,4 +1,4 @@
-# Foul Imp 0.33.0
+# Foul Imp 0.34.0
 
 **[Download for Windows x64](https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe)**  ·  [Visit the website](https://tamarin08.github.io/foul-imp/)  ·  [Release notes](https://github.com/tamarin08/foul-imp/releases/latest)
 
@@ -6,7 +6,7 @@ A haunted desktop TV with a talking pet, a calendar, focus timers and two games.
 
 ## Crash landing and farewell
 
-On a fresh profile, the TV tumbles onto the desktop automatically. Squish it to keep its generated name and voice, or edit the name and choose Adopt. Follow the highlighted controls or choose Finish tour. **Skip intro** goes straight to naming, and **Later** leaves the pet available. The introduction runs once per pet. Rename later in **Settings > App**.
+On a fresh profile, the TV tumbles onto the desktop automatically. Squish it to keep its generated name and voice, or edit the name and choose Adopt. Follow the highlighted controls or choose Finish tour. **Skip intro** goes straight to naming, and **Later** leaves the pet available. Tap the dial for an optional EZ Ban Manager rehearsal, then try a focus task, a repeating reminder and a cutoff alarm. These examples never save groups or tasks. The introduction runs once per pet. Rename later in **Settings > App**.
 
 In the Control Room, **Settings > App > Abandon Imp** starts a farewell after you confirm. **Keep my Imp**, Escape, or the flames cancel before the reset. The TV slumps, shakes, and tumbles out while the farewell gets louder within your volume limits and respects mute and Reduce Motion. A completed reset archives the old pet, tasks, calendar, and settings in a sibling `FoulImp-abandoned-...` folder, then opens a fresh arrival.
 
@@ -84,7 +84,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.33.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.34.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 
@@ -217,8 +217,8 @@ See `docs/VALIDATION.md` for observed results and the remaining Windows verifica
 
 ### Cabinet materials
 
-The app and website share three tinted [CC0 materials from ambientCG](https://docs.ambientcg.com/license/).
+The app and website share tinted [CC0 materials from ambientCG](https://docs.ambientcg.com/license/).
 [Wood 049](https://ambientcg.com/view?id=Wood049) supplies the mahogany finish,
 [Paper 001](https://ambientcg.com/view?id=Paper001) supplies the fibres from its displacement map,
 and [Metal 032](https://ambientcg.com/view?id=Metal032) supplies the alloy finish.
-The Windows build bundles the three tiles from `site/` and needs no network access for them.
+The Windows build bundles the tiles from `site/` and `assets/materials/` and needs no network access for them.

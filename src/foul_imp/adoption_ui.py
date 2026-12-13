@@ -10,7 +10,7 @@ LESSONS=[
     ('Squish','Press the glass to squish me.', 'squish'),
     ('Resize','Drag a corner to change my size.', 'resize'),
     ('Sound','Right-click for sound and opacity.', 'rightclick'),
-    ('Control','Tap the dial to see Control.', 'dial'),
+    ('Control','Tap the dial to practise.', 'dial'),
     ('Calendar','Tap the brown panel above the dial.', 'calendar'),
 ]
 
@@ -19,6 +19,8 @@ class AdoptionGuide(tk.Toplevel):
                  *,on_arrival=None,on_target=None,reduce_motion=False,start_step=0):
         super().__init__(parent);self.identity=identity;self.on_name=on_name;self.on_progress=on_progress;self.on_close=on_close;self.closed=False
         self.position=position;self.title('Meet your Foul Imp');self.configure(bg=BG);self.iconbitmap(str(icon))
+        self.icon_path=icon
+        self.stage=None
         self.on_voice=on_voice
         self.on_calendar=on_calendar
         self.on_arrival=on_arrival
@@ -100,7 +102,7 @@ class AdoptionGuide(tk.Toplevel):
         title_strip(self.body,description or name_prompt,size=14)
         if self.on_target:self.on_target(action or 'squish')
         if step==0:
-            name_entry=tk.Entry(self.body,textvariable=self.name,bg=SCREEN,fg=PHOSPHOR,insertbackground=PHOSPHOR,font=('Segoe UI',13))
+            name_entry=tk.Entry(self.body,textvariable=self.name,bg=SCREEN,fg=PHOSPHOR,insertbackground=PHOSPHOR,font=('Segoe UI',-18))
             name_entry.pack(fill='x',pady=6)
             name_entry.bind('<Return>',lambda event:self.advance())
             choices=tk.Frame(self.body,bg=BG);choices.pack(anchor='w')
@@ -109,9 +111,9 @@ class AdoptionGuide(tk.Toplevel):
             tk.Label(self.body,textvariable=self.note,bg=BG,fg=PURPLE,wraplength=380).pack(anchor='w')
         row=tk.Frame(self.body,bg=BG);row.pack(fill='x',pady=10)
         if action=='calendar':
-            tk.Label(self.body,text='Try “Call Sam tomorrow at 2 pm” and press Enter.',bg=BG,fg=TEXT,wraplength=330).pack()
+            tk.Label(self.body,text='Today opens ready to type. Ctrl + 2 jumps to Tomorrow. Use Year planner for imports or the dial → Control Room → Feeds for Canvas.',font=('Segoe UI',-17),justify='left',bg=BG,fg=TEXT,wraplength=330).pack()
         if action=='dial':
-            tk.Label(self.body,text='Control → Settings → App → Abandon Imp archives your profile and starts afresh.',bg=BG,fg=TEXT,wraplength=310).pack()
+            tk.Label(self.body,text='Control Room → Settings → App → Abandon Imp archives your profile and starts afresh.',font=('Segoe UI',-17),justify='left',bg=BG,fg=TEXT,wraplength=310).pack()
         if action=='calendar' and self.on_calendar:
             GlassButton(row,'Open Imp Calendar',self.on_calendar,variant='primary').pack(side='left',padx=(0,8))
         label='Save name' if self.identity.adopted else 'Adopt'
@@ -120,6 +122,89 @@ class AdoptionGuide(tk.Toplevel):
         if step and action!='calendar':
             GlassButton(row,'Finish tour',self.finish_tour).pack(side='right')
         self.update_idletasks();self.reposition()
+
+    def practice(self,stage):
+        """Short, disposable rehearsals. No writes to the calendar or focus engine."""
+        if self.closed:return
+        self.stage=stage
+        if self.on_target:self.on_target(None)
+        if stage==4:
+            self.stage=None
+            self.render()
+            return
+        for child in self.body.winfo_children():child.destroy()
+        title_strip(self.body,('EZ Ban Manager','Focus and breaks','Repeating reminders','Ultra Vital')[stage],size=14)
+        note=tk.Label(self.body,bg=BG,fg=TEXT,font=('Segoe UI',-17),wraplength=350,justify='left',anchor='w')
+        note.pack(fill='x',pady=8)
+        row=tk.Frame(self.body,bg=BG)
+        row.pack(fill='x')
+        def onward():self.practice(stage+1)
+        def key(text,action):
+            button=GlassButton(row,text,action,variant='primary')
+            button.pack(side='left',padx=(0,5))
+            return button
+        if stage==0:
+            note.configure(text='The dial opens my controls. Try grouping a game in EZ Ban Manager. No real apps will be blocked.')
+            key('Practise grouping',self.try_groups)
+        elif stage==1:
+            note.configure(text='Dial → Focus 25 minutes on… starts a timer for a task. Try a short rehearsal.')
+            def begin():
+                button.destroy()
+                note.configure(text='On air  •  Fix the aerial     25:00\nPreview leaves your apps alone. To change blocking, use Settings → Focus.')
+                key('Complete task',complete)
+            def complete():
+                for widget in row.winfo_children():widget.destroy()
+                note.configure(text='Task complete. You earn break time for finishing tasks. Use the dial to spend five minutes when you have enough.')
+                key('Try reminders',onward)
+            button=key('Focus on a sample task',begin)
+        elif stage==2:
+            from .calendar_ui import capture_entry,display_time
+            from datetime import date
+            note.configure(text='Type a weekly task or edit this one. Press Enter to check it without saving.')
+            field=tk.Entry(self.body,font=('Segoe UI',-18),bg=SCREEN,fg=PHOSPHOR,insertbackground=TEXT,width=32)
+            field.pack(before=row,fill='x',pady=6)
+            field.insert(0,'Fix the aerial every Friday at 2 pm')
+            def check(event=None):
+                try:entry=capture_entry(field.get(),date.today())
+                except ValueError as exc:
+                    note.configure(text=str(exc))
+                    return 'break'
+                info='  ·  '.join((entry.day,display_time(entry.clock) or 'Any time',entry.repeat))
+                note.configure(text=info+'\nIn Calendar, press Enter to save. Tick off a repeating task to schedule the next one.')
+                field.configure(state='readonly')
+                button.destroy()
+                key('Try an alarm',onward)
+                return 'break'
+            field.bind('<Return>',check)
+            button=key('Check time',check)
+            field.focus_set()
+        else:
+            note.configure(text='In Year planner, choose Ultra Vital and set a focus cutoff. For a 3 pm cutoff, when will I warn you?')
+            def correct():
+                for widget in row.winfo_children():widget.destroy()
+                note.configure(text='2:30 pm. At 3 pm the full-screen prompt appears. Mark it done or press Esc for a 15-minute pause.')
+                key('Find Calendar',onward)
+            key('2:30 pm',correct)
+            key('3 pm',lambda:note.configure(text='That’s the cutoff. The warning comes half an hour earlier. Try again.'))
+        end=tk.Frame(self.body,bg=BG)
+        end.pack(fill='x',pady=(10,0))
+        GlassButton(end,'Skip',onward,variant='dark').pack(side='left')
+        GlassButton(end,'Finish tour',self.finish_tour,variant='dark').pack(side='right')
+        self.update_idletasks()
+        self.reposition()
+
+    def try_groups(self):
+        from .ban_manager import BanManager
+        panel=BanManager(self,None,None,None,self.icon_path,practice=True)
+        self.withdraw()
+        def resume(event):
+            if event.widget is panel and not self.closed:
+                self.deiconify()
+                self.practice(1)
+        panel.bind('<Destroy>',resume,add='+')
+        panel.lift()
+        panel.focus_set()
+
 
     def reroll(self):
         self.name.set(generate_name());self.voice_seed=random.SystemRandom().randrange(1,2147483647)
@@ -146,12 +231,17 @@ class AdoptionGuide(tk.Toplevel):
         return 'break'
 
     def observe(self,event):
-        if self.closed:return False
+        if self.closed or self.stage is not None:return False
         if self.step==0 and event=='squish':
             if self.on_arrival:self.finish_arrival(False)
             self.advance(adopt_by_squish=True)
             return True
         if self.on_arrival or LESSONS[self.step][2]!=event:return False
+        if event=='dial':
+            self.step+=1
+            self.on_progress(self.step)
+            self.practice(0)
+            return True
         self.advance()
         return True
 

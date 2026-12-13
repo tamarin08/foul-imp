@@ -147,7 +147,7 @@ class App:
 
     def configure_style(self):
         style=ttk.Style(self.root);style.theme_use('clam')
-        style.configure('.',background=BG,foreground=TEXT,font=('Segoe UI',12))
+        style.configure('.',background=BG,foreground=TEXT,font=('Segoe UI',-17))
         readable_controls(self.root)
         style.configure('TFrame',background=BG)
         style.configure('Card.TFrame',background=PANEL)
@@ -165,13 +165,13 @@ class App:
         style.map('TNotebook.Tab',background=[('selected','#263c30'),('active','#382d3b')],foreground=[('selected',MINT)])
         row_height=tkfont.Font(root=self.root,family='Segoe UI',size=10).metrics('linespace')+12
         style.configure('Treeview',background=PANEL,fieldbackground=PANEL,foreground=TEXT,rowheight=row_height,borderwidth=1,bordercolor=RIM,lightcolor=RIM,darkcolor=BG)
-        style.configure('Treeview.Heading',background='#352b38',foreground=PURPLE,padding=(8,6),font=('Segoe UI Semibold',10))
+        style.configure('Treeview.Heading',background='#352b38',foreground=PURPLE,padding=(8,6),font=('Segoe UI Semibold',-16))
         style.map('Treeview',background=[('selected','#344a3b')],foreground=[('selected',MINT)])
         style.configure('Horizontal.TProgressbar',background=MINT,troughcolor='#383d32',borderwidth=0)
 
     def label(self,parent,text,size=11,color=TEXT,**kw):
         background=parent.cget('background') if 'background' in parent.keys() else BG
-        return tk.Label(parent,text=text,bg=background,fg=color,font=('Segoe UI',max(10,size)),**kw)
+        return tk.Label(parent,text=text,bg=background,fg=color,font=('Georgia',-22,'bold italic') if size>=15 else ('Segoe UI',-18 if size>=11 else -16),**kw)
 
     def button(self,parent,text,command,**kw):
         return GlassButton(parent,text,lambda:self.guard(command),**kw)
@@ -1663,10 +1663,7 @@ class App:
 
     def open_pet_menu(self):
         if self.tutorial is not None:
-            if self.tutorial_event('dial'):
-                self.open_panel()
-                self.notebook.select(self.settings_page)
-                self.settings_tabs.select(3)
+            self.tutorial_event('dial')
             return
         if self.quick_menu is not None:self.quick_menu.destroy()
         menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=MINT)

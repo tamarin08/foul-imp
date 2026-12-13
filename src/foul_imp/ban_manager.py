@@ -12,15 +12,16 @@ from .theme import BG, PANEL, TEXT, PHOSPHOR, PURPLE, GlassButton, readable_cont
 
 
 class BanManager(tk.Toplevel):
-    def __init__(self,parent,settings,on_save,foreground,icon):
+    def __init__(self,parent,settings,on_save,foreground,icon,*,practice=False):
         super().__init__(parent)
         self.title('EZ Ban Manager')
         self.configure(bg=BG)
         self.iconbitmap(str(icon))
+        self.practice=practice
         self.on_save=on_save
         self.foreground=foreground
-        self.direct=deepcopy(settings.targets)
-        self.groups=deepcopy(settings.app_groups)
+        self.direct=[] if practice else deepcopy(settings.targets)
+        self.groups=[] if practice else deepcopy(settings.app_groups)
         self.index=0
         self.capture_job=None
         self.picker=None
@@ -31,19 +32,23 @@ class BanManager(tk.Toplevel):
         self.minsize(min(820,width),min(510,height))
         self.protocol('WM_DELETE_WINDOW',self.close)
         self.bind('<Escape>',lambda event:self.close())
-        title_strip(self,'EZ Ban Manager')
-        body=tk.Frame(self,bg=BG,padx=20,pady=18)
+        title_strip(self,'EZ Ban Manager   /   Practice' if practice else 'EZ Ban Manager')
+        if practice:
+            self.coach=tk.Label(self,bg='#15382d',fg=TEXT,anchor='w',padx=16,pady=7,
+                                font=('Segoe UI Semibold',-18),wraplength=width-50)
+            self.coach.pack(fill='x')
+        body=tk.Frame(self,bg=BG,padx=16,pady=9)
         body.pack(fill='both',expand=True)
         columns=tk.Frame(body,bg=BG)
         columns.pack(fill='both',expand=True)
         sidebar=tk.Frame(columns,bg=BG)
         sidebar.pack(side='left',fill='y',padx=(0,18))
-        tk.Label(sidebar,text='Groups',bg=BG,fg=PHOSPHOR,anchor='w',font=('Segoe UI Semibold',15)).pack(fill='x')
+        tk.Label(sidebar,text='Groups',bg=BG,fg=PHOSPHOR,anchor='w',font=('Georgia',-22,'bold italic')).pack(fill='x')
         groups=tk.Frame(sidebar,bg=BG)
         groups.pack(fill='both',expand=True,pady=6)
-        self.group_list=tk.Listbox(groups,width=22,bg=PANEL,fg=TEXT,exportselection=False,
+        self.group_list=tk.Listbox(groups,width=22,height=2,bg=PANEL,fg=TEXT,exportselection=False,
                                   selectbackground='#3d604b',selectforeground='white',
-                                  font=('Segoe UI',12),activestyle='none',highlightcolor=PHOSPHOR)
+                                  font=('Segoe UI',-18),activestyle='none',highlightcolor=PHOSPHOR)
         group_scroll=ttk.Scrollbar(groups,command=self.group_list.yview)
         group_scroll.pack(side='right',fill='y')
         self.group_list.configure(yscrollcommand=group_scroll.set)
@@ -55,7 +60,7 @@ class BanManager(tk.Toplevel):
         main.pack(side='left',fill='both',expand=True)
         header=tk.Frame(main,bg=BG)
         header.pack(fill='x',pady=(0,6))
-        self.heading=tk.Label(header,bg=BG,fg=PHOSPHOR,anchor='w',font=('Segoe UI Semibold',15))
+        self.heading=tk.Label(header,bg=BG,fg=PHOSPHOR,anchor='w',font=('Georgia',-22,'bold italic'))
         self.heading.pack(fill='x')
         add_row=tk.Frame(main,bg=BG)
         add_row.pack(fill='x',pady=(0,8))
@@ -63,7 +68,7 @@ class BanManager(tk.Toplevel):
             ttk.Button(add_row,text=label,command=action,style='Readable.TButton').pack(side='left',padx=(0,6))
         table=tk.Frame(main,bg=BG)
         table.pack(fill='both',expand=True)
-        self.apps=ttk.Treeview(table,columns=('app','path'),show='headings',selectmode='extended',style='Readable.Treeview')
+        self.apps=ttk.Treeview(table,height=2,columns=('app','path'),show='headings',selectmode='extended',style='Readable.Treeview')
         self.apps.tag_configure('alternate',background='#2d2530')
         self.apps.heading('app',text='Executable')
         self.apps.heading('path',text='Exact path')
@@ -76,7 +81,7 @@ class BanManager(tk.Toplevel):
         self.apps.configure(xscrollcommand=horizontal.set)
         horizontal.pack(side='bottom',fill='x')
         self.apps.pack(fill='both',expand=True)
-        self.path_detail=tk.Label(main,bg=BG,fg=TEXT,font=('Segoe UI',11),justify='left',anchor='w')
+        self.path_detail=tk.Label(main,bg=BG,fg=TEXT,font=('Segoe UI',-16),justify='left',anchor='w')
         self.path_detail.pack(fill='x',pady=(6,0))
         self.apps.bind('<<TreeviewSelect>>',self.show_path)
         self.path_detail.bind('<Configure>',self.show_path)
@@ -84,20 +89,26 @@ class BanManager(tk.Toplevel):
         row.pack(fill='x',pady=8)
         for label,action in [('Move selected…',self.move),('Remove selected',self.remove)]:
             ttk.Button(row,text=label,command=action,style='Readable.TButton').pack(side='left',padx=(0,6))
-        self.note=tk.Label(body,bg=BG,fg=PURPLE,anchor='w',justify='left',wraplength=max(380,width-60),font=('Segoe UI',11))
-        self.note.pack(fill='x',pady=6)
+        self.note=tk.Label(body,bg=BG,fg=PURPLE,anchor='w',justify='left',wraplength=max(380,width-60),font=('Segoe UI',-16))
+        self.note.pack(side='bottom',before=columns,fill='x',pady=6)
         actions=tk.Frame(body,bg=BG)
-        actions.pack(fill='x')
+        actions.pack(side='bottom',before=columns,fill='x')
         ttk.Button(actions,text='Save changes',command=self.save,style='Action.Readable.TButton').pack(side='right')
         ttk.Button(actions,text='Cancel',command=self.close,style='Readable.TButton').pack(side='right',padx=8)
         self.render()
-        self.note.configure(text='Changes apply after you save.')
+        self.note.configure(text='Sample apps only. Nothing is saved or blocked.' if practice else 'Changes apply after you save.')
 
     def paths(self,index=None):
         index=self.index if index is None else index
         return self.direct if index==0 else self.groups[index-1].paths
 
     def render(self):
+        if self.practice:
+            self.coach.configure(text=(
+                '1 / 4    Click New group… to make a Games group.' if not self.index else
+                '2 / 4    Choose Add from Steam… to try a sample game. Browse EXEs also works.' if not self.paths() else
+                '3 / 4    Click Enable / disable to take this whole group off duty.' if self.groups[self.index-1].enabled else
+                '4 / 4    Click Save changes to finish practice. Real groups live under the dial → EZ Ban Manager.'))
         self.group_list.delete(0,'end')
         self.group_list.insert('end',f'Ungrouped  ({len(self.direct)})')
         for group in self.groups:
@@ -140,7 +151,11 @@ class BanManager(tk.Toplevel):
         if len(self.groups)>=32:
             self.note.configure(text='You can keep up to 32 groups.')
             return
-        name=self.name_prompt()
+        if self.practice and self.groups:
+            self.index=1
+            self.render()
+            return
+        name='Games' if self.practice else self.name_prompt()
         if name:
             self.groups.append(AppGroup(name))
             self.index=len(self.groups)
@@ -187,11 +202,17 @@ class BanManager(tk.Toplevel):
             self.note.configure(text=f'Added {len(target)-before}. Duplicates, protected apps and apps over the group limit were skipped.')
 
     def browse(self):
+        if self.practice:
+            if self.index:self.add_paths([r'C:\Sample\Midnight Tennis.exe'])
+            return
         paths=filedialog.askopenfilenames(parent=self,title='Choose executables',filetypes=[('Windows executables','*.exe')])
         if paths:
             self.add_paths(paths)
 
     def capture(self):
+        if self.practice:
+            if self.index:self.add_paths([r'C:\Sample\Midnight Tennis.exe'])
+            return
         if self.capture_job is not None:
             return
         destination=self.paths()
@@ -245,6 +266,9 @@ class BanManager(tk.Toplevel):
         self.render()
 
     def steam(self):
+        if self.practice:
+            if self.index:self.add_paths([r'C:\Sample\Midnight Tennis.exe'])
+            return
         if self.picker is not None and self.picker.winfo_exists():
             self.picker.lift()
             return
@@ -253,6 +277,11 @@ class BanManager(tk.Toplevel):
         self.picker.grab_set()
 
     def save(self):
+        if self.practice:
+            if self.index and self.paths() and not self.groups[self.index-1].enabled:
+                self.close()
+            else:self.note.configure(text='Follow the green practice strip, or Cancel to move on.')
+            return
         try:
             self.on_save(self.direct,self.groups)
         except (OSError,ValueError) as error:

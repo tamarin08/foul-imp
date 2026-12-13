@@ -52,6 +52,7 @@ def main():
           (ROOT/'assets/icon','assets/icon'),(ROOT/'assets/sprites/manifest.json','assets/sprites'),
           (ROOT/'tools/speak.ps1','tools'),(ROOT/'tools/install-shortcuts.ps1','tools'),
           (ROOT/'tools/uninstall.ps1','tools'),(licenses,'licenses')]
+    data.append((ROOT/'assets/materials','assets/materials'))
     for name in ('alloy','stock','mahogany'):
         data.append((ROOT/'site'/f'{name}.png','site'))
     for size in (256,1024):

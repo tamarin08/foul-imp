@@ -19,26 +19,12 @@ MONO='Consolas'
 
 
 def imp_tv(parent,size=48,color=PURPLE,*,sleeping=False):
-    """Horned station mascot, drawn in a 64-unit square."""
-    scale=size/64
+    """Use the desktop artwork at small sizes throughout the app."""
+    from .cabinet import material
     background=ttk.Style(parent).lookup(parent.cget('style'),'background') if isinstance(parent,ttk.Frame) else parent.cget('bg')
     canvas=tk.Canvas(parent,width=size,height=size,bg=background or BG,highlightthickness=0)
-    def shape(points,fill):
-        canvas.create_polygon([v*scale for v in points],fill=fill)
-    def stroke(points,ink,width=3):
-        canvas.create_line([v*scale for v in points],fill=ink,width=width*scale,capstyle='round')
-    stroke([21,3,32,16,43,3],color)
-    shape([5,4,20,16,44,16,59,4,56,19,8,19],color)
-    shape([3,19,7,15,57,15,61,19,61,53,57,57,7,57,3,53],color)
-    shape([8,24,12,20,44,20,48,24,48,48,44,52,12,52,8,48],BG)
-    for y in (27,38):
-        canvas.create_oval(51*scale,(y-3)*scale,57*scale,(y+3)*scale,fill=BG,outline='')
-    for x in (14,50):
-        stroke([x,56,x,60],color,5)
-    tilt=0 if sleeping else 5
-    stroke([15,28,23,28+tilt],PHOSPHOR,4)
-    stroke([41,28,33,28+tilt],PHOSPHOR,4)
-    stroke([19,39,25,44,31,44,37,39],PHOSPHOR)
+    canvas.badge=material(canvas,'pet:disappointed' if sleeping else 'pet:smug').subsample(max(1,(255+size)//size))
+    canvas.create_image(size//2,size//2,image=canvas.badge)
     return canvas
 
 
@@ -64,9 +50,11 @@ def broadcast_bands(parent):
 
 
 def tuner_style(style):
+    for widget in ('TLabel','TButton','TCheckbutton','TCombobox','TSpinbox','TEntry','TRadiobutton'):
+        style.configure(widget,font=('Segoe UI Semibold' if widget=='TButton' else 'Segoe UI',-17))
     style.configure('TNotebook',background=BG,borderwidth=0,tabmargins=(0,0,0,6))
     style.configure('TNotebook.Tab',bordercolor=BG,lightcolor=BG,darkcolor=BG)
-    style.configure('TNotebook.Tab',padding=(14,8),font=('Segoe UI Semibold',12),
+    style.configure('TNotebook.Tab',padding=(14,8),font=('Segoe UI Semibold',-18),
                     background=BG,foreground=DIM)
     style.map('TNotebook.Tab',foreground=[('selected',SCREEN),('active',TEXT)],
               background=[('selected',PHOSPHOR),('active',PANEL)])
@@ -89,16 +77,16 @@ def tuner_style(style):
 def readable_controls(window):
     """High contrast surfaces for calendar and app-management forms."""
     style=ttk.Style(window)
-    style.configure('Readable.TButton',font=('Segoe UI Semibold',11),padding=(12,7),
+    style.configure('Readable.TButton',font=('Segoe UI Semibold',-17),padding=(12,7),
                     background='#47362c',foreground='#fff5ff',bordercolor='#655264')
     style.map('Readable.TButton',background=[('active','#614936')],
               foreground=[('disabled','#a79aa9')],bordercolor=[('focus',PHOSPHOR)])
     style.configure('Action.Readable.TButton',background=PHOSPHOR,foreground=SCREEN,lightcolor=PHOSPHOR,darkcolor='#528343')
     style.map('Action.Readable.TButton',background=[('active','#d1ffc2')])
-    style.configure('Readable.Treeview',font=('Segoe UI',12),foreground='#fcf4fc',
+    style.configure('Readable.Treeview',font=('Segoe UI',-18),foreground='#fcf4fc',
                     background='#111b19',fieldbackground='#111b19',
                     rowheight=round(window.winfo_fpixels('1i')/3))
-    style.configure('Readable.Treeview.Heading',font=('Segoe UI Semibold',11),
+    style.configure('Readable.Treeview.Heading',font=('Segoe UI Semibold',-17),
                     foreground='#f5eaf7',background='#45362d',padding=(7,7))
     style.map('Readable.Treeview',background=[('selected','#3d604b')],
               foreground=[('selected','#ffffff')])
@@ -114,7 +102,7 @@ def title_strip(parent, text, *, warning=False, size=16):
         for i,col in enumerate(('#201714','#958573','#eedcbb','#6e6256')):
             frame.create_line(0,event.height-1-i,event.width,event.height-1-i,fill=col)
         for y,col in ((2,'#1a0c06'),(0,AMBER if warning else TEXT)):
-            frame.create_text(14,event.height//2+y-2,text=text,fill=col,font=('Georgia',size,'bold italic'),anchor='w')
+            frame.create_text(14,event.height//2+y-2,text=text,fill=col,font=('Georgia',-22 if size>=16 else -19,'bold italic'),anchor='w')
     frame.bind('<Configure>',paint)
     frame.pack(fill='x')
     return frame

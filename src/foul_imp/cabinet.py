@@ -17,7 +17,11 @@ def material(widget,name):
     cache=root.__dict__.setdefault('_materials',{})
     if name not in cache:
         base=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parents[2]))
-        cache[name]=tk.PhotoImage(master=root,file=str(base/'site'/(name+'.png')))
+        if name.startswith('pet:'):
+            cache[name]=tk.PhotoImage(master=root,file=str(base/'assets/sprites'/(name[4:]+'-256.png')))
+        else:
+            folder='assets/materials' if name in ('pine','plum') else 'site'
+            cache[name]=tk.PhotoImage(master=root,file=str(base/folder/(name+'.png')))
     return cache[name]
 
 def tiles(c,name,w,h,tag='grain'):
@@ -59,21 +63,11 @@ def cabinet(parent,title):
         for x in (16,w-16):
             for y in (16,h-16):
                 screw(c,x,y)
-        # Smoked glass with a grinning trace and angled horns.
-        def polygon(coords,col):
-            c.create_polygon(*coords,fill=col,tags='grain')
-        # Enamel flame crest behind the television badge.
-        for shift,colour in ((2,'#301625'),(0,'#8d61ae')):
-            c.create_polygon(34,42+shift,24,24+shift,37,29+shift,35,9+shift,50,22+shift,55,8+shift,65,24+shift,
-                             75,13+shift,77,23+shift,97,8+shift,91,30+shift,107,22+shift,96,48+shift,
-                             fill=colour,smooth=True,tags='grain')
-        polygon((34,11,54,25,78,25,98,11,92,38,40,38),LILAC)
-        for d,col in enumerate(('#251418','#f5dfbc','#92826e','#171421','#25202b')):
-            c.create_rectangle(34+d,24+d,98-d,67-d,outline=col,fill=col,tags='grain')
-        c.create_line(40,30,92,30,fill='#615066',tags='grain')
-        c.create_line(40,31,92,31,fill='#403448',tags='grain')
-        for coords in ((47,36,57,41),(85,36,75,41),(55,49,66,57,77,49)):
-            c.create_line(*coords,fill=MINT,width=3,smooth=True,capstyle='round',tags='grain')
+        # A miniature of the real pet set into a metal-trimmed enamel badge.
+        for d,col in enumerate(('#220f0a','#d0ae80','#fff0c9','#644a37','#271a16','#151519')):
+            c.create_rectangle(30+d,4+d,104-d,74-d,outline=col,fill=col,tags='grain')
+        if not hasattr(c,'badge'):c.badge=material(c,'pet:smug').subsample(4)
+        c.create_image(67,39,image=c.badge,tags='grain')
         for dy,col in ((3,'#28130e'),(1,'#985933'),(0,PAPER)):
             c.create_text(114,42+dy,text=title,font=('Georgia',-37,'bold italic'),fill=col,anchor='w',tags='grain')
         if w>935:
@@ -138,6 +132,72 @@ def binding(parent):
             for y,colour in ((6,'#fffaeb'),(8,'#ead4b8'),(15,'#766252'),(16,'#4e4032')):
                 c.create_line(x-3,y,x+3,y,fill=colour)
     c.bind('<Configure>',draw)
+
+class DayBand(tk.Canvas):
+    """Cloth spine, split date drum and a recessed open-task counter."""
+    def __init__(self,parent,offset):
+        super().__init__(parent,height=82,width=1,highlightthickness=0,bg=(GREEN,PLUM)[offset])
+        self.offset=offset
+        self.day=None
+        self.bind('<Configure>',self.draw)
+
+    def refresh(self,day,count):
+        self.day,self.count=day,count
+        self.draw()
+
+    def draw(self,event=None):
+        w=self.winfo_width()
+        if not self.day or w<100:return
+        self.delete('all')
+        tiles(self,('pine','plum')[self.offset],w,82)
+        for y,col in ((0,'#bfa581'),(1,'#806454'),(2,'#382927'),(79,'#302123'),(80,'#1c1612'),(81,'#ebce9c')):
+            self.create_line(0,y,w,y,fill=col)
+        for y in (8,73):
+            for d,col in ((1,'#211418'),(0,'#d0b490')):
+                self.create_line(6,y+d,w-6,y+d,dash=(5,4),fill=col)
+        for d,col in enumerate(('#100e0b','#efd6a7','#998168','#544533','#13110f')):
+            self.create_rectangle(12+d,12+d,82-d,69-d,outline=col,fill=col)
+        self.create_rectangle(17,17,77,40,fill='#342f2b',outline='')
+        self.create_text(47,39,text=self.day.strftime('%d'),fill=PAPER,font=('Georgia',-36,'bold'))
+        self.create_line(16,40,78,40,fill='#090706')
+        for x in (16,73):self.create_rectangle(x,37,x+5,44,fill='#c6b391',outline='#4d4234')
+        for dy,col in ((2,'#151310'),(0,PAPER)):
+            self.create_text(94,26+dy,text=('Today','Tomorrow')[self.offset],font=('Georgia',-26,'bold italic'),anchor='w',fill=col)
+        self.create_text(95,56,text=self.day.strftime('%A  /  %B' if w>410 else '%a  /  %b'),font=('Segoe UI Semibold',-16),anchor='w',fill=PAPER)
+        if w>=325:
+            x=w-50
+            self.create_rectangle(x-38,17,x+38,63,fill='#151314',outline='#b79875')
+            self.create_rectangle(x-37,18,x+37,61,fill='#0b1513',outline='#050606',width=2)
+            self.create_text(x,33,text=str(self.count).zfill(2),font=('Consolas',-22,'bold'),fill=(MINT,LILAC)[self.offset])
+            self.create_text(x,52,text='O P E N',font=('Consolas',-12,'bold'),fill='#f0dcb7')
+
+def clock_strip(parent):
+    from datetime import datetime
+    c=tk.Canvas(parent,bg='#110e0d',height=38,width=1,highlightthickness=0)
+    c.pack(side='left',expand=True,fill='x',padx=7)
+    def paint(event=None):
+        now=datetime.now()
+        w=c.winfo_width()
+        c.delete('all')
+        if w<112:return
+        c.create_rectangle(0,0,w-1,37,fill='#121b18',outline='#816d58')
+        c.create_line(1,1,w-1,1,fill='#040706',width=3)
+        c.create_text(w-10,19,text=now.strftime('%I:%M %p'),anchor='e',font=('Consolas',-19,'bold'),fill=MINT)
+        if w<360:return
+        length=w-142
+        for n in range(49):
+            x=16+length*n/48
+            c.create_line(x,6,x,16 if n%6==0 else 11,fill='#e5cc9e')
+            if n%6==0:c.create_text(x,26,text=str(n//2),fill='#dfc8ae',font=('Consolas',-12))
+        x=16+length*(60*now.hour+now.minute)/1440
+        c.create_line(x,4,x,33,width=3,fill='#ff875e')
+        c.create_polygon(x-5,4,x+5,4,x,11,fill='#ffb576')
+    def tick():
+        paint()
+        c.after(60000-datetime.now().second*1000,tick)
+    c.bind('<Configure>',paint)
+    tick()
+
 
 class Ledger(tk.Canvas):
     """A ruled day sheet with actual check targets and a keyboard selection."""
@@ -227,7 +287,7 @@ class Ledger(tk.Canvas):
             if item.clock:
                 hour,minute=map(int,item.clock.split(':'))
                 clock=f'{hour%12 or 12}:{minute:02} '+('am' if hour<12 else 'pm')
-            self.create_text(95,cy,anchor='e',text=clock,font=('Georgia',-17,'italic'),fill=GREEN)
+            self.create_text(95,cy,anchor='e',text=clock,font=('Segoe UI Semibold',-16),fill=GREEN)
             title=('↻ ' if item.repeat!='Once' else '')+('! ' if item.vital else '')+item.title
             if pen.measure(title)>w-177:
                 while title and pen.measure(title+'…')>w-177:title=title[:-1]

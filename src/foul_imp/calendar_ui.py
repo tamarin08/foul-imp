@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from .imp_calendar import REPEATS, CalendarStore, import_entries, make_entry
 from .theme import SCREEN,GlassButton,tuner_style,BG, MAHOGANY, PANEL, PHOSPHOR, PURPLE, TEXT, readable_controls
-from .cabinet import tiles,Ledger,cabinet,deck,nav_keys,binding,BLACK,GREEN,PLUM,INK,PAPER,LILAC,MINT
+from .cabinet import DayBand,clock_strip,tiles,Ledger,cabinet,deck,nav_keys,binding,BLACK,GREEN,PLUM,INK,PAPER,LILAC,MINT
 from .windows import SingleInstance,instance_key
 
 
@@ -101,6 +101,7 @@ class ImpCalendar:
         self.tabs.add(self.short,text='Today & Tomorrow')
         self.tabs.add(self.full,text='Year planner')
         nav_keys(header,self.tabs)
+        clock_strip(header)
         self.undo_button=GlassButton(header,'Undo add',self.undo_add,variant='dark')
         self.undo_timer=None
         self.message=tk.StringVar(root,value='Enter to save     •     Click a title to edit     •     Ctrl + 1 or 2 to switch days')
@@ -124,34 +125,15 @@ class ImpCalendar:
         self.agendas=[]
         self.repeats=[]
         style=ttk.Style(self.root)
-        self.dates=[]
         self.empty_states=[]
         self.previews=[]
-        self.numbers=[]
-        self.counts=[]
         for offset in (0,1):
             pane=tk.Frame(self.short,bg=PAPER)
             pane.grid(row=0,column=offset,sticky='nsew',padx=6)
             binding(pane)
             colour=(GREEN,PLUM)[offset]
-            band=tk.Frame(pane,bg=colour,padx=14,pady=7,relief='raised',bd=2)
-            band.pack(fill='x')
-            for edge in (0,1):
-                seam=tk.Canvas(band,height=2,bg=colour,highlightthickness=0)
-                seam.place(relx=0,rely=edge,y=4 if edge else -4,relwidth=1,anchor='sw' if edge else 'nw')
-                seam.create_line(0,1,3000,1,dash=(5,4),fill='#130e11')
-                seam.create_line(0,0,3000,0,dash=(5,4),fill='#beac8e')
-            number=tk.Label(band,bg='#171713',fg=PAPER,font=('Georgia',-41,'bold'),bd=3,relief='sunken',width=2,padx=5)
-            number.pack(side='left',padx=(0,10))
-            self.numbers.append(number)
-            count=tk.Label(band,bg=colour,fg=(MINT,LILAC)[offset],font=('Segoe UI Semibold',-16))
-            count.pack(side='right')
-            self.counts.append(count)
-            heading=tk.Label(band,bg=colour,fg=PAPER,font=('Georgia',-28,'bold italic'))
-            heading.pack(anchor='w')
-            date_line=tk.Label(band,bg=colour,fg=(MINT,LILAC)[offset],font=('Segoe UI Semibold',-16))
-            date_line.pack(anchor='w')
-            self.dates.append(date_line)
+            heading=DayBand(pane,offset)
+            heading.pack(fill='x')
             bank=tk.Frame(pane,bg='#ae9f86',bd=3,relief='raised')
             bank.pack(fill='x')
             back=tk.Canvas(bank,bg='#ae9f86',highlightthickness=0)
@@ -159,6 +141,11 @@ class ImpCalendar:
             def brushed(e):
                 e.widget.delete('grain')
                 tiles(e.widget,'alloy',e.width,e.height)
+                if e.width>=420:
+                    for i in range(8):
+                        x=e.width-24-9*i
+                        for y,col in ((71,'#ecddbf'),(69,'#31261f')):
+                            e.widget.create_line(x,y,x,y+20,width=4,capstyle='round',fill=col,tags='grain')
             back.bind('<Configure>',brushed)
             row=tk.Frame(bank,bg='#ae9f86')
             row.pack(fill='x',padx=10,pady=(9,6))
@@ -206,7 +193,7 @@ class ImpCalendar:
             tk.Frame(pane,bg='#bea17f',height=2).pack(fill='x',padx=12)
             agenda=Ledger(pane,self.open_agenda_item,self.mark_done)
             agenda.pack(fill='both',expand=True)
-            empty=tk.Frame(agenda,bg=PAPER)
+            empty=tk.Frame(agenda,bg=PAPER,bd=2,relief='raised',padx=12,pady=4)
             tk.Label(empty,text='Nothing booked',font=('Georgia',-24,'italic'),fg=colour,bg=PAPER).pack()
             tk.Label(empty,text=('Try “Lunch at noon”','Try “Walk at 8 am daily”')[offset],font=('Segoe UI',-17),fg=INK,bg=PAPER).pack(pady=5)
             self.empty_states.append(empty)
@@ -404,10 +391,7 @@ class ImpCalendar:
             day=self.tomorrow-timedelta(days=1-offset)
             entries=[entry for entry in self.entries if entry.day==day.isoformat()]
             pending=sum(entry.task and not entry.done for entry in entries)
-            heading.configure(text=('Today','Tomorrow')[offset])
-            self.dates[offset].configure(text=day.strftime('%A  /  %B'))
-            self.numbers[offset].configure(text=day.strftime('%d'))
-            self.counts[offset].configure(text=f'{pending} open' if pending else '')
+            heading.refresh(day,pending)
             if entries:
                 self.empty_states[offset].place_forget()
             else:

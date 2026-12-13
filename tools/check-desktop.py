@@ -32,8 +32,12 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         assert app.quick_menu is None
         app.cancel_performance()
         assert not app.blabbing and not app.manual_line
-        for action in ('squish','resize','rightclick','dial','calendar'):
+        for action in ('squish','resize','rightclick','dial'):
             assert app.tutorial_event(action)
+        guide=app.tutorial
+        assert guide.stage==0 and not app.tutorial_event('calendar')
+        for stage in range(1,5):guide.practice(stage)
+        assert app.tutorial_event('calendar')
         app.open_tutorial()
         assert app.tutorial is None and app.state.imp.tutorial_step==7
         assert before_lesson==(app.state.satisfaction,app.state.credits,len(app.state.tasks))
