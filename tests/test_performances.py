@@ -19,7 +19,7 @@ class Performances(TestCase):
         self.assertEqual(app.pet_layer.gesture_until,0)
 
     def test_challenge_squish_opens_cancellable_invitation(self):
-        app=Mock();app.challenge_prompt=None;app.challenge_until=time.monotonic()+20;app.pending_challenge='rps'
+        app=Mock();app.tutorial=None;app.challenge_prompt=None;app.challenge_until=time.monotonic()+20;app.pending_challenge='rps'
         app.engine.paused.return_value=False;app.runtime_resting=False
         with patch('foul_imp.app.HazardPrompt') as prompt:
             App.challenge_squish(app)
@@ -28,7 +28,7 @@ class Performances(TestCase):
         app.challenge_prompt=None;App.challenge_squish(app);app.squish_reaction.assert_called_once()
 
     def test_pending_prompt_is_not_duplicated(self):
-        app=Mock();app.challenge_prompt=object()
+        app=Mock();app.tutorial=None;app.challenge_prompt=object()
         with patch('foul_imp.app.HazardPrompt') as prompt:App.challenge_squish(app);prompt.assert_not_called()
 
     def test_resize_expression_groups_and_tippy_stretch(self):

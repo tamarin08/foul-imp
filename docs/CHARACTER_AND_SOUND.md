@@ -8,7 +8,7 @@ When the Imp speaks or comments during a game, he refers to himself in the first
 
 The bank introduced in v0.2 has 156 original lines in 14 event groups. Each line has a stable ID, an existing expression, a weight and an event cooldown. Frequent events have 10–16 alternatives, rare events have eight, and the three squish temperaments each have twelve. The last three lines are avoided when alternatives are available. Version 0.2.1 applies independent preview history in Character Lab and offers an explicit Speak this line action, so authoring/audition does not disturb live reaction priorities or cooldowns.
 
-Version 0.3 adds 32 arcade lines across invitations, game starts, user victories and Imp victories, for **188 lines in 18 groups**. The new authoring source is `tools/arcade_dialogue.py`. The Imp mourns his reputation when beaten and becomes insufferable when he wins. The original CRT artwork now flutters slightly during voice playback (or dialogue display with speech off); a shared animation timer also handles squish recovery, boasting and sulking. Idle preening/inspection and stationary dozing make him feel present without opening windows or changing task rewards. Reduce Motion suppresses transformations.
+Version 0.3 adds 32 arcade lines across invitations, game starts, user victories and Imp victories, for **188 lines in 18 groups**. The arcade lines are now maintained in the shared dialogue file. The Imp mourns his reputation when beaten and becomes insufferable when he wins. The original CRT artwork now flutters slightly during voice playback (or dialogue display with speech off); a shared animation timer also handles squish recovery, boasting and sulking. Idle preening/inspection and stationary dozing make him feel present without opening windows or changing task rewards. Reduce Motion suppresses transformations.
 
 Version 0.4 adds eight reactions to draws, for **196 lines in 19 groups**. Rock / Paper / Scissors and Snake: Graveyard Duel join the arcade as direct versus games. A tied snake round now earns a complaint rather than a false victory speech. The existing dial stinger accompanies draws; no extra graphics or downloaded sounds were introduced.
 
@@ -25,7 +25,7 @@ Examples:
 
 Squish dialogue uses the current satisfaction context to choose proud, peeved or outraged presentation. It does not change satisfaction or make an access-policy decision. Denial lines and their sound cue still require a confirmed intervention. A simulated denial in Character Lab remains explicitly labelled as a preview.
 
-`assets/dialogue/en.json` is the runtime source bank. `tools/write-dialogue.py` is the original authoring source and is not automatically run at startup or build, so it does not overwrite later manual JSON edits. Rebuild the EXE after changing its embedded dialogue assets.
+`assets/dialogue/en.json` is the runtime source bank. `tools/write-dialogue.py` applies the reviewed lines from `Foul Imp British Dialogue.txt` and is not automatically run at startup or build, so it does not overwrite later manual JSON edits. Rebuild the EXE after changing its embedded dialogue assets.
 
 ## Sound set delivered
 

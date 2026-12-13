@@ -14,10 +14,28 @@ from .windows import SingleInstance,instance_key
 
 
 def capture_entry(title,day,deadline='',*,vital=False,repeat='Once'):
-    if not deadline.strip():
-        match=re.fullmatch(r'(.+?)\s+(?:by|before|at|@)\s*(noon|midnight|\d{1,2}(?::?\d{2})?(?:\s*[ap]\.?m\.?)?)\s*',title,re.IGNORECASE)
-        if match:
-            title,deadline=match.groups()
+    title=title.strip()
+    for _ in range(3):
+        when=re.fullmatch(r'(.+?)\s+(?:by|before|at|@)\s*(noon|midnight|\d{1,2}(?::?\d{2})?(?:\s*[ap]\.?m\.?)?)',title,re.I)
+        if when:
+            title,typed=when.groups()
+            deadline=deadline.strip() or typed
+            continue
+        relative=re.fullmatch(r'(.+?)\s+(today|tomorrow|daily|weekdays|weekly|every (?:day|weekday|week|monday|tuesday|wednesday|thursday|friday|saturday|sunday))',title,re.I)
+        if not relative:break
+        title,word=relative.groups()
+        word=word.lower()
+        if word in ('today','tomorrow'):
+            day=date.today()+timedelta(days=int(word=='tomorrow'))
+        elif word.startswith('every ') and word[6:].title() in calendar.day_name:
+            day+=timedelta(days=(list(calendar.day_name).index(word[6:].title())-day.weekday())%7)
+            repeat='Weekly'
+        else:
+            repeat={'every day':'Daily','every weekday':'Weekdays','every week':'Weekly'}.get(word,word.title())
+    if repeat=='Weekdays':
+        while day.weekday()>=5:day+=timedelta(days=1)
+    if re.fullmatch(r'[1-9]|1[0-2]',deadline.strip()):
+        raise ValueError('Choose AM or PM, e.g. '+deadline.strip()+' pm')
     return make_entry(title,day.isoformat(),deadline,task=True,vital=vital,repeat=repeat)
 
 
@@ -26,8 +44,8 @@ def display_time(clock):
 
 
 def time_picker(parent,value):
-    hours=[f'{hour} {period}' for period in ('AM','PM') for hour in (12,*range(1,12))]
-    return ttk.Combobox(parent,textvariable=value,values=hours,width=10,height=8)
+    hours=[f'{hour}:{minute} {period}' for period in ('AM','PM') for hour in (12,*range(1,12)) for minute in ('00','15','30','45')]
+    return ttk.Combobox(parent,textvariable=value,values=hours,width=9,height=8)
 
 
 class ImpCalendar:
@@ -38,7 +56,8 @@ class ImpCalendar:
         self.day=date.today()
         self.tomorrow=date.today()+timedelta(days=1)
         self.edit_id=None
-        self.guide=None
+        self.drafts={}
+        self.last_add=None
         root.title('Imp Calendar')
         root.iconbitmap(str(icon))
         root.configure(bg=BG)
@@ -66,8 +85,8 @@ class ImpCalendar:
         header=station_header(shell)
         tk.Label(header,text='Imp Calendar',font=('Georgia',21,'bold'),fg=TEXT,bg=BG).pack(side='left')
         broadcast_bands(shell)
-        GlassButton(header,'Tour',self.show_guide).pack(side='right')
-        tk.Label(header,text='Search',bg=BG,fg=PURPLE,font=('Segoe UI',11)).pack(side='left',padx=(24,8))
+        self.undo_button=GlassButton(header,'Undo add',self.undo_add)
+        tk.Label(header,text='Find a date or task',bg=BG,fg=PURPLE,font=('Segoe UI',11)).pack(side='left',padx=(24,8))
         self.query=tk.StringVar(self.root)
         self.search_box=ttk.Entry(header,textvariable=self.query)
         self.search_box.pack(side='left',fill='x',expand=True,padx=(0,12))
@@ -79,26 +98,20 @@ class ImpCalendar:
         self.short=ttk.Frame(self.tabs,padding=5)
         self.full=ttk.Frame(self.tabs,padding=12)
         self.tabs.add(self.short,text='Today & Tomorrow')
-        self.tabs.add(self.full,text='Full Calendar')
-        self.message=tk.StringVar(root)
-        ttk.Label(shell,textvariable=self.message,wraplength=760).pack(fill='x',pady=(8,0))
+        self.tabs.add(self.full,text='Year planner')
+        self.message=tk.StringVar(root,value='Enter to add    ·    Click a title to edit    ·    Ctrl+F to search    ·    Ctrl+1 / 2 for today / tomorrow')
+        ttk.Label(shell,textvariable=self.message,wraplength=960).pack(side='bottom',before=self.tabs,fill='x',pady=(8,0))
         self.build_short()
         self.build_full()
         self.tabs.bind('<<NotebookTabChanged>>',self.tab_changed)
         root.bind('<Control-f>',self.find)
+        root.bind('<Control-z>',lambda e:self.undo_add() if self.last_add and self.tabs.index('current')==0 else None)
         root.bind('<Control-1>',lambda event:self.focus_short(0))
         root.bind('<Control-2>',lambda event:self.focus_short(1))
         self.refresh(force=True)
         self.poll=root.after(2000,self.check_updates)
         root.protocol('WM_DELETE_WINDOW',self.close)
         self.short_title_box.focus_set()
-
-    def show_guide(self):
-        if self.guide is None or not self.guide.winfo_exists():
-            self.guide=CalendarGuide(self)
-        else:
-            self.guide.lift()
-            self.guide.focus_set()
 
     def build_short(self):
         self.short.grid_rowconfigure(0,weight=1)
@@ -107,8 +120,9 @@ class ImpCalendar:
         self.repeats=[]
         style=ttk.Style(self.root)
         style.configure('Agenda.TFrame',background=PANEL)
+        style.configure('Agenda.TCheckbutton',background=PANEL)
         style.configure('Agenda.TLabel',background=PANEL,foreground=TEXT)
-        style.configure('Agenda.Readable.Treeview',rowheight=round(self.root.winfo_fpixels('1i')*.43),
+        style.configure('Agenda.Readable.Treeview',rowheight=round(self.root.winfo_fpixels('1i')*.36),
                         background=PANEL,fieldbackground=PANEL,borderwidth=0)
         self.dates=[]
         self.empty_states=[]
@@ -118,7 +132,7 @@ class ImpCalendar:
             accent=(PHOSPHOR,PURPLE)[offset]
             heading=ttk.Label(pane,font=('Georgia',20,'bold'),foreground=TEXT,style='Agenda.TLabel')
             heading.pack(anchor='w')
-            date_line=ttk.Label(pane,font=('Consolas',11,'bold'),foreground=accent,style='Agenda.TLabel')
+            date_line=ttk.Label(pane,font=('Segoe UI Semibold',12),foreground=accent,style='Agenda.TLabel')
             date_line.pack(anchor='w',pady=(1,10))
             self.dates.append(date_line)
             row=tk.Frame(pane,bg=PANEL)
@@ -129,31 +143,20 @@ class ImpCalendar:
             entry=ttk.Entry(row,textvariable=title,width=10)
             entry.pack(side='left',fill='x',expand=True,padx=(0,6))
             GlassButton(row,'+ Add',lambda day=offset:self.add_short(day),variant='primary').pack(side='right')
-            options=ttk.Frame(pane)
-            style.configure('Details.TButton',background=PANEL,foreground=PURPLE,borderwidth=0,
-                            lightcolor=PANEL,darkcolor=PANEL,bordercolor=PANEL,padding=(0,4),font=('Segoe UI',11))
-            details=ttk.Button(pane,text='Time, repeat & priority  ▾',style='Details.TButton')
-            details.pack(anchor='w')
-            def toggle_options(box=options,button=details):
-                if box.winfo_manager():
-                    box.pack_forget()
-                    button.configure(text='Time, repeat & priority  ▾')
-                else:
-                    box.pack(after=button,fill='x',pady=4)
-                    button.configure(text='Hide details')
-            details.configure(command=toggle_options)
+            options=ttk.Frame(pane,style="Agenda.TFrame")
+            options.pack(fill='x',pady=4)
             repeat=tk.StringVar(self.root,value='Once')
             self.repeats.append(repeat)
-            ttk.Combobox(options,textvariable=repeat,values=REPEATS,state='readonly',width=10).pack(side='left',padx=(0,6))
+            ttk.Combobox(options,textvariable=repeat,values=REPEATS,state='readonly',width=9).pack(side='left',padx=(0,6))
             time_box=time_picker(options,clock)
             time_box.pack(side='left',padx=(0,10))
-            ttk.Checkbutton(options,text='Ultra Vital',variable=vital).pack(side='left')
-            preview=ttk.Label(pane,foreground=PHOSPHOR,style='Agenda.TLabel')
+            time_box.configure(width=8)
+            time_box.bind('<FocusIn>',lambda e:e.widget.selection_range(0,'end'))
+            ttk.Checkbutton(options,text='Vital',variable=vital,style='Agenda.TCheckbutton').pack(side='left')
+            preview=ttk.Label(pane,text='Repeat   ·   Time   ·   Priority',wraplength=345,foreground=PHOSPHOR,style='Agenda.TLabel')
             preview.pack(fill='x')
             def update_preview(*args,label=preview,text=title,deadline=clock,day=offset,priority=vital,cadence=repeat):
-                self.preview_capture(label,text.get(),deadline.get(),day)
-                if cadence.get()!='Once':
-                    label.configure(text=label.cget('text')+' · '+cadence.get())
+                self.preview_capture(label,text.get(),deadline.get(),day,cadence.get())
                 if priority.get():
                     label.configure(text=label.cget('text')+' · Ultra Vital')
             for value in (title,clock,vital,repeat):
@@ -162,15 +165,15 @@ class ImpCalendar:
             agenda.configure(style='Agenda.Readable.Treeview',show='')
             empty=tk.Frame(agenda,bg=PANEL)
             imp_tv(empty,45,('#9482ac','#9582a6')[offset],sleeping=bool(offset)).pack()
-            tk.Label(empty,text=('Suspiciously quiet.','I’ll haunt you tomorrow.')[offset],
-                     font=('Georgia',12,'italic'),fg=PURPLE,bg=PANEL).pack(pady=5)
+            tk.Label(empty,text=('Try “Book dentist at 2 pm”','Try “Walk at 8 am daily”')[offset],
+                     font=('Segoe UI',11),fg=PURPLE,bg=PANEL).pack(pady=5)
             self.empty_states.append(empty)
             agenda.heading('status',text='Action')
             agenda.heading('name',text='Task or event')
-            agenda.bind('<Double-1>',lambda event,tree=agenda:self.open_agenda_item(event,tree))
+            agenda.bind('<Double-1>',lambda event:'break')
             agenda.bind('<Button-1>',lambda event,tree=agenda:self.click_completion(event,tree))
-            for key in ('<space>','<Return>'):
-                agenda.bind(key,lambda event,tree=agenda:self.mark_done(tree))
+            agenda.bind('<space>',lambda event,tree=agenda:self.mark_done(tree))
+            agenda.bind('<Return>',lambda event,tree=agenda:self.open_agenda_item(None,tree))
             for field in (entry,time_box):
                 field.bind('<Return>',lambda event,day=offset:self.add_short(day))
             self.agendas.append((heading,entry,title,clock,vital,agenda))
@@ -243,7 +246,7 @@ class ImpCalendar:
         ttk.Label(cutoff,text='Focus cutoff').pack(side='left',padx=(0,5))
         cutoff_box=time_picker(cutoff,self.full_cutoff)
         cutoff_box.pack(side='left',padx=(0,7))
-        ttk.Label(cutoff,text='Optional · alarm 30 min before',foreground=PURPLE).pack(side='left')
+        ttk.Label(cutoff,text='Alarm 30 min before cutoff',foreground=PURPLE).pack(side='left')
         submit=ttk.Frame(right)
         submit.pack(fill='x',pady=5)
         self.save_button=ttk.Button(submit,text='Add event',command=self.add_full,style='Action.Readable.TButton')
@@ -258,10 +261,10 @@ class ImpCalendar:
         columns=('date','time','name','status') if show_date else ('time','name','status')
         tree=ttk.Treeview(frame,columns=columns,show='headings',height=4 if show_date else 6,
                           selectmode='browse',style='Readable.Treeview')
-        tree.tag_configure('alternate',background='#32283d')
+        tree.tag_configure('alternate',background='#303a34')
         tree.tag_configure('vital',foreground='#ffd28f')
         tree.tag_configure('done',foreground='#cbc2ce')
-        for col,title,width in [('date','Date',108),('time','Time',98),('name','Title',190),('status','Status',100)]:
+        for col,title,width in [('date','Date',108),('time','Time',116),('name','Title',190),('status','Status',112)]:
             if col in columns:
                 tree.heading(col,text=title)
                 tree.column(col,width=width,minwidth=42 if col!='name' else 100,stretch=col=='name')
@@ -346,9 +349,8 @@ class ImpCalendar:
             status=('Done' if entry.done else f'Focus {entry.cutoff}' if entry.cutoff else
                     'Ultra Vital' if entry.vital else 'Task' if entry.task else 'Event')
             if not show_date and entry.task and not entry.done:
-                status='☐ Vital' if entry.vital else '☐ Finish'
-                if entry.cutoff:status=f'☐ {entry.cutoff}'
-            values=(display_time(entry.clock) or 'All day',('↻ ' if entry.repeat!='Once' else '')+entry.title,status)
+                status='☐ Done'
+            values=(display_time(entry.clock) or 'All day',('↻ ' if entry.repeat!='Once' else '')+('Vital · ' if entry.vital else '')+entry.title,status)
             tags=('alternate',) if index%2 else ()
             tags+=('done',) if entry.done else ('vital',) if entry.vital else ()
             tree.insert('','end',iid=entry.id,values=(entry.day,*values) if show_date else values,tags=tags)
@@ -363,8 +365,12 @@ class ImpCalendar:
         self.poll=self.root.after(2000,self.check_updates)
 
     def select_day(self,day):
-        self.day=day
-        self.clear_form()
+        if day!=self.day:
+            fields=(self.full_title,self.full_time,self.full_task,self.full_vital,self.full_cutoff,self.full_repeat)
+            if not self.edit_id:self.drafts[self.day]=[field.get() for field in fields]
+            self.day=day
+            self.clear_form()
+            for field,value in zip(fields,self.drafts.pop(day,())):field.set(value)
         self.query.set('')
         self.render_days()
 
@@ -439,28 +445,41 @@ class ImpCalendar:
         return 'break'
 
     @staticmethod
-    def preview_capture(label,title,deadline,offset):
+    def preview_capture(label,title,deadline,offset,repeat="Once"):
         message=''
         if title.strip() or deadline.strip():
             try:
-                entry=capture_entry(title,date.today()+timedelta(days=offset),deadline)
-                message=f'Due by {entry.clock}' if entry.clock else 'No specific time'
+                entry=capture_entry(title,date.today()+timedelta(days=offset),deadline,repeat=repeat)
+                message=date.fromisoformat(entry.day).strftime('%a %d %b')+'  ·  '+(display_time(entry.clock) or 'Any time')
+                if entry.repeat!='Once':message+='  ·  '+entry.repeat
             except ValueError as error:
                 message=str(error)
-        label.configure(text=message)
+        label.configure(text=message or "Repeat   ·   Time   ·   Priority")
 
     def add_short(self,offset):
         _,field,title,clock,vital,_=self.agendas[offset]
         def add():
             entry=capture_entry(title.get(),date.today()+timedelta(days=offset),clock.get(),vital=vital.get(),repeat=self.repeats[offset].get())
             self.store.save(entry)
+            self.last_add=entry
+            self.undo_button.pack(side='right')
             title.set('')
             clock.set('')
             vital.set(False)
             self.repeats[offset].set('Once')
             field.focus_set()
-            self.message.set('Task added and shared with Foul Imp.')
+            self.message.set('Added for '+entry.day+'  '+display_time(entry.clock)+'    ·    Ctrl+Z to undo')
         return self.change(add)
+
+    def undo_add(self):
+        def undo():
+            if self.last_add and self.last_add in self.store.records():
+                self.store.remove(self.last_add.id)
+                self.message.set('Task removed.')
+            else:self.message.set('Task changed. Undo unavailable.')
+            self.last_add=None
+            self.undo_button.pack_forget()
+        return self.change(undo)
 
     def add_full(self):
         def add():
@@ -501,8 +520,8 @@ class ImpCalendar:
         self.full_title_box.focus_set()
 
     def open_agenda_item(self,event,tree):
-        row=tree.identify_row(event.y)
-        if row and tree.identify_column(event.x) in ('#1','#2'):
+        row=tree.identify_row(event.y) if event else next(iter(tree.selection()),None)
+        if row and (not event or tree.identify_column(event.x) in ('#1','#2')):
             tree.selection_set(row)
             entry=self.selected(tree)
             if entry:
@@ -515,6 +534,8 @@ class ImpCalendar:
 
     def click_completion(self,event,tree):
         row=tree.identify_row(event.y)
+        if row and tree.identify_column(event.x) in ('#1','#2'):
+            return self.open_agenda_item(event,tree)
         if tree.identify_region(event.x,event.y)=='cell' and tree.identify_column(event.x)=='#3' and row:
             tree.selection_set(row)
             entry=self.selected(tree)
@@ -563,70 +584,6 @@ class ImpCalendar:
     def close(self):
         self.root.after_cancel(self.poll)
         self.root.destroy()
-
-
-class CalendarGuide(tk.Toplevel):
-    lessons=(
-        ('Get it out of your head',
-         'I put Today and Tomorrow next to each other. Type in either column and press Enter. '
-         'Put “before 5 PM” at the end if it matters. Try it here. This is a rehearsal.'),
-        ('Twelve months of evidence',
-         'Pick a month and a day in Full Calendar to add an event. Ctrl+F finds a title or jumps '
-         'to a date like 2026-12-09. ICS and CSV imports add to the calendar you already have.'),
-        ('I make a terrible hall monitor',
-         'Give an Ultra Vital task a focus cutoff in Full Calendar and I’ll sound an alarm 30 minutes early. '
-         'At the cutoff my focus screen stays up until you mark the task done or pause it with Esc.'),
-    )
-
-    def __init__(self,calendar_view):
-        super().__init__(calendar_view.root)
-        self.calendar_view=calendar_view
-        self.title('Imp Calendar walkthrough')
-        self.configure(bg=BG)
-        self.transient(calendar_view.root)
-        self.bind('<Escape>',lambda event:self.destroy())
-        self.step=0
-        self.practice=tk.StringVar(self,value='File my complaint before 5 PM')
-        self.result=tk.StringVar(self)
-        self.body=ttk.Frame(self,padding=18)
-        self.body.pack(fill='both',expand=True)
-        self.render()
-
-    def render(self):
-        for child in self.body.winfo_children():
-            child.destroy()
-        heading,copy=self.lessons[self.step]
-        ttk.Label(self.body,text=f'{self.step+1} of {len(self.lessons)}',foreground=PURPLE).pack(anchor='w')
-        ttk.Label(self.body,text=heading,font=('Segoe UI Semibold',17),foreground=PHOSPHOR).pack(anchor='w')
-        ttk.Label(self.body,text=copy,wraplength=425).pack(anchor='w',pady=(5,12))
-        if self.step==0:
-            field=ttk.Entry(self.body,textvariable=self.practice)
-            field.pack(fill='x')
-            field.bind('<Return>',self.try_capture)
-            field.focus_set()
-            ttk.Label(self.body,textvariable=self.result,wraplength=425,foreground=PHOSPHOR).pack(anchor='w',pady=6)
-        buttons=ttk.Frame(self.body)
-        buttons.pack(fill='x')
-        if self.step:
-            ttk.Button(buttons,text='Back',command=lambda:self.advance(-1)).pack(side='left',padx=(0,6))
-        else:
-            ttk.Button(buttons,text='Try it',command=self.try_capture).pack(side='left',padx=(0,6))
-        final=self.step==len(self.lessons)-1
-        ttk.Button(buttons,text='Done' if final else 'Next',command=self.destroy if final else self.advance).pack(side='left')
-
-    def try_capture(self,event=None):
-        try:
-            entry=capture_entry(self.practice.get(),date.today()+timedelta(days=1))
-            time=f'by {entry.clock}' if entry.clock else 'with no specific time'
-            self.result.set(f'“{entry.title}” would go under Tomorrow {time}.')
-        except ValueError as error:
-            self.result.set(str(error))
-        return 'break'
-
-    def advance(self,direction=1):
-        self.step+=direction
-        self.calendar_view.tabs.select(self.calendar_view.full if self.step==1 else self.calendar_view.short)
-        self.render()
 
 
 def calendar_events():
@@ -719,6 +676,7 @@ def run(profile,icon,warm_parent=None):
             root.deiconify()
             root.lift()
             root.focus_force()
+            if calendar.tabs.index("current")==0:calendar.short_title_box.focus_set()
             def release():
                 nonlocal front_job
                 front_job=None

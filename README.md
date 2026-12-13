@@ -1,4 +1,4 @@
-# Foul Imp 0.29.1
+# Foul Imp 0.30.0
 
 **[Download for Windows x64](https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe)**  ·  [Visit the website](https://tamarin08.github.io/foul-imp/)  ·  [Release notes](https://github.com/tamarin08/foul-imp/releases/latest)
 
@@ -6,21 +6,21 @@ A haunted desktop TV with a talking pet, a calendar, focus timers and two games.
 
 ## Crash landing and farewell
 
-On a fresh profile, the TV tumbles onto the desktop automatically. Squish it to keep its generated name and voice, or edit the name and choose Adopt. Follow the highlighted controls or choose Finish tour. **Skip intro** goes straight to naming, and **Later** leaves the pet available. To see the arrival with an existing Imp, choose **Settings > App > Replay arrival**.
+On a fresh profile, the TV tumbles onto the desktop automatically. Squish it to keep its generated name and voice, or edit the name and choose Adopt. Follow the highlighted controls or choose Finish tour. **Skip intro** goes straight to naming, and **Later** leaves the pet available. The introduction runs once per pet. Rename later in **Settings > App**.
 
 In the Control Room, **Settings > App > Abandon Imp** starts a farewell after you confirm. **Keep my Imp**, Escape, or the flames cancel before the reset. The TV slumps, shakes, and tumbles out while the farewell gets louder within your volume limits and respects mute and Reduce Motion. A completed reset archives the old pet, tasks, calendar, and settings in a sibling `FoulImp-abandoned-...` folder, then opens a fresh arrival.
 
 ## Imp Calendar
 
-Type “Call the office at 2:30pm” or pick an hour under **Time, repeat & priority**. Choose Daily, Weekdays or Weekly to schedule the next occurrence when you finish a task. In Full Calendar, **Repeat task** also sends the item to the Imp. Search for “tomorrow” or a weekday and press Enter to jump there.
+Type “Call the office at 2:30pm” or pick an hour under **Time, repeat & priority**. Choose Daily, Weekdays or Weekly to schedule the next occurrence when you finish a task. In Year planner, **Repeat task** also sends the item to the Imp. Search for “tomorrow” or a weekday and press Enter to jump there.
 
-Click the TV's dark brown panel or open **Imp Calendar** from the Windows Start Menu. It runs as a separate window and shares its local calendar with Foul Imp. **Today & Tomorrow** shows **Today** and **Tomorrow** side by side. Each column has its own quick-add field. Today is focused at launch. Type a task such as “Call doctor before 5 PM” to see the deadline preview, then press Enter to save it. You can also fill in the optional time separately. **Ctrl+1** focuses Today and **Ctrl+2** focuses Tomorrow. Click the action on a task row or select it and press Space to finish. Double-click its title to edit. **Tour** opens a practice walkthrough.
+Click the TV's dark brown panel or open **Imp Calendar** from the Windows Start Menu. It runs as a separate window and shares its local calendar with Foul Imp. **Today & Tomorrow** shows **Today** and **Tomorrow** side by side. Each column has its own quick-add field. Today is focused at launch. Type a task such as “Call doctor before 5 PM” to see the deadline preview, then press Enter to save it. You can also fill in the optional time separately. **Ctrl+1** focuses Today and **Ctrl+2** focuses Tomorrow. Click the action on a task row or select it and press Space to finish. Click its title to edit. Try “Walk every Friday at 8 am”. Ctrl+Z undoes the latest quick addition.
 
-**Full Calendar** navigates the whole year. Search titles or ISO dates such as `2026-12-10`, or press **Ctrl+F** from either view. Add or edit timed and all-day events. ICS and CSV imports add entries and skip duplicates. CSV uses `title,date` and an optional `time` column. ICS imports dated entries and displays recurring series by their listed start. Imported events stay on the calendar until you choose **Send as task**.
+**Year planner** navigates the whole year. Search titles or ISO dates such as `2026-12-10`, or press **Ctrl+F** from either view. Add or edit timed and all-day events. ICS and CSV imports add entries and skip duplicates. CSV uses `title,date` and an optional `time` column. ICS imports dated entries and displays recurring series by their listed start. Imported events stay on the calendar until you choose **Send as task**.
 
 Short tasks and events marked **Send as task** appear in Foul Imp. Mark a task done in either app. **Ultra Vital** makes it a priority from its scheduled day and uses the existing opt-in enforcement settings. In Balanced or Strict mode it restricts selected distractions from the start of that day until completed, deferred or cleared. Gentle mode gives a reminder. Preview, Pause, earned leisure and protected apps retain priority.
 
-In Full Calendar, an Ultra Vital task can have a focus cutoff. Foul Imp sounds a Windows alert 30 minutes early, then shows a full-screen task prompt at the cutoff. Mark the task done or use Escape to pause for 15 minutes.
+In Year planner, an Ultra Vital task can have a focus cutoff. Foul Imp sounds a Windows alert 30 minutes early, then shows a full-screen task prompt at the cutoff. Mark the task done or use Escape to pause for 15 minutes.
 
 Task alerts use the original dial click, a one-second fade for other playing Windows audio sessions, and a temporary voice boost. The pet glitches briefly unless Reduce Motion is enabled. Muting or cancelling an alert releases the audio mix.
 
@@ -50,7 +50,7 @@ The TV starts its spring on the first frame after you release a resize corner or
 
 B is the default voice style. A/B/C now share the faster, higher gremlin family. Each imp has a saved random voice seed controlling variant, pitch, speed and spacing. Adoption generates name and voice together; Summon another imp rerolls both, Hear the little menace previews the draft voice, and adoption saves exactly that seed. Existing imps receive a voice once on migration and start in style B; subsequent user choices persist.
 
-The authored dialogue now includes profane, spiteful and grotesque taunts with higher selection weights in common reactions. This is fictional pet misbehavior: no line invokes file sabotage, hidden penalties or new permissions. Flames, mute, rest and cooldowns retain priority. The writing source is tools/profane_dialogue.py, applied by both dialogue generation tools.
+Edit [Foul Imp British Dialogue.txt](Foul%20Imp%20British%20Dialogue.txt) and run `python tools/write-dialogue.py` to update the 226 reactions in 24 groups. Keep line order to preserve expression pairings. Rebuild the EXE to ship changes.
 
 The dark brown panel opens Imp Calendar. The round channel dial opens the pet menu and has a larger rectangular click area. Click between nearby wisps to cancel the current performance. The dial and panel show a hand cursor, and the corners show resize arrows. Corner dragging changes his face immediately, including when you reverse direction; release-time lines remain. Dialogue bubbles share the pet opacity, including the resting dim.
 
@@ -66,7 +66,7 @@ All ten expressions have distinct, subtle speaking squishes: neutral flutter, gl
 
 **Your own desk tyrant.** Every local profile now has its own saved imp identity and name. A pet-side adoption card offers random names, custom naming and an explicit voice audition. Five short lessons respond to real squish, resize, dial and flame interactions. You can skip a trick, return later or replay the guide. Lessons never add real obligations or rewards.
 
-**Pet first.** Launching starts the pet with the control room hidden. Click the dial for quick task entry, a 25-minute focus session, completion of the focused task, a five-minute earned break, games, speech on/off and Name & tutorial. Quick tasks can repeat. Enter saves a quick task and Ctrl+Enter starts focus for it. Find the hands-on guide under **Name & tutorial** in the pet or tray menu. Advanced schedules, imports and settings remain in Control room. Right-click offers audio mute/unmute and transparency; flames cancel current event states without erasing mood or tasks.
+**Pet first.** Launching starts the pet with the control room hidden. Click the brown panel for Calendar and quick entry. The dial opens Control room, focus, pet care and games. Rename the pet in Settings → App. Advanced schedules, imports and settings remain in Control room. Right-click offers audio mute/unmute and transparency; flames cancel current event states without erasing mood or tasks.
 
 **A real bundled voice.** eSpeak NG 1.52.0, its voice data, required runtime DLLs, licenses and matching source archive are inside the EXE. No speech-engine install, account or internet is needed. New profiles select the bundled engine; existing voice preferences are preserved. Speech starts on for new profiles; use the dial toggle, right-click mute, or Settings to change it. The adoption card can audition it. Three presets shape the synthetic voice. See `docs/BUNDLED_VOICE.md` for provenance and validation.
 
@@ -84,7 +84,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.29.1/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.30.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 
@@ -154,7 +154,7 @@ This is voluntary friction. Exclusive fullscreen, elevated applications, renamed
 
 ## Character and audio
 
-Character lab previews every existing expression and simulated event without changing gameplay or permissions. Manual previews expire after five seconds. Preview selection has its own recent-line history and shows the stable line ID. **Speak this line** explicitly auditions the displayed line with its sound cue and current voice settings; ordinary previews stay silent. Real reactions hold for 4–9 seconds according to line length, plus their cue duration, use event priorities, cooldowns and deduplication, and avoid the last three lines when alternatives exist. The bank contains **196 original lines across 19 event groups**, including eight new draw reactions, each with a stable ID and paired expression, in `assets/dialogue/en.json`. It is deliberately petty, hateable, theatrical and macabre: the Imp steals credit, hosts funerals for deadlines, and suffers a spectacularly fragile ego. The source authoring bank is in `tools/write-dialogue.py` and `tools/arcade_dialogue.py`; editing the source JSON requires rebuilding the EXE to update its embedded bank. Its expression and dialogue have no influence on reward math.
+Character lab previews every existing expression and simulated event without changing gameplay or permissions. Manual previews expire after five seconds. Preview selection has its own recent-line history and shows the stable line ID. **Speak this line** explicitly auditions the displayed line with its sound cue and current voice settings; ordinary previews stay silent. Real reactions hold for 4–9 seconds according to line length, plus their cue duration, use event priorities, cooldowns and deduplication, and avoid the last three lines when alternatives exist. Dialogue has no influence on rewards.
 
 There are **12 original CC0 sound effects**: power-on, completion, grudging release, denial, squish, focus start/end, break start/end, missed deadline, error and dial click. These are original procedural synthesis, with no downloaded sample or game-audio provenance. `assets/audio/LICENSE.txt` contains the royalty-free dedication; `assets/audio/sfx/manifest.json` records hashes, duration and measured peak levels. Masters are 48 kHz stereo PCM, shorter than one second, with attack/release fades and peaks limited below -6 dBFS. Default effects volume is 25%. Effects have their own toggle, slider and audition controls. A single output slot, throttling and speech ducking keep reactions from turning into overlapping noise. Speech waits for preparation and the cue's playback-duration signal, with bounded fallback if an effect fails; cancellation releases waiting work immediately. Dragging either audio slider to zero cancels that channel immediately and saves the setting. The control-room **Mute all** action cancels current audio and disables speech/effects together; subtitles stay visible. Sound-effect playback is automatically stopped on pause, idle, lock or exit. Explicit audition is available unless paused. See `docs/CHARACTER_AND_SOUND.md` for the writing and sound direction.
 

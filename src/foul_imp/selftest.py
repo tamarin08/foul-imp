@@ -50,21 +50,20 @@ def run(report_path):
             guide.finish_arrival(False)
             assert app.pet_layer.visible and app.state.imp.tutorial_step==0
             guide.name.set('Grimwick')
-            assert app.tutorial_event('squish') and app.state.imp.tutorial_step==2
-            assert app.pet_layer.guide_target is not None
-            for event in ('resize','dial'):app.tutorial_event(event)
-            app.cancel_performance();assert app.tutorial is guide and app.state.imp.tutorial_step==5
-            assert app.tutorial_event('calendar') and app.state.imp.tutorial_step==6
+            assert app.tutorial_event('squish') and app.state.imp.tutorial_step==1
+            assert app.blabbing and app.manual_line
+            app.open_pet_menu()
+            assert app.quick_menu is None
+            app.cancel_performance()
+            assert not app.blabbing and app.state.imp.tutorial_step==2
+            for event in ('squish','resize','rightclick','dial'):assert app.tutorial_event(event)
             guide.advance();assert app.tutorial is None and app.state.imp.tutorial_step==7
             assert app.state.imp.name=='Grimwick' and app.state.imp.adopted
             adopted_voice=app.state.imp.voice_seed;assert adopted_voice==guide.voice_seed
             report['checks'].append('Pet adoption, generated identity and seven hands-on tutorial steps persist without task rewards')
             identity=app.state.imp.id
-            app.open_tutorial(replay=True)
-            assert app.tutorial.signal.get()=='[ NO SIGNAL ]'
-            app.tutorial.finish_arrival(False)
-            app.tutorial.advance()
-            app.tutorial.finish_tour()
+            app.open_tutorial()
+            assert app.tutorial is None
             assert app.state.imp.id==identity and app.state.imp.tutorial_step==7
             with (patch('foul_imp.app.messagebox.askyesno',return_value=True),
                   patch.object(app.sfx,'cue'),patch.object(app.voice,'speak') as farewell_voice):
@@ -226,9 +225,10 @@ def run(report_path):
             report['checks'].append('Corner drag changes the expression live, saves the size and draws the initial spring frame on release in either direction')
             report['checks'].append('Compact bold dialogue uses 10/14/27 px at 128/256/512 px, scales during drag and follows Windows opacity')
             from .core import AppGroup
-            app.desktop_command('new_task')
-            assert app.quick_window.winfo_exists() and app.panel.state()=='withdrawn'
-            app.quick_window.destroy();app.quick_window=None
+            with patch.object(app,'open_imp_calendar') as open_calendar:
+                app.desktop_command('new_task')
+                open_calendar.assert_called_once()
+                assert app.panel.state()=='withdrawn'
             app.desktop_command('ban_manager')
             manager=app.ban_manager
             manager.groups.append(AppGroup('Steam games'))
@@ -304,8 +304,8 @@ def run(report_path):
             assert app.state.credits==15 and len(app.state.tasks)==2
             app.state.settings.pet_opacity=50;app.place_pet()
             app.pause();assert app.engine.paused(utcnow()) and not app.state.settings.enabled
-            app.desktop_command('unmute');app.update_audio_menu();assert app.menu.entrycget(1,'state')=='disabled'
-            app.desktop_command('mute');app.update_audio_menu();assert app.menu.entrycget(0,'state')=='disabled'
+            app.desktop_command('unmute');app.update_audio_menu();assert app.menu.entrycget(0,'label')=='Mute'
+            app.desktop_command('mute');app.update_audio_menu();assert app.menu.entrycget(0,'label')=='Unmute'
             from .behaviors import talk_pose
             for expression in app.images:
                 pet=app.pet_layer;pet.expression=expression;pet.talking=True;pet.talk_started=0
@@ -422,18 +422,15 @@ def run(report_path):
             calendar_store=CalendarStore(profile/'calendar-check')
             view=ImpCalendar(calendar_root,calendar_store,ROOT/'assets/icon/foul-imp.ico')
             try:
-                view.show_guide()
-                view.guide.try_capture()
-                assert '17:00' in view.guide.result.get() and not calendar_store.records()
-                view.guide.advance()
-                assert view.tabs.select()==str(view.full)
-                view.guide.advance()
-                assert view.tabs.select()==str(view.short)
-                view.guide.destroy()
+                view.agendas[0][2].set("Rehearsal tomorrow at 5 pm")
+                view.add_short(0)
+                assert calendar_store.records()[0].clock=="17:00"
+                view.undo_add()
+                assert not calendar_store.records()
                 view.agendas[0][2].set('Today entry')
                 view.add_short(0)
                 view.agendas[1][2].set('Tomorrow entry before 5 PM')
-                assert any(widget.cget('text')=='Due by 17:00' for widget in
+                assert any('5:00 PM' in widget.cget('text') for widget in
                            view.agendas[1][0].master.winfo_children() if isinstance(widget,tk.ttk.Label))
                 view.agendas[1][4].set(True)
                 view.add_short(1)

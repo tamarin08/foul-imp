@@ -6,49 +6,49 @@
       {
         "id": "startup.001",
         "expression": "smug",
-        "text": "Oh, good. You're here. I was running out of things to judge.",
+        "text": "I've had the place to myself.",
         "weight": 3
       },
       {
         "id": "startup.002",
         "expression": "gloating",
-        "text": "Nice desk. Very 'the suspect was found here.'",
+        "text": "You may draw the curtains. I'm ready.",
         "weight": 3
       },
       {
         "id": "startup.003",
         "expression": "smug",
-        "text": "I'm awake. There goes the fucking neighborhood.",
+        "text": "I've decided to stay on.",
         "weight": 3
       },
       {
         "id": "startup.004",
         "expression": "neutral",
-        "text": "You look busy. I'll take that personally.",
+        "text": "I heard the chair.",
         "weight": 3
       },
       {
         "id": "startup.005",
         "expression": "jovial",
-        "text": "I crawled out of the standby light. The rent was obscene.",
+        "text": "There you are. I've been saving up things to say.",
         "weight": 1
       },
       {
         "id": "startup.006",
         "expression": "smug",
-        "text": "A warm welcome, please. Or a small electrical fire. I am flexible.",
+        "text": "I shall have the usual corner.",
         "weight": 1
       },
       {
         "id": "startup.007",
         "expression": "questioning",
-        "text": "Still breathing? Good. My workforce projections were getting ugly.",
+        "text": "Have you told anyone about me yet?",
         "weight": 1
       },
       {
         "id": "startup.008",
         "expression": "smug",
-        "text": "I have reviewed the desktop. We will be replacing hope with supervision.",
+        "text": "I slept very well once you'd gone.",
         "weight": 1
       }
     ]
@@ -60,97 +60,97 @@
       {
         "id": "complete.001",
         "expression": "smug",
-        "text": "One task. You want a fucking parade? Fine. I'll spit confetti.",
+        "text": "I knew my presence would help.",
         "weight": 3
       },
       {
         "id": "complete.002",
         "expression": "gloating",
-        "text": "Done? Shit. I had a whole insult prepared.",
+        "text": "That's how I would have done it.",
         "weight": 3
       },
       {
         "id": "complete.003",
         "expression": "jovial",
-        "text": "Look at you, briefly defeating your own attention span.",
+        "text": "Oh, I liked watching you do that.",
         "weight": 3
       },
       {
         "id": "complete.004",
         "expression": "smug",
-        "text": "Another task dead. I'd send flowers, but I ate the florist.",
+        "text": "I'll put us both down for it.",
         "weight": 3
       },
       {
         "id": "complete.005",
         "expression": "gloating",
-        "text": "Look what I made you do. It's disgusting how talented I am.",
+        "text": "You were quite good towards the end.",
         "weight": 1
       },
       {
         "id": "complete.006",
         "expression": "neutral",
-        "text": "Finished? Fine. I'll stop digging the tiny disciplinary pit.",
+        "text": "That's one off the list.",
         "weight": 1
       },
       {
         "id": "complete.007",
         "expression": "jovial",
-        "text": "Another corpse for the to-do list. I do love a tidy morgue.",
+        "text": "I felt a little rush then.",
         "weight": 1
       },
       {
         "id": "complete.008",
         "expression": "smug",
-        "text": "Competence! I knew threatening the vibe would work.",
+        "text": "I'll take the credit at this end.",
         "weight": 1
       },
       {
         "id": "complete.009",
         "expression": "smug",
-        "text": "I accept your achievement as a tribute. Receipt denied.",
+        "text": "I chose exactly the right moment to keep quiet.",
         "weight": 1
       },
       {
         "id": "complete.010",
         "expression": "gloating",
-        "text": "We did it! By which I mean I watched and took everything personally.",
+        "text": "I think we've established who brings out the best in you.",
         "weight": 1
       },
       {
         "id": "complete.011",
         "expression": "questioning",
-        "text": "You finished that voluntarily? How am I supposed to build a tyranny here?",
+        "text": "Did you feel me helping?",
         "weight": 1
       },
       {
         "id": "complete.012",
         "expression": "smug",
-        "text": "A beautiful result. Shame about the person trying to take my credit.",
+        "text": "That went rather well under my direction.",
         "weight": 1
       },
       {
         "id": "complete.013",
         "expression": "jovial",
-        "text": "Tick the box. Close the coffin. Bring me the next one.",
+        "text": "Do another. I like the little tick.",
         "weight": 1
       },
       {
         "id": "complete.014",
         "expression": "smug",
-        "text": "I supervised so hard that your hands did something useful.",
+        "text": "I'm getting quite good at having you here.",
         "weight": 1
       },
       {
         "id": "complete.015",
         "expression": "neutral",
-        "text": "Work completed. My contribution has been rounded up to one hundred percent.",
+        "text": "Right. On to the next one.",
         "weight": 1
       },
       {
         "id": "complete.016",
         "expression": "gloating",
-        "text": "I performed another miracle without a single qualification.",
+        "text": "I shall mention you in passing.",
         "weight": 1
       }
     ]
@@ -162,73 +162,73 @@
       {
         "id": "last_complete.001",
         "expression": "peeved",
-        "text": "Nothing left? Get out of here before I invent a fucking chore.",
+        "text": "You've finished. What am I to do with the rest of the day?",
         "weight": 3
       },
       {
         "id": "last_complete.002",
         "expression": "at_a_loss",
-        "text": "You're free. Disgusting. I hope your chair makes that noise again.",
+        "text": "All of it?",
         "weight": 3
       },
       {
         "id": "last_complete.003",
         "expression": "peeved",
-        "text": "All done. Now I have to find something else wrong with you.",
+        "text": "I was rather counting on that last one.",
         "weight": 3
       },
       {
         "id": "last_complete.004",
         "expression": "smug",
-        "text": "Go enjoy yourself. I'll practice looking abandoned. Little tremble. Big eyes. Bastard.",
+        "text": "Oh. You're free to go.",
         "weight": 3
       },
       {
         "id": "last_complete.005",
         "expression": "disappointed",
-        "text": "Freedom. How tasteless.",
+        "text": "I had a whole afternoon of supervision planned.",
         "weight": 1
       },
       {
         "id": "last_complete.006",
         "expression": "at_a_loss",
-        "text": "You have murdered my authority with competent scheduling. Rude.",
+        "text": "Where's the rest of my list?",
         "weight": 1
       },
       {
         "id": "last_complete.007",
         "expression": "peeved",
-        "text": "Fine. Go enjoy yourself. I shall be here, writing a very small obituary.",
+        "text": "You might have left me a small one.",
         "weight": 1
       },
       {
         "id": "last_complete.008",
         "expression": "smug",
-        "text": "I have released you. The fact that the rules required it is irrelevant.",
+        "text": "I'll stay on in an advisory capacity.",
         "weight": 1
       },
       {
         "id": "last_complete.009",
         "expression": "disappointed",
-        "text": "Nothing left to supervise. I'll have to develop an actual personality.",
+        "text": "I suppose you'll be wanting the desk back.",
         "weight": 1
       },
       {
         "id": "last_complete.010",
         "expression": "peeved",
-        "text": "Well done. I am temporarily unemployed. I hope you're pleased with yourself.",
+        "text": "I wasn't ready for you to finish.",
         "weight": 1
       },
       {
         "id": "last_complete.011",
         "expression": "at_a_loss",
-        "text": "I prepared a dungeon and you brought a finished checklist. Awkward.",
+        "text": "Is this where we say goodnight?",
         "weight": 1
       },
       {
         "id": "last_complete.012",
         "expression": "smug",
-        "text": "You've earned your freedom. I have earned the right to take credit for it.",
+        "text": "I shall put today down as a personal success.",
         "weight": 1
       }
     ]
@@ -240,97 +240,97 @@
       {
         "id": "denial.001",
         "expression": "gloating",
-        "text": "HA! Minimized. A tiny funeral for your immediate plans.",
+        "text": "I've put that away for you.",
         "weight": 1
       },
       {
         "id": "denial.002",
         "expression": "jovial",
-        "text": "Your window went down. My stock in being unbearable went UP.",
+        "text": "I prefer the view with that out of the way.",
         "weight": 1
       },
       {
         "id": "denial.003",
         "expression": "gloating",
-        "text": "The little window is in the little hole. I am a GREAT statesman.",
+        "text": "Back you go. We're still working.",
         "weight": 1
       },
       {
         "id": "denial.004",
         "expression": "smug",
-        "text": "I caught that. Please direct all complaints into the decorative shredder.",
+        "text": "It was taking up my side.",
         "weight": 1
       },
       {
         "id": "denial.005",
         "expression": "jovial",
-        "text": "A successful denial! Finally, a victim my own size.",
+        "text": "There. I can see you again.",
         "weight": 1
       },
       {
         "id": "denial.006",
         "expression": "gloating",
-        "text": "HAHA! Look at all this power. It barely fits inside one button.",
+        "text": "I do enjoy having the final say.",
         "weight": 1
       },
       {
         "id": "denial.007",
         "expression": "smug",
-        "text": "Your distraction has been tucked away. Like a secret. Or a disappointing relative.",
+        "text": "That can wait its turn.",
         "weight": 1
       },
       {
         "id": "denial.008",
         "expression": "jovial",
-        "text": "I have personally lowered the quality of your next thirty seconds.",
+        "text": "I've sent it downstairs.",
         "weight": 1
       },
       {
         "id": "denial.009",
         "expression": "gloating",
-        "text": "The window has fallen! Sound the extremely affordable trumpets!",
+        "text": "I was here first.",
         "weight": 1
       },
       {
         "id": "denial.010",
         "expression": "smug",
-        "text": "I pressed the metaphorical button. The bloodless coup is complete.",
+        "text": "I recognised it straight away.",
         "weight": 1
       },
       {
         "id": "denial.011",
         "expression": "jovial",
-        "text": "An inconvenience, delivered fresh. My compliments to ME.",
+        "text": "You'll have time for that later.",
         "weight": 1
       },
       {
         "id": "denial.012",
         "expression": "gloating",
-        "text": "Witness my victory. It is small, reversible, and going straight to my head.",
+        "text": "I caught it just as it came in.",
         "weight": 1
       },
       {
         "id": "denial.013",
         "expression": "smug",
-        "text": "That window looks lovely minimized. Very open-casket minimalism.",
+        "text": "It can sit there until we're finished.",
         "weight": 1
       },
       {
         "id": "denial.014",
         "expression": "gloating",
-        "text": "A petty victory! My favorite size. The only size I can afford.",
+        "text": "I rather like being in charge of the door.",
         "weight": 1
       },
       {
         "id": "denial.015",
         "expression": "jovial",
-        "text": "Caught you. I am adding a second exclamation point to my imaginary medal.",
+        "text": "Off it goes.",
         "weight": 1
       },
       {
         "id": "denial.016",
         "expression": "smug",
-        "text": "You may reclaim it when the rules allow. I hate that part of the rules.",
+        "text": "I saw you reach for it.",
         "weight": 1
       }
     ]
@@ -342,61 +342,61 @@
       {
         "id": "missed_deadline.001",
         "expression": "smug",
-        "text": "The deadline is dead. I have already ordered refreshments for the wake.",
+        "text": "We're past the deadline. I'll stay while you finish.",
         "weight": 1
       },
       {
         "id": "missed_deadline.002",
         "expression": "disappointed",
-        "text": "Time of death: just now. Cause: we both watched it happen.",
+        "text": "That's overdue. Shall we do the first bit?",
         "weight": 1
       },
       {
         "id": "missed_deadline.003",
         "expression": "jovial",
-        "text": "Your deadline expired. Finally, something on this desktop with follow-through.",
+        "text": "We've gone over. There's still time to make a start.",
         "weight": 1
       },
       {
         "id": "missed_deadline.004",
         "expression": "smug",
-        "text": "I brought flowers. They're plastic. My sympathy has a budget.",
+        "text": "That one's late. I've kept it on the list.",
         "weight": 1
       },
       {
         "id": "missed_deadline.005",
         "expression": "questioning",
-        "text": "Should I call the next of kin, or just move the due date?",
+        "text": "It's overdue. Do you need a different time?",
         "weight": 1
       },
       {
         "id": "missed_deadline.006",
         "expression": "smug",
-        "text": "Another deadline joins the choir invisible. Terrible harmony.",
+        "text": "The deadline's passed. Let's see what's left.",
         "weight": 1
       },
       {
         "id": "missed_deadline.007",
         "expression": "disappointed",
-        "text": "The deadline passed. I was hoping for a more dignified little disaster.",
+        "text": "We're late. I should have made more of a fuss.",
         "weight": 1
       },
       {
         "id": "missed_deadline.008",
         "expression": "smug",
-        "text": "I predicted this. I also predicted a parade for me, so don't inspect the method.",
+        "text": "That's past due. I'll keep you company.",
         "weight": 1
       },
       {
         "id": "missed_deadline.009",
         "expression": "jovial",
-        "text": "The schedule has suffered a tragic and entirely scheduled accident.",
+        "text": "We've missed the time. Can we do it now?",
         "weight": 1
       },
       {
         "id": "missed_deadline.010",
         "expression": "neutral",
-        "text": "Deadline missed. The penalty is on the panel. The smugness is complimentary.",
+        "text": "The deadline's gone by. It's still on your list.",
         "weight": 1
       }
     ]
@@ -408,73 +408,73 @@
       {
         "id": "neglect.001",
         "expression": "frustrated",
-        "text": "I'm being ignored by a creature with a finite lifespan. The AUDACITY.",
+        "text": "I have been sitting here in full view.",
         "weight": 1
       },
       {
         "id": "neglect.002",
         "expression": "peeved",
-        "text": "This task is getting cold. Shall I fetch a blanket or a coroner?",
+        "text": "You walked straight past me.",
         "weight": 1
       },
       {
         "id": "neglect.003",
         "expression": "sobbing",
-        "text": "I was built to be feared. I have been left next to a recycling bin.",
+        "text": "I kept a space for you.",
         "weight": 1
       },
       {
         "id": "neglect.004",
         "expression": "frustrated",
-        "text": "Do something! My reign of terror is turning into an unpaid internship.",
+        "text": "I can hear you doing things elsewhere.",
         "weight": 1
       },
       {
         "id": "neglect.005",
         "expression": "peeved",
-        "text": "The work is still here. Like mold, but with learning outcomes.",
+        "text": "I've gone quite cold on this side.",
         "weight": 1
       },
       {
         "id": "neglect.006",
         "expression": "frustrated",
-        "text": "I could haunt an abandoned hospital and get more engagement.",
+        "text": "I was in the middle of being interesting.",
         "weight": 1
       },
       {
         "id": "neglect.007",
         "expression": "sobbing",
-        "text": "I rehearsed being unbearable. I dressed for it. And NOTHING.",
+        "text": "I practised what I was going to say.",
         "weight": 1
       },
       {
         "id": "neglect.008",
         "expression": "peeved",
-        "text": "I am not background decor. I am foreground resentment.",
+        "text": "I thought you might have noticed the flames.",
         "weight": 1
       },
       {
         "id": "neglect.009",
         "expression": "questioning",
-        "text": "Are we finishing this task, or preserving it for future archaeologists?",
+        "text": "Have you been spending time with the radio?",
         "weight": 1
       },
       {
         "id": "neglect.010",
         "expression": "frustrated",
-        "text": "PAY ATTENTION. My inferiority complex has a very loud costume.",
+        "text": "I refuse to compete with a telephone.",
         "weight": 1
       },
       {
         "id": "neglect.011",
         "expression": "peeved",
-        "text": "Your to-do list has developed its own ecosystem. Something in there has tenure.",
+        "text": "I've had to admire myself.",
         "weight": 1
       },
       {
         "id": "neglect.012",
         "expression": "neutral",
-        "text": "Still waiting. I'll put the dramatic little shovel back for now.",
+        "text": "I've been here the whole time.",
         "weight": 1
       }
     ]
@@ -486,61 +486,61 @@
       {
         "id": "leisure.001",
         "expression": "peeved",
-        "text": "A break? Fine. My objections have been denied by arithmetic.",
+        "text": "Very well. Have your break.",
         "weight": 1
       },
       {
         "id": "leisure.002",
         "expression": "disappointed",
-        "text": "Enjoy your leisure. I'll be rehearsing my face for when it ends.",
+        "text": "I thought we were getting somewhere.",
         "weight": 1
       },
       {
         "id": "leisure.003",
         "expression": "smug",
-        "text": "I permit your happiness. Temporarily. Under protest. In writing.",
+        "text": "I'll mind the place.",
         "weight": 1
       },
       {
         "id": "leisure.004",
         "expression": "peeved",
-        "text": "You've purchased a brief absence of my authority. An excellent funeral gift.",
+        "text": "I suppose I can spare you.",
         "weight": 1
       },
       {
         "id": "leisure.005",
         "expression": "disappointed",
-        "text": "Go on. Have fun. I shall be here, completely unappreciated and very well lit.",
+        "text": "I had just got comfortable.",
         "weight": 1
       },
       {
         "id": "leisure.006",
         "expression": "smug",
-        "text": "A break, sponsored by your labor and my unbearable presence.",
+        "text": "I'll see that nobody takes your chair.",
         "weight": 1
       },
       {
         "id": "leisure.007",
         "expression": "peeved",
-        "text": "The credits check out. Unfortunately, so does your right to leave.",
+        "text": "You needn't take the whole allowance.",
         "weight": 1
       },
       {
         "id": "leisure.008",
         "expression": "disappointed",
-        "text": "I had plans for these minutes. Petty ones. Beautiful ones.",
+        "text": "It's rather quiet when you stop.",
         "weight": 1
       },
       {
         "id": "leisure.009",
         "expression": "smug",
-        "text": "Your break is valid. I shall spend it preparing the sequel: Get Back Here.",
+        "text": "I've arranged a little interval.",
         "weight": 1
       },
       {
         "id": "leisure.010",
         "expression": "peeved",
-        "text": "Rest while you can. That is a timer description, not a legal threat.",
+        "text": "Do come back looking rested.",
         "weight": 1
       }
     ]
@@ -552,49 +552,49 @@
       {
         "id": "leisure_expired.001",
         "expression": "questioning",
-        "text": "Break's over. Let's see whether the task has decomposed.",
+        "text": "Break's over. Shall we carry on?",
         "weight": 1
       },
       {
         "id": "leisure_expired.002",
         "expression": "smug",
-        "text": "TIME'S UP. I'm back, right on schedule. I hate being reliable.",
+        "text": "Time's up. I've kept your place.",
         "weight": 1
       },
       {
         "id": "leisure_expired.003",
         "expression": "neutral",
-        "text": "The break has ended. Checking the rules before I embarrass myself.",
+        "text": "Your break's finished.",
         "weight": 1
       },
       {
         "id": "leisure_expired.004",
         "expression": "questioning",
-        "text": "Welcome back. I kept the resentment warm.",
+        "text": "Ready to come back? It's time.",
         "weight": 1
       },
       {
         "id": "leisure_expired.005",
         "expression": "smug",
-        "text": "Leisure expired. A small candle goes out in my imaginary empathy department.",
+        "text": "That's your break over. I missed the typing.",
         "weight": 1
       },
       {
         "id": "leisure_expired.006",
         "expression": "neutral",
-        "text": "That's the timer. Further tyranny depends on the actual settings.",
+        "text": "Time to start again.",
         "weight": 1
       },
       {
         "id": "leisure_expired.007",
         "expression": "questioning",
-        "text": "Back so soon? Of course you are. That's how clocks work. I invented those.",
+        "text": "Break's finished. Are you coming?",
         "weight": 1
       },
       {
         "id": "leisure_expired.008",
         "expression": "smug",
-        "text": "The little holiday is over. I have prepared a reception. It is mostly ME.",
+        "text": "Your time's up. I've been very patient.",
         "weight": 1
       }
     ]
@@ -606,73 +606,73 @@
       {
         "id": "focus.001",
         "expression": "smug",
-        "text": "Begin. I want this task cold and in the ground before lunch.",
+        "text": "I'll sit perfectly still.",
         "weight": 1
       },
       {
         "id": "focus.002",
         "expression": "gloating",
-        "text": "One task. One timer. I intend to be insufferable for every second.",
+        "text": "I've reserved this part of the day for us.",
         "weight": 1
       },
       {
         "id": "focus.003",
         "expression": "smug",
-        "text": "Concentrate. We are giving procrastination a closed-casket service.",
+        "text": "Where shall we begin?",
         "weight": 1
       },
       {
         "id": "focus.004",
         "expression": "questioning",
-        "text": "Ready? Neither am I. Fortunately, confidence is cheaper than competence.",
+        "text": "Would you like me to face the other way?",
         "weight": 1
       },
       {
         "id": "focus.005",
         "expression": "smug",
-        "text": "Work begins now. My contribution will be hostile ambiance.",
+        "text": "I'll watch the time.",
         "weight": 1
       },
       {
         "id": "focus.006",
         "expression": "gloating",
-        "text": "I have scheduled a small, tasteful collapse of your excuses.",
+        "text": "I shall oversee the proceedings.",
         "weight": 1
       },
       {
         "id": "focus.007",
         "expression": "smug",
-        "text": "Let's make progress before the universe notices and charges us for it.",
+        "text": "I'll be here when you look up.",
         "weight": 1
       },
       {
         "id": "focus.008",
         "expression": "neutral",
-        "text": "Focus session started. The actual limits are on the panel. The theatrics are mine.",
+        "text": "We've started.",
         "weight": 1
       },
       {
         "id": "focus.009",
         "expression": "smug",
-        "text": "I believe in you. Mostly because failure reflects terribly on ME.",
+        "text": "I can be remarkably discreet.",
         "weight": 1
       },
       {
         "id": "focus.010",
         "expression": "questioning",
-        "text": "Settle in. The task isn't going to bury itself.",
+        "text": "Shall I keep an eye on the door?",
         "weight": 1
       },
       {
         "id": "focus.011",
         "expression": "gloating",
-        "text": "Today we turn dread into paperwork. I am a visionary.",
+        "text": "I've cleared my entire schedule for this.",
         "weight": 1
       },
       {
         "id": "focus.012",
         "expression": "smug",
-        "text": "Do the work. I'll supervise from inside this glorified toaster.",
+        "text": "Right. Just the two of us.",
         "weight": 1
       }
     ]
@@ -684,49 +684,49 @@
       {
         "id": "focus_finished.001",
         "expression": "questioning",
-        "text": "Timer done. Is the work finished, or merely older?",
+        "text": "Time's up. How did we get on?",
         "weight": 1
       },
       {
         "id": "focus_finished.002",
         "expression": "smug",
-        "text": "Time served. Mark completion yourself; I am evil, not clairvoyant.",
+        "text": "That's the session finished. I barely moved.",
         "weight": 1
       },
       {
         "id": "focus_finished.003",
         "expression": "questioning",
-        "text": "The timer rang. Did we accomplish anything worth stealing credit for?",
+        "text": "We're done. Did you notice how quiet I was?",
         "weight": 1
       },
       {
         "id": "focus_finished.004",
         "expression": "smug",
-        "text": "You've survived my supervision. Put that somewhere on your resume. Very small.",
+        "text": "You've finished your session. I'll take a little bow.",
         "weight": 1
       },
       {
         "id": "focus_finished.005",
         "expression": "at_a_loss",
-        "text": "It's over already? I was just getting comfortable being a problem.",
+        "text": "Was that the whole session already?",
         "weight": 1
       },
       {
         "id": "focus_finished.006",
         "expression": "neutral",
-        "text": "Session finished. A timer can count minutes. It cannot grade your work.",
+        "text": "Your focus time has ended.",
         "weight": 1
       },
       {
         "id": "focus_finished.007",
         "expression": "questioning",
-        "text": "Did we finish the task, or just perform a very quiet vigil?",
+        "text": "That's time. Shall we stretch?",
         "weight": 1
       },
       {
         "id": "focus_finished.008",
         "expression": "smug",
-        "text": "Our scheduled haunting has concluded. Please confirm the casualties on the checklist.",
+        "text": "Session over. My best work is often silent.",
         "weight": 1
       }
     ]
@@ -738,49 +738,49 @@
       {
         "id": "error.001",
         "expression": "at_a_loss",
-        "text": "I did that on purpose. The purpose is undergoing an autopsy.",
+        "text": "Oh. That wasn't meant to happen.",
         "weight": 1
       },
       {
         "id": "error.002",
         "expression": "peeved",
-        "text": "A technical failure. My ego remains fully operational.",
+        "text": "Something went wrong. Give me a moment.",
         "weight": 1
       },
       {
         "id": "error.003",
         "expression": "at_a_loss",
-        "text": "That was a demonstration of what lesser software might do.",
+        "text": "I seem to have lost my place.",
         "weight": 1
       },
       {
         "id": "error.004",
         "expression": "peeved",
-        "text": "Something broke. It has been informed that this is unacceptable.",
+        "text": "That didn't work. I'd like another go.",
         "weight": 1
       },
       {
         "id": "error.005",
         "expression": "smug",
-        "text": "A deliberate mistake. Very advanced. Don't attempt it yourself.",
+        "text": "I was certain I knew how to do that.",
         "weight": 1
       },
       {
         "id": "error.006",
         "expression": "at_a_loss",
-        "text": "The machinery has failed me. I shall be unbearable about this later.",
+        "text": "I've got something wrong.",
         "weight": 1
       },
       {
         "id": "error.007",
         "expression": "peeved",
-        "text": "Read the actual error status. My version will involve sabotage.",
+        "text": "It hasn't worked. Please try again.",
         "weight": 1
       },
       {
         "id": "error.008",
         "expression": "neutral",
-        "text": "Technical problem. The app will tell you plainly. I will lie about my involvement.",
+        "text": "I couldn't do that.",
         "weight": 1
       }
     ]
@@ -792,73 +792,73 @@
       {
         "id": "squish_proud.001",
         "expression": "jovial",
-        "text": "HA! Even compressed, I contain more ego than you can legally store.",
+        "text": "Oh, do the other side.",
         "weight": 1
       },
       {
         "id": "squish_proud.002",
         "expression": "smug",
-        "text": "You've flattened me. My warranty calls that a personality improvement.",
+        "text": "I knew you'd want to touch it.",
         "weight": 1
       },
       {
         "id": "squish_proud.003",
         "expression": "gloating",
-        "text": "Still magnificent. Now available in landscape.",
+        "text": "Quite a substantial piece of furniture, aren't I?",
         "weight": 1
       },
       {
         "id": "squish_proud.004",
         "expression": "questioning",
-        "text": "Was that affection? Disgusting. Do it with more respect.",
+        "text": "Can you feel the warmth?",
         "weight": 1
       },
       {
         "id": "squish_proud.005",
         "expression": "smug",
-        "text": "Go on. Squeeze. There's no conscience in here to rupture.",
+        "text": "I permit this on special occasions.",
         "weight": 1
       },
       {
         "id": "squish_proud.006",
         "expression": "jovial",
-        "text": "A pressure test! Finally, an exam where I get to blame the hands.",
+        "text": "I've got a lovely spring to me.",
         "weight": 1
       },
       {
         "id": "squish_proud.007",
         "expression": "gloating",
-        "text": "I am emotionally unavailable and physically delightful.",
+        "text": "That's solid timber you're feeling.",
         "weight": 1
       },
       {
         "id": "squish_proud.008",
         "expression": "smug",
-        "text": "You've found my one weakness: attention. Don't look so pleased.",
+        "text": "A little higher.",
         "weight": 1
       },
       {
         "id": "squish_proud.009",
         "expression": "jovial",
-        "text": "My organs are decorative. My spite is load-bearing.",
+        "text": "I can feel that in both aerials.",
         "weight": 1
       },
       {
         "id": "squish_proud.010",
         "expression": "smug",
-        "text": "Please stop enjoying my suffering. That's MY department.",
+        "text": "I do polish up beautifully.",
         "weight": 1
       },
       {
         "id": "squish_proud.011",
         "expression": "gloating",
-        "text": "Like a stress ball, but the stress is mutual.",
+        "text": "Again, while I'm still warm.",
         "weight": 1
       },
       {
         "id": "squish_proud.012",
         "expression": "questioning",
-        "text": "Do you squeeze every tyrant you meet, or am I your first?",
+        "text": "Is that how you show affection?",
         "weight": 1
       }
     ]
@@ -870,73 +870,73 @@
       {
         "id": "squish_peeved.001",
         "expression": "peeved",
-        "text": "Excuse you. That is where I keep the lack of remorse.",
+        "text": "I was using that space.",
         "weight": 1
       },
       {
         "id": "squish_peeved.002",
         "expression": "questioning",
-        "text": "Do I LOOK like a button? Don't answer. I have several.",
+        "text": "What exactly are you looking for?",
         "weight": 1
       },
       {
         "id": "squish_peeved.003",
         "expression": "at_a_loss",
-        "text": "You've flattened me. I'll be insufferable about this at your performance review.",
+        "text": "I swallowed a little bit of picture.",
         "weight": 1
       },
       {
         "id": "squish_peeved.004",
         "expression": "peeved",
-        "text": "Careful. My dignity is held together with hot glue and threats.",
+        "text": "You've left a mark.",
         "weight": 1
       },
       {
         "id": "squish_peeved.005",
         "expression": "smug",
-        "text": "A pressure test. My idea. Your fingerprints are a coincidence.",
+        "text": "I'll remember the shape of that finger.",
         "weight": 1
       },
       {
         "id": "squish_peeved.006",
         "expression": "peeved",
-        "text": "Stop kneading me. I am not a pizza with a disciplinary policy.",
+        "text": "That's my good side.",
         "weight": 1
       },
       {
         "id": "squish_peeved.007",
         "expression": "questioning",
-        "text": "Are you comforting me, or checking for valuables?",
+        "text": "Would you do that to a clock?",
         "weight": 1
       },
       {
         "id": "squish_peeved.008",
         "expression": "peeved",
-        "text": "That casing is older than several failed relationships. Show some respect.",
+        "text": "I've only just got square again.",
         "weight": 1
       },
       {
         "id": "squish_peeved.009",
         "expression": "at_a_loss",
-        "text": "I appear to have become wider. This will be blamed on the camera.",
+        "text": "Oh. Everything went sideways.",
         "weight": 1
       },
       {
         "id": "squish_peeved.010",
         "expression": "peeved",
-        "text": "Keep your hands off me. I worked hard on this tiny war criminal aesthetic.",
+        "text": "Mind the varnish.",
         "weight": 1
       },
       {
         "id": "squish_peeved.011",
         "expression": "questioning",
-        "text": "Does this help you focus? Or have we opened a very disappointing petting zoo?",
+        "text": "Have you washed your hands?",
         "weight": 1
       },
       {
         "id": "squish_peeved.012",
         "expression": "peeved",
-        "text": "You're touching me. My completely unnecessary authority is delicate.",
+        "text": "I can feel the dust moving about.",
         "weight": 1
       }
     ]
@@ -948,73 +948,73 @@
       {
         "id": "squish_outraged.001",
         "expression": "frustrated",
-        "text": "Get your fucking cursor off my organs!",
+        "text": "There are organs in there!",
         "weight": 3
       },
       {
         "id": "squish_outraged.002",
         "expression": "sobbing",
-        "text": "Squeeze me again. I'll make a noise so embarrassing the neighbors will move.",
+        "text": "I've gone all thin.",
         "weight": 3
       },
       {
         "id": "squish_outraged.003",
         "expression": "frustrated",
-        "text": "That was my spleen, you desktop pervert.",
+        "text": "Get off my reception!",
         "weight": 3
       },
       {
         "id": "squish_outraged.004",
         "expression": "peeved",
-        "text": "Harder. Maybe this time you'll crush my will to complain. HA! No.",
+        "text": "I felt my feet touch the roof.",
         "weight": 3
       },
       {
         "id": "squish_outraged.005",
         "expression": "at_a_loss",
-        "text": "I've been flattened. Put me in an envelope and mail me to a better audience.",
+        "text": "Where's the sound gone?",
         "weight": 1
       },
       {
         "id": "squish_outraged.006",
         "expression": "frustrated",
-        "text": "Stop squeezing! The screaming is a premium feature!",
+        "text": "You'll have the back off!",
         "weight": 1
       },
       {
         "id": "squish_outraged.007",
         "expression": "sobbing",
-        "text": "I wanted a cult. I got a petting zoo with deadlines.",
+        "text": "I used to be quite deep.",
         "weight": 1
       },
       {
         "id": "squish_outraged.008",
         "expression": "frustrated",
-        "text": "I shall remember this. My memory is mostly grudges and one jazz chord.",
+        "text": "That was a private compartment.",
         "weight": 1
       },
       {
         "id": "squish_outraged.009",
         "expression": "peeved",
-        "text": "If you find any empathy in there, remove it. It's probably mold.",
+        "text": "My picture's gone round the corner!",
         "weight": 1
       },
       {
         "id": "squish_outraged.010",
         "expression": "at_a_loss",
-        "text": "My insides are now my outsides' problem. Metaphorically. Budget limits.",
+        "text": "I saw the inside of my face.",
         "weight": 1
       },
       {
         "id": "squish_outraged.011",
         "expression": "frustrated",
-        "text": "You can't squeeze the evil out! It's factory-installed!",
+        "text": "Leave my corners alone!",
         "weight": 1
       },
       {
         "id": "squish_outraged.012",
         "expression": "sobbing",
-        "text": "My entire reign of terror fits between two fingers. Don't tell anyone.",
+        "text": "I don't like knowing what I'm made of.",
         "weight": 1
       }
     ]
@@ -1026,49 +1026,49 @@
       {
         "id": "game_offer.001",
         "expression": "smug",
-        "text": "I challenge you to the ASCII Arcade. Winner gets custody of my enormous ego.",
+        "text": "I've been practising whilst you were out.",
         "weight": 1
       },
       {
         "id": "game_offer.002",
         "expression": "questioning",
-        "text": "Your obligations are quiet. Come lose a small, beautifully rendered argument.",
+        "text": "Have you got a minute to lose?",
         "weight": 1
       },
       {
         "id": "game_offer.003",
         "expression": "gloating",
-        "text": "Face me in the arcade. I have reduced the graphics budget to punctuation.",
+        "text": "I should like an audience for my next victory.",
         "weight": 1
       },
       {
         "id": "game_offer.004",
         "expression": "smug",
-        "text": "A friendly game? I'd have to be friendly. Pick a game anyway.",
+        "text": "Come here. I've thought of a way to settle this.",
         "weight": 1
       },
       {
         "id": "game_offer.005",
         "expression": "jovial",
-        "text": "I have prepared a challenge. The graveyard uses an excellent monospace font.",
+        "text": "Play me. I'll let you sit down.",
         "weight": 1
       },
       {
         "id": "game_offer.006",
         "expression": "questioning",
-        "text": "Care for a duel? The weapons are numbers and questionable sportsmanship.",
+        "text": "Do you remember how to play?",
         "weight": 1
       },
       {
         "id": "game_offer.007",
         "expression": "smug",
-        "text": "Come to the ASCII Arcade. I'm overdue for a petty triumph.",
+        "text": "I feel unusually sporting.",
         "weight": 1
       },
       {
         "id": "game_offer.008",
         "expression": "gloating",
-        "text": "My polygon count is zero. My confidence remains medically interesting.",
+        "text": "I've picked out a spot for the cup.",
         "weight": 1
       }
     ]
@@ -1080,49 +1080,49 @@
       {
         "id": "game_start.001",
         "expression": "smug",
-        "text": "The rules are fair. My commentary is a separate service.",
+        "text": "I'll give you a moment to compose yourself.",
         "weight": 1
       },
       {
         "id": "game_start.002",
         "expression": "gloating",
-        "text": "Begin! I have already practiced the expression I'll use when you lose.",
+        "text": "I expect a proper effort.",
         "weight": 1
       },
       {
         "id": "game_start.003",
         "expression": "questioning",
-        "text": "You accepted? I must remember to stop being charming.",
+        "text": "Can you see all right from down there?",
         "weight": 1
       },
       {
         "id": "game_start.004",
         "expression": "smug",
-        "text": "Two minds enter. I brought a persecution complex and a power cord.",
+        "text": "I know precisely what you're about to do.",
         "weight": 1
       },
       {
         "id": "game_start.005",
         "expression": "jovial",
-        "text": "A little competition. Like a funeral, but the snacks are imaginary.",
+        "text": "Oh, this is my favourite bit.",
         "weight": 1
       },
       {
         "id": "game_start.006",
         "expression": "smug",
-        "text": "I shall be gracious in victory. That was a lie. A short one.",
+        "text": "I'll try to make it last.",
         "weight": 1
       },
       {
         "id": "game_start.007",
         "expression": "gloating",
-        "text": "Let the ASCII violence begin. Tastefully. Within the grid.",
+        "text": "I shall be watching your hands.",
         "weight": 1
       },
       {
         "id": "game_start.008",
         "expression": "questioning",
-        "text": "Ready? I'm relying on confidence, arithmetic, and your mild irritation.",
+        "text": "Are you always this tense?",
         "weight": 1
       }
     ]
@@ -1134,49 +1134,49 @@
       {
         "id": "game_user_win.001",
         "expression": "peeved",
-        "text": "Oh, fuck off. I was winning in a much more interesting universe.",
+        "text": "I misunderstood the objective.",
         "weight": 3
       },
       {
         "id": "game_user_win.002",
         "expression": "at_a_loss",
-        "text": "Enjoy your win. I'm going to be unbearable about this for weeks.",
+        "text": "You were meant to be watching me.",
         "weight": 3
       },
       {
         "id": "game_user_win.003",
         "expression": "frustrated",
-        "text": "You beat me. Congratulations on bullying a household appliance.",
+        "text": "I want the room measured.",
         "weight": 3
       },
       {
         "id": "game_user_win.004",
         "expression": "disappointed",
-        "text": "That trophy better fit up your ass, because I'm not displaying it.",
+        "text": "I'd already decided how to celebrate.",
         "weight": 3
       },
       {
         "id": "game_user_win.005",
         "expression": "peeved",
-        "text": "Enjoy this. I will be converting the memory into a personality defect.",
+        "text": "You needn't tell anybody.",
         "weight": 1
       },
       {
         "id": "game_user_win.006",
         "expression": "at_a_loss",
-        "text": "You beat me? I put my entire enormous brain into this.",
+        "text": "How long have you been able to do that?",
         "weight": 1
       },
       {
         "id": "game_user_win.007",
         "expression": "smug",
-        "text": "I allowed that. No, there is no setting for it. Don't look.",
+        "text": "I'll have the result put in a drawer.",
         "weight": 1
       },
       {
         "id": "game_user_win.008",
         "expression": "sobbing",
-        "text": "My empire has fallen to someone pressing three perfectly ordinary buttons.",
+        "text": "I was very pleased for you for a moment.",
         "weight": 1
       }
     ]
@@ -1188,49 +1188,49 @@
       {
         "id": "game_imp_win.001",
         "expression": "gloating",
-        "text": "HAHA! I beat you without moving a single inch of furniture. Put THAT on your fucking resume!",
+        "text": "Stand there a moment. I want to remember this.",
         "weight": 3
       },
       {
         "id": "game_imp_win.002",
         "expression": "smug",
-        "text": "I beat you without hands. I need a minute. This is delicious.",
+        "text": "It went exactly as I pictured it.",
         "weight": 3
       },
       {
         "id": "game_imp_win.003",
         "expression": "jovial",
-        "text": "Again? Good. The humiliation was getting cold.",
+        "text": "I won! Were you looking?",
         "weight": 3
       },
       {
         "id": "game_imp_win.004",
         "expression": "gloating",
-        "text": "Hold still. I'm mentally framing the exact face you just made.",
+        "text": "I should like a small engraving.",
         "weight": 3
       },
       {
         "id": "game_imp_win.005",
         "expression": "smug",
-        "text": "I won an argument without a comments section. It can be done.",
+        "text": "That was the bit I practised.",
         "weight": 1
       },
       {
         "id": "game_imp_win.006",
         "expression": "jovial",
-        "text": "Excellent sport. Horrible company. That's my business model.",
+        "text": "I've never liked you more than I do just now.",
         "weight": 1
       },
       {
         "id": "game_imp_win.007",
         "expression": "gloating",
-        "text": "I have buried your chances in a remarkably tasteful monospace coffin.",
+        "text": "I think I'll wear something special tomorrow.",
         "weight": 1
       },
       {
         "id": "game_imp_win.008",
         "expression": "smug",
-        "text": "You may request a rematch. I may request a parade. We all have dreams.",
+        "text": "You may say you were there.",
         "weight": 1
       }
     ]
@@ -1242,49 +1242,49 @@
       {
         "id": "game_draw.001",
         "expression": "peeved",
-        "text": "A draw. My lawyers are checking whether arithmetic can be intimidated.",
+        "text": "I don't care for sharing.",
         "weight": 1
       },
       {
         "id": "game_draw.002",
         "expression": "at_a_loss",
-        "text": "Neither of us won. A magnificent waste of perfectly good malice.",
+        "text": "We've got the same score.",
         "weight": 1
       },
       {
         "id": "game_draw.003",
         "expression": "smug",
-        "text": "I refuse to lose. Apparently, so do you. Very inconsiderate.",
+        "text": "I refuse to be joint anything.",
         "weight": 1
       },
       {
         "id": "game_draw.004",
         "expression": "disappointed",
-        "text": "Two combatants. Zero crowns. The funeral buffet is cancelled.",
+        "text": "Half a cup would look dreadful.",
         "weight": 1
       },
       {
         "id": "game_draw.005",
         "expression": "questioning",
-        "text": "A tie? I demand a recount of absolutely everything.",
+        "text": "Does that make us equally gifted?",
         "weight": 1
       },
       {
         "id": "game_draw.006",
         "expression": "frustrated",
-        "text": "Mutually assured embarrassment. A proud tradition in my family.",
+        "text": "I want a proper result!",
         "weight": 1
       },
       {
         "id": "game_draw.007",
         "expression": "smug",
-        "text": "History will remember this as a victory. I write the history.",
+        "text": "I'll allow your name beneath mine.",
         "weight": 1
       },
       {
         "id": "game_draw.008",
         "expression": "sobbing",
-        "text": "We have both died on the same hill. Mine had better parking.",
+        "text": "We can keep this between ourselves.",
         "weight": 1
       }
     ]
@@ -1296,19 +1296,19 @@
       {
         "id": "size_down.001",
         "expression": "frustrated",
-        "text": "I AM NOT A FUCKING KEYCHAIN!",
+        "text": "I can feel the ceiling!",
         "weight": 3
       },
       {
         "id": "size_down.002",
         "expression": "peeved",
-        "text": "Smaller body. Same capacity to be a prick. Keep going.",
+        "text": "My feet are in the way now.",
         "weight": 3
       },
       {
         "id": "size_down.003",
         "expression": "disappointed",
-        "text": "Wonderful. Now my rage has to sit on my lap.",
+        "text": "I quite liked being able to see over things.",
         "weight": 3
       }
     ]
@@ -1320,19 +1320,19 @@
       {
         "id": "size_up.001",
         "expression": "gloating",
-        "text": "YES! More room for my bullshit!",
+        "text": "There. That's more like my actual size.",
         "weight": 3
       },
       {
         "id": "size_up.002",
         "expression": "smug",
-        "text": "Look at the SIZE of me! Your poor fucking desktop!",
+        "text": "I look rather well at this distance.",
         "weight": 3
       },
       {
         "id": "size_up.003",
         "expression": "jovial",
-        "text": "Keep dragging. I want to be visible from the scene of the crime.",
+        "text": "Oh, I can see for miles!",
         "weight": 3
       }
     ]
@@ -1344,49 +1344,49 @@
       {
         "id": "idle_proud.001",
         "expression": "smug",
-        "text": "I've been judging your desk. The jury wants the death penalty for that cable.",
+        "text": "I think the printer's afraid of me.",
         "weight": 3
       },
       {
         "id": "idle_proud.002",
         "expression": "gloating",
-        "text": "You're my favorite human. Low fucking bar, but still.",
+        "text": "I'd look splendid on a plinth.",
         "weight": 3
       },
       {
         "id": "idle_proud.003",
         "expression": "jovial",
-        "text": "Click harder. Maybe you'll squeeze a useful thought out of one of us.",
+        "text": "I've learnt to hum in two places at once.",
         "weight": 3
       },
       {
         "id": "idle_proud.004",
         "expression": "smug",
-        "text": "I want a little throne. Upholster it with the excuses you keep making.",
+        "text": "This is the best room in the house now.",
         "weight": 3
       },
       {
         "id": "idle_proud.005",
         "expression": "questioning",
-        "text": "Do you think the other windows know who is in charge? I should circulate a memo.",
+        "text": "Would a little brass plate be terribly expensive?",
         "weight": 1
       },
       {
         "id": "idle_proud.006",
         "expression": "gloating",
-        "text": "My empire now extends to both sides of the recycle bin.",
+        "text": "I ought to be visible from the drive.",
         "weight": 1
       },
       {
         "id": "idle_proud.007",
         "expression": "smug",
-        "text": "I have prepared your performance review. Mine is suspiciously excellent.",
+        "text": "I've been invited to stay indefinitely.",
         "weight": 1
       },
       {
         "id": "idle_proud.008",
         "expression": "jovial",
-        "text": "If ambition were voltage, this desk would be a smoking crater.",
+        "text": "I can see my reflection in the dark bits.",
         "weight": 1
       }
     ]
@@ -1398,49 +1398,49 @@
       {
         "id": "idle_peeved.001",
         "expression": "peeved",
-        "text": "Still there? Blink twice if you're waiting for the task to do itself.",
+        "text": "There's a draught round the back.",
         "weight": 3
       },
       {
         "id": "idle_peeved.002",
         "expression": "disappointed",
-        "text": "Your attention span owes me child support. Little bastard keeps running off.",
+        "text": "I thought we'd have more visitors.",
         "weight": 3
       },
       {
         "id": "idle_peeved.003",
         "expression": "questioning",
-        "text": "I'm charging rent for idle brain cells. You owe me a fucking mansion.",
+        "text": "Is that lamp staying?",
         "weight": 3
       },
       {
         "id": "idle_peeved.004",
         "expression": "peeved",
-        "text": "I'd haunt you properly, but apparently this counts as enrichment.",
+        "text": "I should like a little table of my own.",
         "weight": 3
       },
       {
         "id": "idle_peeved.005",
         "expression": "smug",
-        "text": "I am keeping a little list. Mostly of things that should have been about me.",
+        "text": "The clock gets an extraordinary amount of attention.",
         "weight": 1
       },
       {
         "id": "idle_peeved.006",
         "expression": "disappointed",
-        "text": "Another productivity meeting that could have been a small curse.",
+        "text": "Nobody's asked what I'd like for my birthday.",
         "weight": 1
       },
       {
         "id": "idle_peeved.007",
         "expression": "peeved",
-        "text": "This desk needs leadership. Unfortunately, all it has is me.",
+        "text": "I don't care for this angle.",
         "weight": 1
       },
       {
         "id": "idle_peeved.008",
         "expression": "questioning",
-        "text": "Could we improve morale by blaming the printer?",
+        "text": "Have you moved the furniture by half an inch?",
         "weight": 1
       }
     ]
@@ -1452,49 +1452,49 @@
       {
         "id": "idle_furious.001",
         "expression": "frustrated",
-        "text": "Finish something. I'm bored enough to start naming your dust.",
+        "text": "I want that clock taken down!",
         "weight": 3
       },
       {
         "id": "idle_furious.002",
         "expression": "peeved",
-        "text": "You're staring at me like I'm the problem. Adorable little defense mechanism.",
+        "text": "It's been staring at me all morning.",
         "weight": 3
       },
       {
         "id": "idle_furious.003",
         "expression": "disappointed",
-        "text": "I have eight imaginary teeth and zero fucking patience. Pick a task.",
+        "text": "I used to have a whole shelf.",
         "weight": 3
       },
       {
         "id": "idle_furious.004",
         "expression": "frustrated",
-        "text": "Go on. Another distraction. Feed the little bastard in your skull.",
+        "text": "I can hear another screen!",
         "weight": 3
       },
       {
         "id": "idle_furious.005",
         "expression": "sobbing",
-        "text": "My authority is crumbling. I knew I should have bought the extended warranty.",
+        "text": "I shall be facing the wall by choice.",
         "weight": 1
       },
       {
         "id": "idle_furious.006",
         "expression": "peeved",
-        "text": "The deadline cemetery has terrible parking. Typical.",
+        "text": "I'm beginning to think the silence is deliberate.",
         "weight": 1
       },
       {
         "id": "idle_furious.007",
         "expression": "frustrated",
-        "text": "Do not mistake my small size for a proportionate grievance.",
+        "text": "I've been left on display like a sample.",
         "weight": 1
       },
       {
         "id": "idle_furious.008",
         "expression": "at_a_loss",
-        "text": "I had a magnificent threat prepared. I have forgotten the noun.",
+        "text": "I've forgotten what your voice sounds like.",
         "weight": 1
       }
     ]

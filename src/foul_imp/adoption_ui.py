@@ -6,12 +6,12 @@ from .identity import TUTORIAL_STEPS,generate_name
 
 LESSONS=[
     ('Name the Imp','',None),
-    ('Impact test','Squish the TV.', 'squish'),
-    ('Growing pains','Drag the corner.', 'resize'),
-    ('Find the signal','Click the dial.', 'dial'),
-    ('Cut transmission','Tap the flames.', 'flames'),
-    ('Open a window','Tap above the dial.', 'calendar'),
-    ('Quiet on set','Right-click the Imp.', 'rightclick'),
+    ('Interrupt','Tap the purple flames to silence me.', 'flames'),
+    ('Squish','Press the glass to squish me.', 'squish'),
+    ('Resize','Drag a corner to change my size.', 'resize'),
+    ('Sound','Right-click for sound and opacity.', 'rightclick'),
+    ('Control','Tap the dial to see Control.', 'dial'),
+    ('Calendar','Tap the brown panel above the dial.', 'calendar'),
 ]
 
 class AdoptionGuide(tk.Toplevel):
@@ -25,6 +25,7 @@ class AdoptionGuide(tk.Toplevel):
         self.on_target=on_target
         self.reduce_motion=reduce_motion
         self.step=start_step
+        self.attributes("-topmost",True)
         self.arrival_job=None
         self.arrival_step=0
         self.arrival_started=False
@@ -107,12 +108,16 @@ class AdoptionGuide(tk.Toplevel):
             if self.on_voice:GlassButton(choices,'Hear voice',lambda:self.on_voice(self.name.get(),self.voice_seed)).pack(side='left')
             tk.Label(self.body,textvariable=self.note,bg=BG,fg=PURPLE,wraplength=380).pack(anchor='w')
         row=tk.Frame(self.body,bg=BG);row.pack(fill='x',pady=10)
+        if action=='calendar':
+            tk.Label(self.body,text='Try “Call Sam tomorrow at 2 pm” and press Enter.',bg=BG,fg=TEXT,wraplength=330).pack()
+        if action=='dial':
+            tk.Label(self.body,text='Control → Settings → App → Abandon Imp archives your profile and starts afresh.',bg=BG,fg=TEXT,wraplength=310).pack()
         if action=='calendar' and self.on_calendar:
             GlassButton(row,'Open Imp Calendar',self.on_calendar,variant='primary').pack(side='left',padx=(0,8))
         label='Save name' if self.identity.adopted else 'Adopt'
-        if step>0:label='Done' if action=='rightclick' else 'Skip'
+        if step>0:label='Done' if action=='calendar' else 'Skip'
         GlassButton(row,label,self.advance,variant='primary' if not action else 'standard').pack(side='left',padx=(0,8))
-        if step and action!='rightclick':
+        if step and action!='calendar':
             GlassButton(row,'Finish tour',self.finish_tour).pack(side='right')
         self.update_idletasks();self.reposition()
 
@@ -134,7 +139,7 @@ class AdoptionGuide(tk.Toplevel):
         if self.step==0:
             try:self.on_name(self.name.get(),self.voice_seed)
             except ValueError as exc:self.note.set(str(exc));return 'break'
-        self.step+=2 if adopt_by_squish else 1
+        self.step+=1
         self.on_progress(self.step)
         if self.step>=TUTORIAL_STEPS:self.close()
         else:self.note.set('');self.render()

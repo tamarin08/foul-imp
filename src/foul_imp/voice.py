@@ -15,8 +15,8 @@ from .pcm_player import play_pcm
 from .neural_voice import NeuralVoice,pack_ready,voice_pack_path
 
 PRESETS={'A':(76,193,0,2),'B':(82,205,0,3),'C':(71,184,1,1)}
-VARIANTS={'A':'en-us+m3','B':'en-us+croak','C':'en-us+klatt'}
-AUDITION=["Look what I made you do!", "HAHA! I'M INVINCIBLE!", "WHAT?! Already?!", "I did that on purpose.", "TIME'S UP!"]
+VARIANTS={'A':'en-gb+m3','B':'en-gb+croak','C':'en-gb+klatt'}
+AUDITION=["I should like a little table of my own.", "I won! Were you looking?", "Is that lamp staying?", "I slept very well once you'd gone.", "Time's up. I've kept your place."]
 
 def bundled_command(root,preset='B',volume=35,voice_seed=None,expression=None):
     directory=Path(root)/'vendor/espeak-ng';path=directory/'espeak-ng.exe'

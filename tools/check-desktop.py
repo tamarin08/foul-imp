@@ -26,13 +26,16 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         guide.name.set('Doctor Grub');guide.advance()
         adopted_voice=app.state.imp.voice_seed;assert adopted_voice==guide.voice_seed
         assert app.state.imp.name=='Doctor Grub' and app.state.imp.adopted and app.state.imp.tutorial_step==1
-        app.tutorial_event('squish');assert app.state.imp.tutorial_step==2
-        app.tutorial_event('resize');assert app.state.imp.tutorial_step==3
-        app.tutorial_event('dial');assert app.state.imp.tutorial_step==4
         before_lesson=(app.state.satisfaction,app.state.credits,len(app.state.tasks))
-        app.cancel_performance();assert app.tutorial is guide and app.state.imp.tutorial_step==5
-        assert app.tutorial_event('calendar') and app.state.imp.tutorial_step==6
-        guide.advance();assert app.tutorial is None and app.state.imp.tutorial_step==7
+        assert app.blabbing and app.manual_line
+        app.open_pet_menu()
+        assert app.quick_menu is None
+        app.cancel_performance()
+        assert not app.blabbing and not app.manual_line
+        for action in ('squish','resize','rightclick','dial','calendar'):
+            assert app.tutorial_event(action)
+        app.open_tutorial()
+        assert app.tutorial is None and app.state.imp.tutorial_step==7
         assert before_lesson==(app.state.satisfaction,app.state.credits,len(app.state.tasks))
         before_care=(app.state.satisfaction,app.state.credits,len(app.state.tasks))
         app.care_for_pet('scratch');app.care_for_pet('snack');app.care_for_pet('scratch')
@@ -143,10 +146,10 @@ with tempfile.TemporaryDirectory(prefix='foul-imp-ui-') as tmp:
         app.cancel_performance()
         assert app.state.to_dict()==before_cancel and app.challenge_until==0 and app.pending_challenge is None
         assert pet.gesture_until==0 and not pet.talking
-        app.update_audio_menu();assert app.menu.entrycget(1,'state')=='normal'
+        app.update_audio_menu();assert app.menu.entrycget(0,'label')=='Unmute'
         app.unmute_all();app.update_audio_menu()
-        assert app.menu.entrycget(0,'state')=='normal' and app.menu.entrycget(1,'state')=='disabled'
-        app.mute_all();app.update_audio_menu();assert app.menu.entrycget(0,'state')=='disabled'
+        assert app.menu.entrycget(0,'label')=='Mute'
+        app.mute_all();app.update_audio_menu();assert app.menu.entrycget(0,'label')=='Unmute'
         app.unmute_all()
         assert prompt.closed and app.challenge_prompt is None
         prompt.accept();assert app.arcade_window is None,'Dismissed invitations cannot launch stale games'

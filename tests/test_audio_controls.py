@@ -24,12 +24,11 @@ class AudioControls(unittest.TestCase):
             app=self.app();s=app.state.settings;s.volume=voice;s.sfx_volume=effects;s.sound=False;s.sfx_enabled=False
             App.unmute_all(app);self.assertTrue(s.sound and s.sfx_enabled);self.assertEqual((s.volume,s.sfx_volume),expected)
             app.persist.assert_called_once()
-    def test_menu_allows_unmute_for_partial_and_zero_volume_cases(self):
-        for speech,effects,volume,mute_state,unmute_state in ((True,True,35,'normal','disabled'),(False,False,35,'disabled','normal'),(True,False,35,'normal','normal'),(True,True,0,'normal','normal')):
+    def test_menu_shows_one_contextual_audio_command(self):
+        for speech,effects,volume,label in ((True,True,35,'Mute'),(False,False,35,'Unmute'),(True,False,35,'Mute'),(True,False,0,'Unmute')):
             app=self.app();s=app.state.settings;s.sound=speech;s.sfx_enabled=effects;s.volume=volume
             App.update_audio_menu(app)
-            self.assertEqual(app.menu.entryconfigure.call_args_list[0].kwargs['state'],mute_state)
-            self.assertEqual(app.menu.entryconfigure.call_args_list[1].kwargs['state'],unmute_state)
+            app.menu.entryconfigure.assert_called_once_with(0,label=label)
     def test_quit_targets_only_matching_profile_and_is_bounded(self):
         class Function:
             def __init__(self,results):self.results=iter(results);self.calls=[]

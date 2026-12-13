@@ -164,7 +164,7 @@ class NeuralVoice:
         with self.lock:self.load(directory)
 
     def speech(self,directory,text,seed,preset,expression,cancel):
-        speakers=(3,8,11,13,15,17)
+        speakers=(26,25,24,27,20,21,22,23)  # British voices in Kokoro multi-lang v1.0
         speaker=speakers[(seed or 0)%len(speakers)]
         speed={'A':.98,'B':1.07,'C':.92}[preset]
         speed+= {'frustrated':.10,'jovial':.06,'gloating':.04,'sobbing':-.09,'disappointed':-.06}.get(expression,0.)

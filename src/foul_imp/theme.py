@@ -3,16 +3,16 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import font as tkfont
 
-BG='#18131e'
-PANEL='#261f30'
-MAHOGANY='#46242a'
-PHOSPHOR='#b4efab'
-PURPLE='#cfb0ef'
-TEXT='#fff2db'
-DIM='#d1c4d3'
+BG='#191714'
+PANEL='#252d29'
+MAHOGANY='#542c24'
+PHOSPHOR='#adffbd'
+PURPLE='#c9a6ed'
+TEXT='#fff1d4'
+DIM='#d5cbb8'
 BEZEL='#925544'
-RIM='#554459'
-SCREEN='#171b20'
+RIM='#716453'
+SCREEN='#111b19'
 SCANLINE='#15221b'
 AMBER='#ffd0a0'
 MONO='Consolas'
@@ -50,31 +50,32 @@ def station_header(parent):
 
 
 def broadcast_bands(parent):
-    rail=tk.Canvas(parent,height=18,highlightthickness=0,bg=BG)
-    rail.pack(fill='x',padx=14,pady=(0,6))
+    # A continuous wood fascia with a brushed metal lower lip.
+    rail=tk.Canvas(parent,height=16,highlightthickness=0,bg=MAHOGANY)
+    rail.pack(fill='x',pady=(0,8))
     def draw(event):
         rail.delete('all')
-        bend=round(event.width*.68)
-        for row,color in enumerate(('#ac5942','#e69b64',PURPLE)):
-            y=10+row*3
-            rail.create_line(0,y,bend-18,y,bend,y,bend+12,y-8,bend+30,y-8,event.width,y-8,
-                             fill=color,width=2,smooth=True)
+        for y,colour in enumerate(('#aa7151','#703823','#663222','#542c24','#603122','#52291e','#693621','#602d22','#582b20','#442117','#321911','#201813','#d7c9ac','#938e81','#514f4a','#100e0d')):
+            rail.create_line(0,y,event.width,y,fill=colour)
+        for x in (10,event.width-16):
+            rail.create_oval(x,3,x+6,9,fill='#b8ac95',outline='#251810')
+            rail.create_line(x+1,6,x+6,6,fill='#493529')
     rail.bind('<Configure>',draw)
 
 
 def tuner_style(style):
     style.configure('TNotebook',background=BG,borderwidth=0,tabmargins=(0,0,0,6))
-    style.layout('TNotebook.Tab',[('Notebook.padding',{'children':[('Notebook.label',{'sticky':'nswe'})]})])
+    style.configure('TNotebook.Tab',bordercolor=BG,lightcolor=BG,darkcolor=BG)
     style.configure('TNotebook.Tab',padding=(14,8),font=('Segoe UI Semibold',12),
                     background=BG,foreground=DIM)
-    style.map('TNotebook.Tab',foreground=[('selected',PHOSPHOR),('active',TEXT)],
-              background=[('selected',PANEL),('active',PANEL)])
+    style.map('TNotebook.Tab',foreground=[('selected',SCREEN),('active',TEXT)],
+              background=[('selected',PHOSPHOR),('active',PANEL)])
     for control in ('TEntry','TCombobox','TSpinbox'):
         style.configure(control,fieldbackground=SCREEN,foreground=TEXT,insertcolor=PHOSPHOR,
-                        bordercolor='#675575',lightcolor=SCREEN,darkcolor=SCREEN)
+                        bordercolor='#847662',lightcolor=SCREEN,darkcolor=SCREEN)
         style.map(control,bordercolor=[('focus',PHOSPHOR)])
-    style.configure('TButton',background='#392b45',foreground=TEXT,lightcolor='#392b45',
-                    darkcolor='#392b45',bordercolor='#392b45',padding=(10,6))
+    style.configure('TButton',background='#534136',foreground=TEXT,lightcolor='#534136',
+                    darkcolor='#534136',bordercolor='#534136',padding=(10,6))
     style.configure('TCheckbutton',background=BG,foreground=TEXT,indicatorbackground=SCREEN)
     style.map('TCheckbutton',background=[('active',PANEL)],indicatorbackground=[('selected',PHOSPHOR)])
     style.configure('Vertical.TScrollbar',background=RIM,troughcolor=BG,arrowcolor=TEXT,
@@ -87,8 +88,8 @@ def readable_controls(window):
     """High contrast surfaces for calendar and app-management forms."""
     style=ttk.Style(window)
     style.configure('Readable.TButton',font=('Segoe UI Semibold',11),padding=(12,7),
-                    background='#382d3a',foreground='#fff5ff',bordercolor='#655264')
-    style.map('Readable.TButton',background=[('active','#504052')],
+                    background='#47362c',foreground='#fff5ff',bordercolor='#655264')
+    style.map('Readable.TButton',background=[('active','#614936')],
               foreground=[('disabled','#a79aa9')],bordercolor=[('focus',PHOSPHOR)])
     style.configure('Action.Readable.TButton',background=PHOSPHOR,foreground=SCREEN,lightcolor=PHOSPHOR,darkcolor='#528343')
     style.map('Action.Readable.TButton',background=[('active','#d1ffc2')])
@@ -96,7 +97,7 @@ def readable_controls(window):
                     background='#111b19',fieldbackground='#111b19',
                     rowheight=round(window.winfo_fpixels('1i')/3))
     style.configure('Readable.Treeview.Heading',font=('Segoe UI Semibold',11),
-                    foreground='#f5eaf7',background='#3a2948',padding=(7,7))
+                    foreground='#f5eaf7',background='#45362d',padding=(7,7))
     style.map('Readable.Treeview',background=[('selected','#3d604b')],
               foreground=[('selected','#ffffff')])
 
@@ -175,14 +176,19 @@ class GlassButton(tk.Canvas):
         self.delete('all');w=max(int(self.cget('width')),self.winfo_width());h=max(int(self.cget('height')),self.winfo_height());r=7
         focused=self.focus_get()==self
         surface,glass,edge,ink={
-            'standard':('#362840','#493653','#83658d',TEXT),
+            'standard':('#e4d2b2','#fff1d4','#897861',SCREEN),
             'primary':(PHOSPHOR,'#d1ffc2','#669c5a',SCREEN),
             'warning':('#452a22','#5b392c','#8c664c',AMBER),
         }[self.variant]
-        outline=ink if self.hover or focused else edge
+        outline=PURPLE if focused else TEXT if self.hover else edge
         points=[r,1,w-r,1,w-1,1,w-1,r,w-1,h-r,w-1,h-1,w-r,h-1,r,h-1,1,h-1,1,h-r,1,r,1,1]
         self.create_polygon(points,smooth=True,splinesteps=16,fill=glass if self.down or self.hover else surface,outline=outline,width=1)
 
+        if not self.down:
+            self.create_line(6,3,w-6,3,fill=glass,width=2)
+            self.create_line(5,h-3,w-5,h-3,fill=edge,width=3)
+        else:
+            self.create_line(5,3,w-5,3,fill=edge,width=2)
         self.create_text(w//2,h//2+(1 if self.down else 0),text=self.caption,fill=ink,font=self.font)
 
 

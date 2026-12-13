@@ -57,7 +57,7 @@ def clock_value(clock):
     raise ValueError
 
 
-REPEATS=('Once','Daily','Weekdays','Weekly')
+REPEATS=('Once','Daily','Weekdays','Weekly','Fortnightly')
 
 
 def make_entry(title,day,clock='',*,task=False,vital=False,id=None,cutoff='',repeat='Once'):
@@ -90,6 +90,7 @@ class CalendarStore:
                 task INTEGER NOT NULL CHECK(task IN (0,1)), vital INTEGER NOT NULL CHECK(vital IN (0,1)),
                 done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1)))""")
             db.execute('CREATE INDEX IF NOT EXISTS calendar_day ON entries(day)')
+            db.execute('CREATE TABLE IF NOT EXISTS advanced (id TEXT PRIMARY KEY, child TEXT UNIQUE)')
             db.execute('CREATE TABLE IF NOT EXISTS repeats (id TEXT PRIMARY KEY, cadence TEXT NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS removed (id TEXT PRIMARY KEY)')
             db.execute('CREATE TABLE IF NOT EXISTS focus_cutoff (id TEXT PRIMARY KEY, clock TEXT NOT NULL)')
@@ -131,11 +132,19 @@ class CalendarStore:
                 ORDER BY e.day,f.clock,e.id""")
             return [Entry(*row) for row in rows]
 
-    def complete(self,ids):
+    def roll_forward(self):
+        # Advance a missed occurrence once. Keep the original overdue and actionable.
+        with closing(self.connect()) as db:
+            due=db.execute("""SELECT e.id FROM entries e JOIN repeats r ON r.id=e.id
+                WHERE e.day<? AND e.done=0 AND e.id NOT IN (SELECT id FROM removed)
+                AND e.id NOT IN (SELECT id FROM advanced)""",(date.today().isoformat(),)).fetchall()
+        if due:self.complete([row[0] for row in due],advance_only=True)
+
+    def complete(self,ids,*,advance_only=False):
         with closing(self.connect()) as db,db:
             for key in ids:
-                updated=db.execute('''UPDATE entries SET done=1 WHERE id=? AND task=1 AND done=0
-                                      AND id NOT IN (SELECT id FROM removed)''',(key,))
+                updated=db.execute('''UPDATE entries SET done=? WHERE id=? AND task=1 AND done=0
+                                      AND id NOT IN (SELECT id FROM removed)''',(int(not advance_only),key,))
                 if not updated.rowcount:
                     continue
                 row=db.execute('''SELECT e.day,r.cadence FROM entries e
@@ -144,12 +153,14 @@ class CalendarStore:
                     continue
                 day,cadence=row
                 start=date.fromisoformat(day)
-                interval=7 if cadence=='Weekly' else 1
+                interval={'Weekly':7,'Fortnightly':14}.get(cadence,1)
                 jumps=max(1,((date.today()-start).days+interval-1)//interval)
                 next_day=start+timedelta(days=interval*jumps)
                 while cadence=='Weekdays' and next_day.weekday()>=5:
                     next_day+=timedelta(days=1)
                 child=uuid4().hex
+                if not db.execute('INSERT OR IGNORE INTO advanced VALUES(?,?)',(key,child)).rowcount:
+                    continue
                 db.execute('''INSERT INTO entries SELECT ?,title,?,clock,task,vital,0
                               FROM entries WHERE id=?''',(child,next_day.isoformat(),key))
                 db.execute('INSERT INTO repeats VALUES(?,?)',(child,cadence))
@@ -195,6 +206,7 @@ def import_entries(path):
 
 
 def sync_tasks(engine,store,now):
+    store.roll_forward()
     """Only the pet process writes its profile and awards completion credit."""
     records=store.records(include_removed=True)
     tasks={task.source_id[len(SOURCE_PREFIX):]:task for task in engine.state.tasks

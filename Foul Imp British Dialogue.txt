@@ -1,0 +1,273 @@
+[startup]
+I've had the place to myself.
+You may draw the curtains. I'm ready.
+I've decided to stay on.
+I heard the chair.
+There you are. I've been saving up things to say.
+I shall have the usual corner.
+Have you told anyone about me yet?
+I slept very well once you'd gone.
+
+[complete]
+I knew my presence would help.
+That's how I would have done it.
+Oh, I liked watching you do that.
+I'll put us both down for it.
+You were quite good towards the end.
+That's one off the list.
+I felt a little rush then.
+I'll take the credit at this end.
+I chose exactly the right moment to keep quiet.
+I think we've established who brings out the best in you.
+Did you feel me helping?
+That went rather well under my direction.
+Do another. I like the little tick.
+I'm getting quite good at having you here.
+Right. On to the next one.
+I shall mention you in passing.
+
+[last_complete]
+You've finished. What am I to do with the rest of the day?
+All of it?
+I was rather counting on that last one.
+Oh. You're free to go.
+I had a whole afternoon of supervision planned.
+Where's the rest of my list?
+You might have left me a small one.
+I'll stay on in an advisory capacity.
+I suppose you'll be wanting the desk back.
+I wasn't ready for you to finish.
+Is this where we say goodnight?
+I shall put today down as a personal success.
+
+[denial]
+I've put that away for you.
+I prefer the view with that out of the way.
+Back you go. We're still working.
+It was taking up my side.
+There. I can see you again.
+I do enjoy having the final say.
+That can wait its turn.
+I've sent it downstairs.
+I was here first.
+I recognised it straight away.
+You'll have time for that later.
+I caught it just as it came in.
+It can sit there until we're finished.
+I rather like being in charge of the door.
+Off it goes.
+I saw you reach for it.
+
+[missed_deadline]
+We're past the deadline. I'll stay while you finish.
+That's overdue. Shall we do the first bit?
+We've gone over. There's still time to make a start.
+That one's late. I've kept it on the list.
+It's overdue. Do you need a different time?
+The deadline's passed. Let's see what's left.
+We're late. I should have made more of a fuss.
+That's past due. I'll keep you company.
+We've missed the time. Can we do it now?
+The deadline's gone by. It's still on your list.
+
+[neglect]
+I have been sitting here in full view.
+You walked straight past me.
+I kept a space for you.
+I can hear you doing things elsewhere.
+I've gone quite cold on this side.
+I was in the middle of being interesting.
+I practised what I was going to say.
+I thought you might have noticed the flames.
+Have you been spending time with the radio?
+I refuse to compete with a telephone.
+I've had to admire myself.
+I've been here the whole time.
+
+[leisure]
+Very well. Have your break.
+I thought we were getting somewhere.
+I'll mind the place.
+I suppose I can spare you.
+I had just got comfortable.
+I'll see that nobody takes your chair.
+You needn't take the whole allowance.
+It's rather quiet when you stop.
+I've arranged a little interval.
+Do come back looking rested.
+
+[leisure_expired]
+Break's over. Shall we carry on?
+Time's up. I've kept your place.
+Your break's finished.
+Ready to come back? It's time.
+That's your break over. I missed the typing.
+Time to start again.
+Break's finished. Are you coming?
+Your time's up. I've been very patient.
+
+[focus]
+I'll sit perfectly still.
+I've reserved this part of the day for us.
+Where shall we begin?
+Would you like me to face the other way?
+I'll watch the time.
+I shall oversee the proceedings.
+I'll be here when you look up.
+We've started.
+I can be remarkably discreet.
+Shall I keep an eye on the door?
+I've cleared my entire schedule for this.
+Right. Just the two of us.
+
+[focus_finished]
+Time's up. How did we get on?
+That's the session finished. I barely moved.
+We're done. Did you notice how quiet I was?
+You've finished your session. I'll take a little bow.
+Was that the whole session already?
+Your focus time has ended.
+That's time. Shall we stretch?
+Session over. My best work is often silent.
+
+[error]
+Oh. That wasn't meant to happen.
+Something went wrong. Give me a moment.
+I seem to have lost my place.
+That didn't work. I'd like another go.
+I was certain I knew how to do that.
+I've got something wrong.
+It hasn't worked. Please try again.
+I couldn't do that.
+
+[squish_proud]
+Oh, do the other side.
+I knew you'd want to touch it.
+Quite a substantial piece of furniture, aren't I?
+Can you feel the warmth?
+I permit this on special occasions.
+I've got a lovely spring to me.
+That's solid timber you're feeling.
+A little higher.
+I can feel that in both aerials.
+I do polish up beautifully.
+Again, while I'm still warm.
+Is that how you show affection?
+
+[squish_peeved]
+I was using that space.
+What exactly are you looking for?
+I swallowed a little bit of picture.
+You've left a mark.
+I'll remember the shape of that finger.
+That's my good side.
+Would you do that to a clock?
+I've only just got square again.
+Oh. Everything went sideways.
+Mind the varnish.
+Have you washed your hands?
+I can feel the dust moving about.
+
+[squish_outraged]
+There are organs in there!
+I've gone all thin.
+Get off my reception!
+I felt my feet touch the roof.
+Where's the sound gone?
+You'll have the back off!
+I used to be quite deep.
+That was a private compartment.
+My picture's gone round the corner!
+I saw the inside of my face.
+Leave my corners alone!
+I don't like knowing what I'm made of.
+
+[game_offer]
+I've been practising whilst you were out.
+Have you got a minute to lose?
+I should like an audience for my next victory.
+Come here. I've thought of a way to settle this.
+Play me. I'll let you sit down.
+Do you remember how to play?
+I feel unusually sporting.
+I've picked out a spot for the cup.
+
+[game_start]
+I'll give you a moment to compose yourself.
+I expect a proper effort.
+Can you see all right from down there?
+I know precisely what you're about to do.
+Oh, this is my favourite bit.
+I'll try to make it last.
+I shall be watching your hands.
+Are you always this tense?
+
+[game_user_win]
+I misunderstood the objective.
+You were meant to be watching me.
+I want the room measured.
+I'd already decided how to celebrate.
+You needn't tell anybody.
+How long have you been able to do that?
+I'll have the result put in a drawer.
+I was very pleased for you for a moment.
+
+[game_imp_win]
+Stand there a moment. I want to remember this.
+It went exactly as I pictured it.
+I won! Were you looking?
+I should like a small engraving.
+That was the bit I practised.
+I've never liked you more than I do just now.
+I think I'll wear something special tomorrow.
+You may say you were there.
+
+[game_draw]
+I don't care for sharing.
+We've got the same score.
+I refuse to be joint anything.
+Half a cup would look dreadful.
+Does that make us equally gifted?
+I want a proper result!
+I'll allow your name beneath mine.
+We can keep this between ourselves.
+
+[size_down]
+I can feel the ceiling!
+My feet are in the way now.
+I quite liked being able to see over things.
+
+[size_up]
+There. That's more like my actual size.
+I look rather well at this distance.
+Oh, I can see for miles!
+
+[idle_proud]
+I think the printer's afraid of me.
+I'd look splendid on a plinth.
+I've learnt to hum in two places at once.
+This is the best room in the house now.
+Would a little brass plate be terribly expensive?
+I ought to be visible from the drive.
+I've been invited to stay indefinitely.
+I can see my reflection in the dark bits.
+
+[idle_peeved]
+There's a draught round the back.
+I thought we'd have more visitors.
+Is that lamp staying?
+I should like a little table of my own.
+The clock gets an extraordinary amount of attention.
+Nobody's asked what I'd like for my birthday.
+I don't care for this angle.
+Have you moved the furniture by half an inch?
+
+[idle_furious]
+I want that clock taken down!
+It's been staring at me all morning.
+I used to have a whole shelf.
+I can hear another screen!
+I shall be facing the wall by choice.
+I'm beginning to think the silence is deliberate.
+I've been left on display like a sample.
+I've forgotten what your voice sounds like.

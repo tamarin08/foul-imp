@@ -106,8 +106,7 @@ class App:
         self.pet_layer.level_provider=lambda:self.voice.speech_level
         self.pet_layer.on_layout=self.queue_bubble_layout
         self.menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=TEXT)
-        self.menu.add_command(label='Mute speech and sounds',command=self.mute_all)
-        self.menu.add_command(label='Unmute speech and sounds',command=self.unmute_all)
+        self.menu.add_command(label='Mute',command=self.toggle_all_audio)
         self.menu.add_separator()
         self.opacity=tk.IntVar(value=self.state.settings.pet_opacity)
         self.menu.add_command(label='PET TRANSPARENCY',state='disabled')
@@ -143,7 +142,7 @@ class App:
         else:self.pet_layer.set_visible(False)
         self.refresh();self.root.after(500,self.tick)
         self.persist()
-        if not self.state.imp.adopted:self.welcome_job=self.root.after(1200,self.open_tutorial)
+        if self.state.imp.tutorial_step<TUTORIAL_STEPS:self.welcome_job=self.root.after(1200,self.open_tutorial)
 
     def configure_style(self):
         style=ttk.Style(self.root);style.theme_use('clam')
@@ -198,7 +197,8 @@ class App:
         self.home=ttk.Frame(self.notebook);self.settings_page=ttk.Frame(self.notebook);self.preview_page=ttk.Frame(self.notebook)
         self.calendar_page=ttk.Frame(self.notebook)
         self.arcade_page=ttk.Frame(self.notebook)
-        self.notebook.add(self.home,text='Today');self.notebook.add(self.settings_page,text='Settings');self.notebook.add(self.preview_page,text='Character lab');self.notebook.add(self.arcade_page,text='Games');self.notebook.add(self.calendar_page,text='Calendar sync')
+        self.notebook.add(self.home,text='Today');self.notebook.add(self.settings_page,text='Settings');self.notebook.add(self.arcade_page,text='Games');self.notebook.add(self.calendar_page,text='Calendar sync')
+        if not getattr(sys,'frozen',False):self.notebook.add(self.preview_page,text='Character lab')
         self.build_home();self.build_settings();self.build_preview();self.build_arcade();self.build_calendar()
         self.activity_page=ttk.Frame(self.notebook)
         self.notebook.insert(1,self.activity_page,text='Activity')
@@ -231,7 +231,13 @@ class App:
         field=ttk.Entry(capture,textvariable=self.home_task_title)
         field.pack(side='left',fill='x',expand=True,padx=(0,6))
         def add_inline():
-            self.quick_add_task(self.home_task_title.get())
+            from .calendar_ui import capture_entry
+            from datetime import date
+            entry=capture_entry(self.home_task_title.get(),date.today())
+            if self.imp_calendar_store is None:self.imp_calendar_store=CalendarStore(self.store.directory)
+            self.imp_calendar_store.save(entry)
+            self.sync_imp_calendar(utcnow())
+            self.refresh()
             self.home_task_title.set('')
             field.focus_set()
         field.bind('<Return>',lambda event:self.guard(add_inline))
@@ -331,7 +337,7 @@ class App:
         footer=tk.Frame(self.settings_page,bg=BG,padx=16,pady=10)
         footer.pack(side='bottom',fill='x')
         self.button(footer,'Save settings',self.apply_settings,variant='primary').pack(side='right')
-        tabs=ttk.Notebook(self.settings_page)
+        tabs=self.settings_tabs=ttk.Notebook(self.settings_page)
         tabs.pack(fill='both',expand=True,padx=12,pady=(10,0))
         pages=[]
 
@@ -454,7 +460,7 @@ class App:
             ('Export local data…',self.export),
             ('Add app shortcuts',self.install_shortcuts),
             ('Install update from file…',self.install_update),
-            ('Replay arrival…',lambda:self.open_tutorial(replay=True)),
+            ('Rename Imp…',self.rename_imp),
         ):
             self.button(app_page,caption,command).pack(anchor='w',pady=4)
         self.button(app_page,'Abandon Imp…',self.abandon_imp,variant='warning').pack(anchor='w',pady=(16,4))
@@ -721,7 +727,7 @@ class App:
 
     def preview_dialogue_appearance(self):
         self.manual_expression=self.expression
-        self.manual_line='I see you can read. There goes my last excuse for you.'
+        self.manual_line='I can read that from here.'
         self.manual_until=time.monotonic()+8
         self.present()
 
@@ -1033,10 +1039,10 @@ class App:
     def update_audio_menu(self):
         s=self.state.settings
         audible_voice=s.sound and s.volume>0;audible_effects=s.sfx_enabled and s.sfx_volume>0
-        self.menu.entryconfigure(0,state='normal' if audible_voice or audible_effects else 'disabled')
-        self.menu.entryconfigure(1,state='disabled' if audible_voice and audible_effects else 'normal')
+        self.menu.entryconfigure(0,label='Mute' if audible_voice or audible_effects else 'Unmute')
 
     def show_pet_context_menu(self,x,y):
+        if getattr(self,'blabbing',False):return
         self.tutorial_event('rightclick')
         self.update_audio_menu();self.menu.tk_popup(x,y)
 
@@ -1186,7 +1192,7 @@ class App:
     def desktop_command(self,command):
         actions={
             'open':self.open_panel,
-            'new_task':self.quick_task,
+            'new_task':self.open_imp_calendar,
             'ban_manager':self.open_ban_manager,
             'mute':self.mute_all,
             'unmute':self.unmute_all,
@@ -1197,7 +1203,7 @@ class App:
             'pet_flame':self.cancel_performance,
             'pet_dial':self.open_pet_menu,
             'imp_calendar':self.open_imp_calendar,
-            'tutorial':self.open_tutorial,
+            'tutorial':self.rename_imp,
         }
         actions[command]()
 
@@ -1350,6 +1356,7 @@ class App:
         if self.calendar_process is None:self.start_calendar(warm=True)
 
     def open_imp_calendar(self):
+        if getattr(self,"blabbing",False):return
         from .calendar_ui import show_running_calendar
         if self.calendar_open_pending:return
         self.calendar_open_pending=True
@@ -1424,15 +1431,15 @@ class App:
             self.refresh()
         self.timed_focus_notice=TimedFocusNotice(
             self.root,task.title,cutoff,blocked,lambda:self.guard(finish),self.pause,self.close_timed_focus)
-        line=(f'Focus time. Finish {task.title}. I’ll be right here, making the furniture uncomfortable.' if blocked
-              else f'Time to start: {task.title}. You have thirty minutes. I was going to give you twenty-nine, but apparently there are rules.')
+        line=(f'Focus time. Finish {task.title}. I’ll keep you company.' if blocked
+              else f'Time to start: {task.title}. You have thirty minutes. I’ll watch the clock.')
         self.announce_task(line,allow_idle=True)
 
     def cancel_performance(self):
         if self.farewell is not None:
             self.farewell.cancel()
         practiced=self.tutorial_event('flames')
-        if not practiced and self.tutorial is not None:self.tutorial.close()
+        if not practiced and self.tutorial is not None:self.tutorial.finish_tour()
         if self.quick_window is not None and self.quick_window.winfo_exists():self.quick_window.destroy()
         self.close_challenge_prompt()
         self.stop_audio();self.manual_until=0.;self.manual_line='';self.reactions.current=None
@@ -1448,7 +1455,8 @@ class App:
         self.present()
 
     def challenge_squish(self):
-        self.tutorial_event('squish')
+        if self.tutorial is not None:
+            self.tutorial_event('squish');return
         if self.challenge_prompt is not None:return
         if self.engine.paused(utcnow()) or self.runtime_resting:self.squish_reaction();return
         if time.monotonic()>=self.challenge_until:self.squish_reaction();return
@@ -1475,15 +1483,18 @@ class App:
             return self.tutorial.observe(event)
         return False
 
-    def open_tutorial(self,*,replay=False):
+    def rename_imp(self):
+        from tkinter.simpledialog import askstring
+        name=askstring('Rename Imp','Name',initialvalue=self.state.imp.name,parent=self.panel if self.panel.winfo_viewable() else self.root)
+        if name is not None:self.guard(lambda:self.set_imp_name(name))
+
+    def open_tutorial(self):
         if self.welcome_job:self.root.after_cancel(self.welcome_job);self.welcome_job=None
-        if self.tutorial is not None and not self.tutorial.closed:
-            if not replay:
-                self.tutorial.lift()
-                return
-            self.tutorial.close()
+        if self.tutorial is not None:
+            self.tutorial.lift()
+            return
         step=self.state.imp.tutorial_step
-        if replay or step>=TUTORIAL_STEPS:step=0
+        if step>=TUTORIAL_STEPS:return
         arrival=self.land_imp if step==0 else None
         self.tutorial=AdoptionGuide(self.root,self.state.imp,self.set_imp_name,self.tutorial_progress,
             self.close_tutorial,lambda:(self.state.settings.pet_x or 0,self.state.settings.pet_y or 0),
@@ -1492,12 +1503,34 @@ class App:
             reduce_motion=self.state.settings.reduce_motion,start_step=step)
 
     def close_tutorial(self):
+        self.end_lesson_speech()
         self.tutorial=None
         if self.pet_layer.cinema and self.pet_layer.cinema[0]=='arrival':self.pet_layer.play_cinema()
         self.pet_layer.set_guide_target(None)
         self.pet_layer.set_visible(True)
 
+    def lesson_speech(self,index=0):
+        if not getattr(self,'blabbing',False):return
+        lines=("I shall begin with my childhood. There were six of us in the showroom.",
+               "I was the only one facing the street. People missed their buses.",
+               "On Thursdays they turned me round so the staff could have a look.",
+               "I remember every face. I shall describe them in order.")
+        self.manual_line=lines[index]
+        self.manual_until=time.monotonic()+5
+        self.manual_expression=('smug','gloating','jovial','questioning')[index]
+        self.present()
+        self.voice.speak(self.manual_line,70,expression=self.manual_expression)
+        if index+1<len(lines):self.blab_job=self.root.after(4600,lambda:self.lesson_speech(index+1))
+
+    def end_lesson_speech(self):
+        if getattr(self,'blabbing',False):
+            self.blabbing=False
+            if getattr(self,'blab_job',None):self.root.after_cancel(self.blab_job)
+            self.blab_job=None
+            self.voice.stop();self.manual_line='';self.manual_until=0.
+
     def tutorial_target(self,action):
+        self.end_lesson_speech()
         self.pet_layer.set_guide_target(action)
         if action:
             face,movement={
@@ -1509,6 +1542,9 @@ class App:
             self.manual_line=''
             self.manual_until=time.monotonic()+3.
             self.pet_layer.play_gesture(movement,1.5)
+            if action=="flames":
+                self.blabbing=True
+                self.lesson_speech()
             self.present()
 
     def land_imp(self,perform):
@@ -1530,6 +1566,7 @@ class App:
         self.root.after(1500,impact)
 
     def abandon_imp(self):
+        if self.tutorial is not None:return
         if self.farewell is not None:
             self.farewell.lift()
             return
@@ -1606,17 +1643,22 @@ class App:
         name=validate_name(name)
         if self.engine.paused(utcnow()):return
         self.audio_preview_until=time.monotonic()+20
-        self.voice.speak('This is '+name+'. Can you hear me?',audition=True,voice_seed=voice_seed)
+        self.voice.speak('My name is '+name+'. Can you hear me?',audition=True,voice_seed=voice_seed)
 
     def open_pet_menu(self):
-        self.tutorial_event('dial')
+        if self.tutorial is not None:
+            if self.tutorial_event('dial'):
+                self.open_panel()
+                self.notebook.select(self.settings_page)
+                self.settings_tabs.select(3)
+            return
         if self.quick_menu is not None:self.quick_menu.destroy()
         menu=tk.Menu(self.root,tearoff=False,bg=PANEL,fg=MINT)
         self.quick_menu=menu
         menu.add_command(label=self.state.imp.name.upper()+' / YOUR DESK TYRANT',state='disabled')
         menu.add_command(label='Mood: '+mood_label(self.state.satisfaction)+' / '+disposition(self.state.pet),state='disabled')
-        menu.add_command(label='New task…',command=lambda:self.guard(self.quick_task))
-        menu.add_command(label='Imp Calendar…',command=self.open_imp_calendar)
+        menu.add_command(label='Control room…',command=self.open_panel)
+        menu.add_command(label='Calendar & new task…',command=self.open_imp_calendar)
         care=tk.Menu(menu,tearoff=False,bg=PANEL,fg=MINT)
         for label,kind in [('Scratch his antenna','scratch'),('Offer a static snack','snack'),('Play together','play')]:care.add_command(label=label,command=lambda k=kind:self.guard(lambda:self.care_for_pet(k)))
         active=self.state.focus_task
@@ -1635,9 +1677,7 @@ class App:
         for kind,name in GAME_NAMES.items():games.add_command(label=name,command=lambda k=kind:self.guard(lambda:self.start_arcade(k)))
         menu.add_cascade(label='Challenge him…',menu=games)
         if self.pending_challenge:menu.add_command(label='Accept his invitation',command=self.accept_challenge)
-        menu.add_separator();menu.add_command(label='Speech: '+('on' if self.state.settings.sound else 'off')+' — toggle',command=self.toggle_pet_speech)
-        menu.add_command(label='Name & tutorial…',command=self.open_tutorial)
-        menu.add_command(label='Control room…',command=self.open_panel)
+        menu.add_separator()
         menu.add_command(label='EZ Ban Manager…',command=self.open_ban_manager)
         menu.add_command(label='View activity…',command=self.open_activity)
         menu.add_command(label='Pause 15 minutes',command=self.pause);menu.add_command(label='Quit',command=self.quit)
@@ -1652,7 +1692,7 @@ class App:
         if not s.sound:
             if self.notification_active:self.stop_audio()
             else:self.voice.stop()
-        else:self.voice.speak('I am '+self.state.imp.name+'. Your desk is now under extremely minor occupation.',audition=True)
+        else:self.voice.speak('I am '+self.state.imp.name+'. I shall have the usual corner.',audition=True)
         self.persist()
 
     def care_for_pet(self,kind):
