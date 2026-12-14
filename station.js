@@ -60,3 +60,22 @@ motion.onclick = () => {
   const paused = one('.stage').classList.toggle('paused')
   motion.textContent = paused ? 'Resume animation' : 'Pause animation'
 }
+
+const agentKeys = one('.agent-keys')
+const agentSetup = [
+  ['ChatGPT Dot', 'In ChatGPT Desktop, open your dot’s profile. Under Computers, allow access to this PC. In Foul Imp, choose Copy setup message and paste it into Dot.'],
+  ['Codex', 'Choose Copy MCP config. In Codex settings, add a local MCP server named foul-imp. Use the executable path as the command and mcp as its only argument. Start a fresh chat.'],
+  ['Grok Bot', 'Allow local execution in Grok Bot under Settings → Computer. Choose Copy setup message in Foul Imp and paste it into your bot on this PC.'],
+  ['MCP', 'Choose Copy MCP config. Merge the foul-imp entry into your local client’s server list and reconnect. The helper uses stdio and needs no API key.']
+]
+for (const [name, instructions] of agentSetup) {
+  const key = document.createElement('button')
+  key.textContent = name
+  key.onclick = () => {
+    for (const other of agentKeys.children) other.setAttribute('aria-pressed', String(key === other))
+    one('#agent-step').textContent = instructions
+  }
+  agentKeys.append(key)
+}
+agentKeys.firstElementChild.click()
+agentKeys.hidden = false

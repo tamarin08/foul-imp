@@ -7,14 +7,14 @@
 <meta name="description" content="Adopt a haunted television for Windows. Try the interactive Imp, see how to set reminders and focus timers, and download Foul Imp for Windows x64.">
 <link rel="canonical" href="https://tamarin08.github.io/foul-imp/">
 <meta property="og:image" content="https://tamarin08.github.io/foul-imp/on-air.png">
-<link rel="stylesheet" href="broadcast.css?v=0352">
+<link rel="stylesheet" href="broadcast.css?v=0371">
 <link rel="icon" href="foul-imp-tv.png">
-<script src="station.js?v=0352" defer></script>
+<script src="station.js?v=0371" defer></script>
 </head>
 <body>
 <header>
 <a class="brand" href="#"><img src="foul-imp-tv.png" alt="">Foul Imp</a>
-<nav><a href="#desktop">Screenshots</a><a href="#tour">App tour</a><a href="#setup">Setup</a><a href="#help">Help</a></nav>
+<nav><a href="#desktop">Screenshots</a><a href="#tour">App tour</a><a href="#agents">AI agents</a><a href="#setup">Setup</a><a href="#help">Help</a></nav>
 <a class="button compact" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download ↓</a>
 </header>
 <main>
@@ -115,6 +115,21 @@
 <figure><a href="calendar.png" target="_blank" rel="noopener"><img src="calendar.png" width="1080" height="750" alt="Today and Tomorrow with a timed task being added to Tomorrow."><figcaption>Enlarge screenshot ↗</figcaption></a></figure>
 </div>
 </section>
+<section id="agents" aria-labelledby="agent-heading">
+<div>
+<small><i></i> Auxiliary input &nbsp; / &nbsp; AI agents</small>
+<h2 id="agent-heading">Put your agent on the air.</h2>
+<p>Ask what’s on tomorrow or have your agent add a weekly reminder to Imp Calendar. The Imp will take the credit.</p>
+<div class="keys agent-keys" role="group" aria-label="Choose your agent" hidden></div>
+<div class="agent-card">
+<p>Open the dial → <b>AI agents</b>. Choose read access, add access or both, then <b>Save access</b>.</p>
+<p id="agent-step" aria-live="polite">Copy the setup message for ChatGPT Dot or Grok Bot, or copy the MCP configuration for a local client.</p>
+<blockquote>“What’s in Imp Calendar tomorrow?”</blockquote>
+</div>
+<p class="fine">Access starts off. Your agent may send calendar details to its provider. <a href="https://github.com/tamarin08/foul-imp/blob/main/docs/AI_AGENTS.md">Setup &amp; privacy ↗</a></p>
+</div>
+<a class="agent-shot" href="agents.png" target="_blank" rel="noopener"><img src="agents.png" width="574" height="574" loading="lazy" alt="Foul Imp’s AI agents window, showing separate switches for reading and adding calendar entries."></a>
+</section>
 <section id="setup">
 <div><small>02 &nbsp; / &nbsp; First transmission</small><h2>Let it in.</h2>
 <a class="button" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download for Windows ↓</a>
@@ -126,11 +141,11 @@
 </ol></section>
 <section id="help">
 <small>03 &nbsp; / &nbsp; Owner’s manual</small><h2>Reception trouble?</h2>
-<details><summary>Can my AI agent use Imp Calendar?</summary><p>Yes, if it can run local commands on your Windows PC. Open the dial → <b>AI agents</b>. Choose read or add access, save, then copy the setup message for ChatGPT Dot or Grok Bot. Both permissions start off. Your agent may send calendar data to its provider. <a href="https://github.com/tamarin08/foul-imp/blob/main/docs/AI_AGENTS.md">Setup and privacy ↗</a></p></details>
+<details><summary>Can my AI agent use Imp Calendar?</summary><p>Yes, if it can run local commands on your Windows PC. See the <a href="#agents">agent connection guide</a> for ChatGPT Dot, Codex, Grok Bot and other local clients. Agents can’t delete entries, mark tasks done or change blocking rules through the helper. <a href="https://github.com/tamarin08/foul-imp/blob/main/docs/AI_AGENTS.md">Setup and privacy ↗</a></p></details>
 <details><summary>What happens when a reminder goes off?</summary><p>The Imp glitches briefly, lowers other playing audio and announces the task. Tap the flames to cancel and restore the mix. Reduce Motion skips the visual glitch.</p></details>
 <details><summary>What does Ultra Vital do?</summary><p>In Year planner, select Ultra Vital and set a focus cutoff. An alert sounds 30 minutes before it. At the cutoff, a full-screen prompt appears. Mark it done or press <b>Esc</b> to pause for 15 minutes.</p><p>With enforcement enabled, Balanced and Strict can restrict selected distractions from the start of the scheduled day. Gentle gives a reminder.</p></details>
 <details><summary>Can I use Canvas without a browser extension?</summary><p>If your school permits calendar feeds, copy your private HTTPS iCal address from Canvas Calendar Feed into the app’s Feeds settings. You can enable read-only refresh every 15 minutes while the app runs. Keep the link private. If feeds are unavailable, import a permitted ICS file in Year planner.</p></details>
-<details><summary>What stays on my PC?</summary><p>Your profile, calendar and activity are stored locally. The bundled voice works offline. Optional feeds contact the address you supply, and the optional neural voice needs a download before it can speak offline.</p></details>
+<details><summary>What stays on my PC?</summary><p>Your profile, calendar and activity are stored locally. The bundled voice works offline. If you enable agent access, the agent may share results with its provider. Optional feeds contact the address you supply, and the optional neural voice needs a download before it can speak offline.</p></details>
 <details><summary>Where are the shortcuts and the exit?</summary><p>For desktop and Start menu shortcuts, use <b>Control Room → Settings → App → Add app shortcuts</b>. To quit, open the Imp’s menu in the Windows notification area.</p></details>
 <details><summary>Can I start over or uninstall?</summary><p><b>Settings → App → Abandon Imp</b> starts a farewell after confirmation. Press Esc before the reset to cancel. Completing it archives your pet, tasks, calendar and settings and starts a new arrival. To remove the installed app and keep your profile, choose <b>Uninstall Foul Imp</b> in the Start menu.</p></details>
 </section></main>
