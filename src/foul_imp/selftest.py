@@ -145,6 +145,28 @@ def run(report_path):
                 import json as native_json, struct
                 from .browser_control import ORIGIN, write_json, LEASE_MS
                 native_env=dict(os.environ,LOCALAPPDATA=str(profile/'isolated-appdata'))
+                from .agent_ui import provision
+                agent_profile=Path(native_env['LOCALAPPDATA'])/'FoulImp'
+                agent_exe=provision(agent_profile,ROOT)
+                agent_state=State()
+                agent_store=StateStore(agent_profile)
+                agent_store.save(agent_state)
+                def agent_call(*args,packet=None):
+                    p=subprocess.run([str(agent_exe),*args],input=packet,capture_output=True,
+                                     env=native_env,timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)
+                    assert p.returncode==0,p.stderr
+                    return native_json.loads(p.stdout)
+                assert agent_call('status')['tools']==[]
+                agent_state.settings.agent_read=agent_state.settings.agent_add=True
+                agent_store.save(agent_state)
+                assert agent_call('add_task','--title','Sample parcel','--day','tomorrow')['result']=='added'
+                request=dict(jsonrpc='2.0',method='tools/call',id=1,params=dict(name='agenda',arguments=dict(day='tomorrow')))
+                answer=agent_call('mcp',packet=native_json.dumps(request).encode()+bytes([10]))
+                assert 'Sample parcel' in answer['result']['content'][0]['text']
+                app.open_agents()
+                assert not app.agent_window.add.get() and not app.agent_window.read.get()
+                app.agent_window.destroy()
+                report['checks'].append('Bundled local agent CLI and MCP read and add only with opt-in access')
                 policy_path=Path(native_env['LOCALAPPDATA'])/'FoulImp/browser/policy.json'
                 from time import time as epoch_seconds
                 now_ms=int(epoch_seconds()*1000)

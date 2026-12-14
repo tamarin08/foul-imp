@@ -108,8 +108,17 @@ class CalendarStore:
         with closing(self.connect()) as db:
             return [Entry(*row) for row in db.execute(query+' ORDER BY e.day,e.clock,e.title COLLATE NOCASE')]
 
-    def save(self,entry):
+    def save(self,entry,*,only_new=False):
         with closing(self.connect()) as db,db:
+            if only_new:
+                db.execute('BEGIN IMMEDIATE')
+                found=db.execute("""SELECT 1 FROM entries e LEFT JOIN repeats r ON r.id=e.id
+                    WHERE e.day=? AND e.clock=? AND e.title=? COLLATE NOCASE AND e.task=?
+                    AND COALESCE(r.cadence,'Once')=? AND e.id NOT IN (SELECT id FROM removed)
+                    LIMIT 1""",(entry.day,entry.clock,entry.title,entry.task,entry.repeat)).fetchone()
+                if found:return False
+                if db.execute('SELECT 1 FROM entries WHERE id=?',(entry.id,)).fetchone():
+                    raise ValueError('Entry identifier already used.')
             db.execute("""INSERT INTO entries VALUES(?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET title=excluded.title,day=excluded.day,clock=excluded.clock,
                 task=excluded.task,vital=excluded.vital""",
@@ -122,6 +131,8 @@ class CalendarStore:
                 db.execute('INSERT OR REPLACE INTO focus_cutoff VALUES(?,?)',(entry.id,entry.cutoff))
             else:
                 db.execute('DELETE FROM focus_cutoff WHERE id=?',(entry.id,))
+
+        if only_new:return True
 
     def focus_alarms(self):
         with closing(self.connect()) as db:

@@ -58,6 +58,7 @@ class App:
     def __init__(self,profile:Path):
         self.browser_policy=BrowserPublisher(profile)
         self.browser_window=None
+        self.agent_window=None
         self.ban_manager=None
         self.store=StateStore(profile);self.state=self.store.load();self.engine=Engine(self.state);self.pet_care=PetCare(self.state.pet);self.last_pet_tick=time.monotonic()
         self.imp_calendar_store=None
@@ -471,6 +472,7 @@ class App:
         preview_dialogue.pack(anchor='w',pady=6)
         plaque(app_page,'App and files').pack(fill='x',pady=(0,8))
         for caption,command in (
+            ('AI agents…',self.open_agents),
             ('Return pet to screen',lambda:self.place_pet(reset=True)),
             ('Export local data…',self.export),
             ('Add app shortcuts',self.install_shortcuts),
@@ -1683,6 +1685,7 @@ class App:
         menu.add_separator()
         menu.add_command(label='EZ Ban Manager…',command=self.open_ban_manager)
         menu.add_command(label='Block websites…',command=self.open_browser_controls)
+        menu.add_command(label='AI agents…',command=self.open_agents)
         menu.add_command(label='View activity…',command=self.open_activity)
         menu.add_command(label='Pause 15 minutes',command=self.pause);menu.add_command(label='Quit',command=self.quit)
         x=(self.state.settings.pet_x or 0)+self.state.settings.sprite_size//2;y=(self.state.settings.pet_y or 0)+self.state.settings.sprite_size//2
@@ -1746,6 +1749,14 @@ class App:
             self.browser_policy.update(self.engine,now,local,awake,force_allow=force_allow)
         except OSError:
             self.status_text='Chrome policy could not be updated. Existing site rules expire.'
+
+    def open_agents(self):
+        if self.agent_window is not None and self.agent_window.winfo_exists():
+            self.agent_window.deiconify()
+            self.agent_window.lift()
+            return
+        from .agent_ui import AgentPanel
+        self.agent_window=AgentPanel(self,ROOT)
 
     def open_browser_controls(self):
         if self.browser_window is not None and self.browser_window.winfo_exists():

@@ -105,6 +105,8 @@ class Settings:
     preview_only: bool = True
     block_apps_now: bool = False
     browser_now: bool = False
+    agent_read: bool = False
+    agent_add: bool = False
     mode: str = 'balanced'
     targets: list[str] = field(default_factory=list)
     app_groups: list[AppGroup] = field(default_factory=list)
@@ -216,7 +218,7 @@ class State:
         for key, low, high in [('satisfaction', 0, 100), ('credits', 0, 120), ('completed_count', 0, 10000000)]:
             if type(getattr(s, key)) is not int or not low <= getattr(s, key) <= high:
                 raise ValueError(f'Invalid {key}')
-        for name in ['enabled', 'preview_only', 'block_apps_now', 'browser_now', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites','idle_chatter','tv_voice','dialogue_follows_opacity']:
+        for name in ['enabled', 'preview_only', 'block_apps_now', 'browser_now', 'agent_read', 'agent_add', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites','idle_chatter','tv_voice','dialogue_follows_opacity']:
             if type(getattr(settings, name)) is not bool:
                 raise ValueError('Invalid settings boolean')
         for name, lo, hi in [('volume',0,100),('sfx_volume',0,100),

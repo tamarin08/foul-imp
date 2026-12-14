@@ -47,7 +47,12 @@ def main():
         '--name','Foul Imp Browser Bridge','--paths',str(ROOT/'src'),'--distpath',str(browser_bundle),
         '--workpath',str(ROOT/'build/browser-pyinstaller'),'--specpath',str(ROOT/'build'),
         str(ROOT/'src/foul_imp/native_browser.py')],cwd=ROOT,check=True)
-    data=[(ROOT/'assets/dialogue','assets/dialogue'),(ROOT/'assets/audio','assets/audio'),
+    agent_bundle=ROOT/'build/agent_bundle'
+    subprocess.run([sys.executable,'-m','PyInstaller','--noconfirm','--onefile','--console','--noupx',
+        '--name','FoulImpAgent','--paths',str(ROOT/'src'),'--distpath',str(agent_bundle),
+        '--workpath',str(ROOT/'build/agent-pyinstaller'),'--specpath',str(ROOT/'build'),
+        str(ROOT/'src/foul_imp/agent.py')],cwd=ROOT,check=True)
+    data=[(agent_bundle/'FoulImpAgent.exe','agent_bundle'),(ROOT/'assets/dialogue','assets/dialogue'),(ROOT/'assets/audio','assets/audio'),
           (ROOT/'vendor/espeak-ng','vendor/espeak-ng'),(browser_bundle,'browser_bundle'),
           (ROOT/'assets/icon','assets/icon'),(ROOT/'assets/sprites/manifest.json','assets/sprites'),
           (ROOT/'tools/speak.ps1','tools'),(ROOT/'tools/install-shortcuts.ps1','tools'),
