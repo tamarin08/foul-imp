@@ -7,14 +7,15 @@
 <meta name="description" content="Adopt a haunted television for Windows. Try the interactive Imp, see how to set reminders and focus timers, and download Foul Imp for Windows x64.">
 <link rel="canonical" href="https://tamarin08.github.io/foul-imp/">
 <meta property="og:image" content="https://tamarin08.github.io/foul-imp/on-air.png">
-<link rel="stylesheet" href="broadcast.css?v=0371">
+<link rel="stylesheet" href="broadcast.css?v=0380">
 <link rel="icon" href="foul-imp-tv.png">
-<script src="station.js?v=0371" defer></script>
+<script src="station.js?v=0380" defer></script>
 </head>
 <body>
+<div class="station-id"><span>✦ &nbsp; FOUL IMP &nbsp; / &nbsp; INTERNET BROADCASTING SERVICE</span><a href="https://github.com/tamarin08/foul-imp">Source code ↗</a></div>
 <header>
 <a class="brand" href="#"><img src="foul-imp-tv.png" alt="">Foul Imp</a>
-<nav><a href="#desktop">Screenshots</a><a href="#tour">App tour</a><a href="#agents">AI agents</a><a href="#setup">Setup</a><a href="#help">Help</a></nav>
+<nav><a href="#desktop">Cinema</a><a href="#tour">Features</a><a href="#agents">AI agents</a><a href="#setup">Setup</a><a href="#help">Help</a></nav>
 <a class="button compact" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download ↓</a>
 </header>
 <main>
@@ -27,10 +28,10 @@
 <div class="copy">
 <small><i></i> On air &nbsp; / &nbsp; Windows desktop pet</small>
 <h1>Foul Imp</h1>
-<h2>Something’s come through the television.</h2>
-<p>A talking CRT has taken up residence on your Windows desktop. He announces reminders, times your breaks and takes full credit for your work.</p>
+<h2>Your new personal assistant has horns.</h2>
+<p>Give him your timetable. He’ll announce reminders, keep you off distracting sites and occasionally demand a duel. He considers this a management position.</p>
 <a class="button" href="https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe">Download for Windows ↓</a>
-<div class="version">Windows x64 &nbsp; · &nbsp; v0.37.0 &nbsp; · &nbsp; <a href="https://github.com/tamarin08/foul-imp/releases/latest">Release notes</a></div>
+<div class="version">Windows x64 &nbsp; · &nbsp; v0.38.0 &nbsp; · &nbsp; <a href="https://github.com/tamarin08/foul-imp/releases/latest">Release notes</a></div>
 </div>
 <div class="stage" role="group" aria-label="Interactive preview of the desktop controls">
 <div class="receiver">
@@ -64,18 +65,26 @@
 <a href="#tour" data-page="0"><b>Brown panel</b> Calendar</a>
 <a href="#tour" data-page="2"><b>Dial</b> Control Room</a>
 </div>
+<div class="listings">
+<div class="mast"><strong>Programme Times</strong><span>THE DESKTOP EDITION &nbsp; ★ &nbsp; VOL. 38</span></div>
+<div class="lineup"><a href="#desktop" ><b>01 &nbsp; The resident</b>A name, a voice and a temper of his own. Squish him at your peril.</a><a href="#tour" data-page="0"><b>02 &nbsp; Daily listings</b>Type a reminder with a time. See today and tomorrow side by side.</a><a href="#tour" data-page="1"><b>03 &nbsp; Year planner</b>Search the year, import ICS or CSV and follow Canvas feeds.</a><a href="#tour" data-page="2"><b>04 &nbsp; Deadline watch</b>Spoken alerts, full-screen Ultra Vital prompts and earned breaks.</a><a href="#tour" data-page="3"><b>05 &nbsp; Off limits</b>Group Steam games and apps. Block websites in Chrome.</a><a href="#tour" data-page="4"><b>06 &nbsp; Late night arcade</b>Eight surprise challenges, including four puzzle bosses in VS RPG.</a><a href="#agents" ><b>07 &nbsp; Agent access</b>Read plans or add tasks with Dot, Codex, Grok Bot, MCP or the CLI.</a><a href="#setup" ><b>08 &nbsp; After hours</b>Adjust his voice, opacity and motion. Find the mute switch.</a></div></div>
 <section id="desktop">
-<small>On location &nbsp; / &nbsp; Desktop previews</small>
-<h2>Meanwhile, on your desktop…</h2>
+<small>Foul Imp Pictures presents &nbsp; / &nbsp; A silent short</small>
+<h2>One day with the Imp</h2>
+<div class="cinema" hidden>
+<a id="still" href="on-air.png" target="_blank" rel="noopener"><img src="on-air.png" alt="The Imp beside a window on a sunset desktop."></a>
+<div class="subtitles"><b id="reel-time">08.00</b><span id="reel-text">“I’ve been here since eight. Where have you been?”</span></div>
+<div class="transport"><button id="prev" aria-label="Previous scene">◀◀</button><button id="roll">▶ Play film</button><button id="next" aria-label="Next scene">▶▶</button><span id="counter">01 / 06</span></div>
+</div>
 <div class="stills">
 <a href="on-air.png" target="_blank" rel="noopener"><img src="on-air.png" width="1440" height="900" alt="The real Imp smiling beside a fictional Notepad window on a purple sunset desktop."><span>Working beside the Imp ↗</span></a>
 <a href="planning.png" target="_blank" rel="noopener"><img src="planning.png" width="1440" height="900" alt="A smaller, puzzled Imp next to the two-day Calendar on a teal desktop."><span>Planning with the Imp ↗</span></a>
 </div>
-<p>Actual Imp artwork rendered by the Windows app on staged desktops. Drag a corner to resize him, or right-click to adjust transparency.</p>
+<p>Windows app screenshots and staged desktops. Select a frame to enlarge it. Drag a corner to resize him, or right-click to adjust transparency.</p>
 </section>
 <section id="tour">
 <small>01 &nbsp; / &nbsp; The programme guide</small>
-<h2>What does he actually do?</h2>
+<h2>The owner’s handbook</h2>
 <div class="keys" role="group" aria-label="Choose a demonstration" hidden></div>
 <div class="spread">
 <div class="notes">
@@ -88,12 +97,13 @@
 <article>
 <h3>Tune in to your schedule.</h3>
 <p>Choose <b>Year planner</b>, pick a date and enter an event. Tick <b>Send as task</b> if you want the Imp to follow up. Search with <kbd>Ctrl + F</kbd> by title, date or weekday.</p>
-<p><b>Import ICS / CSV</b> adds events and skips duplicates. For recurring ICS events, only the listed start is imported. Use Repeat to set a new task schedule.</p>
+<p><b>Import ICS / CSV</b> adds events and skips duplicates. For recurring ICS events, only the listed start is imported. Use Repeat to set a new task schedule. In Feeds, add a private Canvas iCal link for optional 15-minute refreshes.</p>
 <a href="year.png">See the year planner ↗</a>
 </article>
 <article>
 <h3>Put him on watch.</h3>
 <p>Click the dial and open the Control Room. Select a task, set a focus time and press <b>Focus</b>. Complete tasks to earn break time. Activity shows your last seven days.</p>
+<p>Mark a deadline <b>Ultra Vital</b> for a warning 30 minutes before the cutoff and a full-screen prompt when time runs out. Press Esc for a 15-minute pause.</p>
 <p>App blocking starts off. For websites, use <b>Block websites</b> on the dial and connect the optional Chrome extension. In <b>EZ Ban Manager</b>, group distractions like games or streaming apps. Use Preview to check what would be interrupted before enabling enforcement.</p>
 <a href="room.png">See the Control Room ↗</a>
 </article>
@@ -126,6 +136,12 @@
 <p id="agent-step" aria-live="polite">Copy the setup message for ChatGPT Dot or Grok Bot, or copy the MCP configuration for a local client.</p>
 <blockquote>“What’s in Imp Calendar tomorrow?”</blockquote>
 </div>
+<details class="terminal"><summary>Agent CLI &nbsp; / &nbsp; PowerShell</summary>
+<p>Upgrading? Close connected MCP clients and press <b>Save access</b> to refresh the helper, then <b>Copy CLI</b>. The first command lists allowed tools. The second reads tomorrow’s agenda.</p>
+<pre><code>$imp = "$env:LOCALAPPDATA\FoulImp\agents\FoulImpAgent.exe"
+&amp; $imp ai --schema
+'{"tool":"agenda","arguments":{"day":"tomorrow"}}' | &amp; $imp ai</code></pre>
+<p>Send one JSON request per line. Keep the process open for multiple calls.</p></details>
 <p class="fine">Access starts off. Your agent may send calendar details to its provider. <a href="https://github.com/tamarin08/foul-imp/blob/main/docs/AI_AGENTS.md">Setup &amp; privacy ↗</a></p>
 </div>
 <a class="agent-shot" href="agents.png" target="_blank" rel="noopener"><img src="agents.png" width="574" height="574" loading="lazy" alt="Foul Imp’s AI agents window, showing separate switches for reading and adding calendar entries."></a>

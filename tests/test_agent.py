@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from foul_imp.agent import call, serve, tools
+from foul_imp.agent import ai_stream, call, serve, tools
 from foul_imp.core import State,Engine,utcnow
 from foul_imp.imp_calendar import CalendarStore,sync_tasks
 from foul_imp.storage import StateStore
@@ -73,3 +73,25 @@ class LocalAgent(unittest.TestCase):
         self.assertEqual(init['result']['protocolVersion'],'2025-06-18')
         self.assertEqual([t['name'] for t in listing['result']['tools']],['agenda'])
         self.assertTrue(denied['result']['isError'])
+
+    def test_ai_lines(self):
+        self.grant(read=True, add=True)
+        task = dict(tool='add_task', arguments={'title':"Café & 'tea'"})
+        stream = io.BytesIO(b'invalid\n' + b''.join(
+            json.dumps(dict(item, id=i), ensure_ascii=False).encode() + b'\n'
+            for i, item in enumerate([task, task, dict(tool='agenda'), dict(tool='delete')])))
+        sink = io.BytesIO()
+        self.assertEqual(ai_stream(self.path, stream, sink), 1)
+        bad, created, duplicate, agenda, denied = map(json.loads, sink.getvalue().splitlines())
+        self.assertFalse(bad['ok'])
+        self.assertEqual(created['result']['result'], 'added')
+        self.assertEqual(duplicate['result']['result'], 'already present')
+        self.assertEqual(agenda['result']['entries'][0]['title'], "Café & 'tea'")
+        self.assertEqual(agenda['id'], 2)
+        self.assertFalse(denied['ok'])
+
+    def test_ai_limits_and_access(self):
+        for payload in [b'{"tool":"agenda"}', b'x'*65537, b'{"tool":"add_task"}']:
+            sink = io.BytesIO()
+            self.assertEqual(ai_stream(self.path, io.BytesIO(payload), sink), 1)
+            self.assertFalse(json.loads(sink.getvalue())['ok'])

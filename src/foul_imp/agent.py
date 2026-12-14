@@ -113,12 +113,45 @@ def serve(profile,source,sink):
             sink.flush()
 
 
+def ai_stream(profile, source, sink):
+    """One request per UTF-8 line. No shell parsing or protocol handshake."""
+    failed = False
+    while line := source.readline(65537):
+        reply = {'id': None}
+        try:
+            if len(line) > 65536:
+                raise ValueError('Request exceeds 65536 bytes. Closing input.')
+            request = json.loads(line.decode('utf-8-sig'))
+            if not isinstance(request, dict) or request.keys() - {'id', 'tool', 'arguments'}:
+                raise ValueError('Expected an object with tool, arguments and optional id.')
+            if type(request.get('id')) not in (str, int, type(None)):
+                raise ValueError('Use a string or integer id.')
+            reply['id'] = request.get('id')
+            name = request.get('tool')
+            if not isinstance(name, str) or name not in TOOLS:
+                raise ValueError('Unknown tool. Run ai --schema for enabled tools.')
+            args = request.get('arguments', {})
+            json.dumps(args, ensure_ascii=False).encode('utf8')
+            reply.update(ok=True, result=call(profile, name, args))
+        except (ValueError, OverflowError, RecursionError, OSError, sqlite3.Error) as exc:
+            failed = True
+            reply.update(ok=False, error=str(exc))
+        sink.write(json.dumps(reply).encode() + b'\n')
+        sink.flush()
+        if len(line) > 65536:
+            break
+    return int(failed)
+
+
 def main():
     profile=Path(os.environ['LOCALAPPDATA'])/'FoulImp'
     cli=argparse.ArgumentParser()
     commands=cli.add_subparsers(dest='command',required=True)
     commands.add_parser('mcp')
     commands.add_parser('status')
+    ai = commands.add_parser('ai', help='Agent CLI. Pipe one JSON request per line on stdin.',
+        epilog='Example input: {"id":1,"tool":"agenda","arguments":{"day":"tomorrow"}}')
+    ai.add_argument('--schema', action='store_true', help='Print enabled tools and exit.')
     for name,(description,fields) in TOOLS.items():
         command=commands.add_parser(name,help=description)
         for key in fields:
@@ -126,6 +159,13 @@ def main():
                                  required=key=='title',default=argparse.SUPPRESS)
     args=vars(cli.parse_args())
     name=args.pop('command')
+    if name == 'ai':
+        if args['schema']:
+            print(json.dumps(dict(version=__version__, today=date.today().isoformat(),
+                format='jsonl', tools=tools(profile), maxBytesPerLine=65536,
+                example={'id':1, 'tool':'agenda', 'arguments':{'day':'tomorrow'}})))
+            return
+        sys.exit(ai_stream(profile, sys.stdin.buffer, sys.stdout.buffer))
     if name=='mcp':
         serve(profile,sys.stdin.buffer,sys.stdout.buffer)
         return

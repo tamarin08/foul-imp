@@ -4,7 +4,7 @@
 
 A haunted desktop TV with a talking pet, a calendar, focus timers and eight invitation-only games. Open the downloaded EXE to get started.
 
-**AI agents** on the dial lets a connected Windows agent check Imp Calendar or add tasks and events. Choose permissions, save access and copy the setup message for ChatGPT Dot or Grok Bot. A local MCP configuration is also available. [Setup and privacy](docs/AI_AGENTS.md).
+**AI agents** on the dial lets a connected Windows agent check Imp Calendar or add tasks and events. Choose permissions, save access and copy the setup message for ChatGPT Dot or Grok Bot. For local automation, choose **Copy CLI** for PowerShell or **Copy MCP config** for a stdio client. Run `FoulImpAgent.exe ai --schema` to discover tools, then pipe JSON lines to `FoulImpAgent.exe ai`. [Setup and privacy](docs/AI_AGENTS.md).
 
 
 ## Crash landing and farewell
