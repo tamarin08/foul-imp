@@ -345,3 +345,103 @@ class HighVoltage:
     def ascii(self):
         return '\n'.join([f'YOU  [{"#"*self.you:20}] {self.you}',f'IMP  [{"#"*self.imp:20}] {self.imp}',
                            '',f'Points at risk: {self.pot}','']+self.history[-7:])
+
+
+class RatingsWar:
+    name, kind = 'Ratings War', 'ratings'
+    instructions = 'Bid for five TV slots. Higher bid wins the viewers. Ties pay nobody. Both bids are spent.'
+
+    def __init__(self, rng=None):
+        self.rng=rng or random.Random()
+        self.id=str(uuid.uuid4())
+        self.status='playing'
+        self.coins=self.bank=7
+        self.you=self.imp=0
+        self.slots=[1,2,3,4,5]
+        self.rng.shuffle(self.slots)
+        self.history=[]
+        self.message='You have seven coins for the whole evening.'
+        self.prepare()
+
+    def prepare(self):
+        self.choices=tuple(f'Bid {i}' for i in range(4))
+        remaining=self.slots[len(self.history):]
+        # Commit before the player's input, saving money for valuable later slots.
+        budget=round(self.bank*remaining[0]/sum(remaining))
+        self.bid=max(0,min(self.bank,3,budget+self.rng.choice([-1,0,0,1])))
+
+    def play(self,move):
+        if self.status!='playing':return
+        if move not in range(4) or move>self.coins:
+            self.message=f'You have {self.coins} coins left. You can bid zero.'
+            return
+        value=self.slots[len(self.history)]
+        self.coins-=move
+        self.bank-=self.bid
+        if move>self.bid:self.you+=value
+        if move<self.bid:self.imp+=value
+        winner='You' if move>self.bid else 'Imp' if move<self.bid else 'Nobody'
+        self.history.append(f'  {value} viewers    You {move}   Imp {self.bid}    {winner} wins')
+        self.message=f'{winner} won that slot.'
+        if len(self.history)==5:
+            self.status='won' if self.you>self.imp else 'lost' if self.you<self.imp else 'draw'
+            self.message={'won':'You won the ratings war!','lost':'The Imp wins the evening.','draw':'A dead heat.'}[self.status]
+        else:self.prepare()
+
+    def ascii(self):
+        slots=' '.join('[ - ]' if i<len(self.history) else f'[ {v} ]' for i,v in enumerate(self.slots))
+        return '\n'.join(['     P R I M E   T I M E', '', '     TONIGHT    '+slots,
+                          '     '+(f'Up next: {self.slots[len(self.history)]} viewers' if self.status=='playing' else 'OFF AIR'),'',
+                          f'     YOU   {"$"*self.coins:7}  {self.coins} coins    {self.you} viewers',
+                          f'     IMP   {"$"*self.bank:7}  {self.bank} coins    {self.imp} viewers','']+self.history)
+
+
+class DialHunt:
+    name,kind='Dial Hunt','dial'
+    instructions='Find the hidden station before the Imp. Each miss tells both of you to tune higher or lower.'
+
+    def __init__(self,rng=None):
+        self.rng=rng or random.Random()
+        self.id=str(uuid.uuid4())
+        self.low,self.high=1,99
+        self.station=self.rng.randint(self.low,self.high)
+        self.history=[]
+        self.message='Try one of the three channels below.'
+        self.status='playing'
+
+    @property
+    def probes(self):
+        span=self.high-self.low
+        return self.low+span//4,self.low+span//2,self.high-span//4
+
+    @property
+    def choices(self):
+        return tuple(f'CH {n:02}' for n in self.probes)
+
+    def tune(self,who,n):
+        if n==self.station:
+            self.status='won' if who=='YOU' else 'lost'
+            self.message=f'{who} found the station on channel {n}!'
+            clue='ON AIR'
+        elif n<self.station:
+            self.low=n+1
+            clue='Higher >>'
+        else:
+            self.high=n-1
+            clue='<< Lower'
+        self.history.append(f'    {who}    CH {n:02}    {clue}')
+
+    def play(self,move):
+        if self.status!='playing' or move not in range(3):return
+        self.tune('YOU',self.probes[move])
+        if self.status=='playing':
+            self.tune('IMP',self.rng.choice(self.probes))
+        if self.status=='playing':
+            self.message=f'Try a channel from {self.low} to {self.high}.' if self.low!=self.high else 'One channel left. Tune in!'
+
+    def ascii(self):
+        bar=''.join('#' if self.low<=i+2 and i<=self.high else '.' for i in range(1,100,3))
+        return '\n'.join(['    .-----------------------------------.',
+                          f'    | {bar} |','    +-----------------------------------+',
+                          f'     01     TUNER   {self.low:02} to {self.high:02}          99',
+                          '','    LAST TRANSMISSIONS','']+self.history[-8:])

@@ -1,11 +1,11 @@
 # Chrome site controls
 
-1. In Foul Imp, open **Settings → Focus → Chrome site controls**. Select and save the sites you want. Bare YouTube, www YouTube and the short-link domain are separate choices. The subdomains choice includes www and other YouTube subdomains.
-2. Choose **Set up Chrome**. This copies the extension folder path and registers the packaged native bridge for your Windows account.
-3. Open **chrome://extensions**, enable **Developer mode**, and choose **Load unpacked** with that folder. Pin **Foul Imp Focus** for quick access.
-4. Open the extension menu, grant access to the same sites, and turn site controls on. In Foul Imp, enable enforcement and turn off Preview when ready. Strict mode with an active focus timer is the simplest way to try it.
+1. From the dial or EZ Ban Manager, open **Block websites**. Enter a domain or paste a URL. Foul Imp discards the path and query. For example, `reddit.com` with subdomains adds both `reddit.com` and `*.reddit.com`. Each counts towards the 100-pattern limit. Select rows and choose **Remove** to delete them. Choose **Save sites**.
+2. Choose **Set up Chrome**. This registers the bundled bridge for your Windows account and copies the extension folder path. In `chrome://extensions`, enable Developer mode and choose **Load unpacked**. If you already installed the YouTube-only version, run setup again and click **Reload** on the extension. If your administrator disables extensions, this feature is unavailable.
+3. Open **Foul Imp Focus** in Chrome, turn site controls on and grant access to the domains you want. New domains require fresh approval. Disable the extension or change its Chrome site access to revoke permission.
+4. Turn on enforcement and turn off Preview in **Settings → Focus**. This master switch also affects selected apps. **Block these sites even outside focus** applies the website rules immediately, otherwise the normal focus policy applies. Pause, earned leisure and idle time release the rules on the next poll, normally within ten seconds.
 
-The existing desktop policy decides whether to restrict. Pause, idle, earned leisure and release update the browser on the next poll, normally within ten seconds. The extension uses temporary main-frame redirect rules and shows an Imp page with an **Open Foul Imp** action. Already open tabs and playback can continue. The retry link opens YouTube's home page. The extension does not record tab history or store the requested URL.
+Only new top-level page loads are redirected. Already loaded tabs and ongoing playback can continue. The extension does not read browsing history or store visited URLs.
 
 The extension removes its rules on disconnect and expiry. The desktop leases expire in 45 seconds, and Chrome's 30-second alarm backs up the worker timer. Browser suspension may delay cleanup. Use the extension menu's **Turn site controls off**, or disable the extension in Chrome, for immediate recovery. **Disconnect** in Foul Imp empties the selection and removes its own current-user bridge registration. The extension files remain available for reinstall.
 

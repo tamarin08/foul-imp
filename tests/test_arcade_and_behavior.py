@@ -12,8 +12,8 @@ from foul_imp.install import install_application
 
 
 class ArcadeGames(unittest.TestCase):
-    def test_arcade_factory_offers_six_games(self):
-        for kind in ('rps','snake','rpg','fuses','drop','volts'):
+    def test_arcade_factory_offers_eight_games(self):
+        for kind in ('rps','snake','rpg','fuses','drop','volts','ratings','dial'):
             game=make_game(kind,random.Random(3))
             self.assertTrue(game.ascii().isascii())
         for retired in ('casket','signal'):

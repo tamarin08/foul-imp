@@ -44,7 +44,7 @@ from .adoption_ui import AdoptionGuide,Farewell
 from .identity import TUTORIAL_STEPS,validate_name
 from .pet_life import PetCare,disposition
 from .activity import TASK_TEMPLATES, recent_activity
-from .browser_control import BrowserPublisher, TARGETS as BROWSER_TARGETS, setup_browser, disconnect_browser, browser_folder
+from .browser_control import BrowserPublisher, site_from_input, valid_sites, setup_browser, disconnect_browser, browser_folder
 from .ban_manager import BanManager
 from .imp_calendar import CalendarStore,SOURCE_PREFIX,sync_tasks as sync_imp_calendar_tasks
 
@@ -836,7 +836,7 @@ class App:
             dialog.lift()
             dialog.focus_force()
             return
-        self.ban_manager=BanManager(self.root,self.state.settings,self.save_app_groups,self.adapter.foreground,ROOT/'assets/icon/foul-imp.ico')
+        self.ban_manager=BanManager(self.root,self.state.settings,self.save_app_groups,self.adapter.foreground,ROOT/'assets/icon/foul-imp.ico',websites=self.open_browser_controls)
 
     def save_app_groups(self,paths,groups,rule=None):
         raw=self.state.to_dict()
@@ -1260,8 +1260,11 @@ class App:
                 self.next_sync=mono+900
                 try:self.scan_feed()
                 except (OSError,ValueError):self.sync_status.configure(text='Calendar refresh needs a permitted saved feed.')
-            if int(mono)%5==0:self.place_pet()
-            self.refresh()
+            if mono>=getattr(self,'next_pet_placement',0):
+                self.next_pet_placement=mono+5
+                self.place_pet()
+            if self.panel.winfo_viewable():self.refresh()
+            else:self.present()
         except Exception:
             logging.exception('Runtime tick failed')
             self.state.settings.enabled=False;self.enabled.set(False);self.stop_audio()
@@ -1320,7 +1323,7 @@ class App:
                 return
             else:
                 return
-        if not awake or not s.enabled:return
+        if not awake or not s.enabled or not (s.targets or s.app_groups):return
         current=self.adapter.foreground()
         if not current:return
         decision=self.engine.policy(now,local,current.path,self.adapter.available)
@@ -1679,6 +1682,7 @@ class App:
         menu.add_cascade(label='Look after him…',menu=care)
         menu.add_separator()
         menu.add_command(label='EZ Ban Manager…',command=self.open_ban_manager)
+        menu.add_command(label='Block websites…',command=self.open_browser_controls)
         menu.add_command(label='View activity…',command=self.open_activity)
         menu.add_command(label='Pause 15 minutes',command=self.pause);menu.add_command(label='Quit',command=self.quit)
         x=(self.state.settings.pet_x or 0)+self.state.settings.sprite_size//2;y=(self.state.settings.pet_y or 0)+self.state.settings.sprite_size//2
@@ -1745,41 +1749,89 @@ class App:
 
     def open_browser_controls(self):
         if self.browser_window is not None and self.browser_window.winfo_exists():
+            self.browser_window.deiconify()
             self.browser_window.lift()
+            self.browser_window.focus_force()
             return
-        window=tk.Toplevel(self.panel)
+        window=tk.Toplevel(self.root)
         self.browser_window=window
         window.title('Foul Imp · Chrome site controls')
         window.configure(bg=BG)
         title_strip(window,'Chrome site controls')
         body=tk.Frame(window,bg=BG,padx=18,pady=14)
         body.pack(fill='both',expand=True)
-        selected=self.state.settings.browser_targets
-        choices={site:tk.BooleanVar(master=window,value=site in selected) for site in sorted(BROWSER_TARGETS)}
-        self.label(body,'Select sites for your focus rules',12,MINT).pack(anchor='w')
-        for site,choice in choices.items():
-            label='YouTube subdomains (includes www)' if site.startswith('*.') else site
-            ttk.Checkbutton(body,text=label,variable=choice).pack(anchor='w')
-        note=self.label(body,'',10,PURPLE,wraplength=480,justify='left')
-
+        settings=self.state.settings
+        sites=list(settings.browser_targets)
+        self.label(body,'Add a website or paste its URL',12,MINT).pack(anchor='w')
+        row=tk.Frame(body,bg=BG);row.pack(fill='x',pady=5)
+        entry=ttk.Entry(row,width=36);entry.pack(side='left',fill='x',expand=True)
+        subs=tk.BooleanVar(window,True)
+        ttk.Checkbutton(body,text='Include subdomains (such as www)',variable=subs).pack(anchor='w')
+        listing=tk.Listbox(body,height=6,selectmode='extended',exportselection=False,
+                           bg=SCREEN,fg=TEXT,font=('Segoe UI',-17),selectbackground='#32634f')
+        listing.pack(fill='x',pady=5)
+        listing.insert('end',*sites)
+        note=self.label(body,'',10,PURPLE,wraplength=520,justify='left')
+        def add():
+            try:
+                host=site_from_input(entry.get())
+                additions=[host]
+                if subs.get() and not host.startswith('*.'):additions.append('*.'+host)
+                new=[x for x in additions if x not in sites]
+                if not valid_sites(sites+new):raise ValueError('Keep up to 100 valid domain patterns.')
+                for x in new:listing.insert('end',x)
+                sites.extend(new)
+                listing.see('end')
+                entry.delete(0,'end')
+                note.configure(text='Added. Save sites to apply.' if new else 'Already on the list.')
+                return True
+            except ValueError as error:
+                note.configure(text=str(error))
+                return False
+        def remove():
+            for i in reversed(listing.curselection()):
+                sites.pop(i);listing.delete(i)
+            note.configure(text='Save sites to apply changes.')
+        entry.bind('<Return>',lambda e:add())
+        self.button(row,'Add',add).pack(side='left',padx=5)
+        self.button(row,'Remove',remove).pack(side='left')
+        immediate=tk.BooleanVar(window,settings.browser_now)
+        ttk.Checkbutton(body,text='Block these sites even outside focus',variable=immediate).pack(anchor='w')
+        mode_label=self.label(body,'',10,MINT)
+        mode_label.pack(anchor='w')
+        def show_mode(event=None):
+            mode='Off' if not settings.enabled else 'Preview' if settings.preview_only else 'Live'
+            mode_label.configure(text='Enforcement: '+mode+'  ·  Change in EZ Ban Manager or Settings → Focus.')
+        window.bind('<FocusIn>',show_mode)
+        show_mode()
         def save():
-            self.state.settings.browser_targets=[name for name,checked in choices.items() if checked.get()]
-            self.persist()
+            if entry.get().strip() and not add():return
+            raw=self.state.to_dict()
+            raw['settings'].update(browser_targets=sites.copy(),browser_now=immediate.get())
+            try:self.store.save(State.from_dict(raw))
+            except (OSError,ValueError) as error:
+                note.configure(text=f'Could not save websites. {error}')
+                return
+            settings.browser_targets=sites.copy()
+            settings.browser_now=immediate.get()
             self.update_browser_policy()
             self.refresh()
-            note.configure(text='Site selection saved.')
+            note.configure(text='Sites saved. Turn on Foul Imp Focus in Chrome and grant access.' if settings.enabled and not settings.preview_only else 'Saved. Enable enforcement and turn off Preview in Settings → Focus.')
+        entry.focus_set()
 
         def setup():
             if self.store.directory.resolve()!=browser_folder().parent.resolve():
                 raise ValueError('Chrome setup is available from the main desktop profile.')
-            extension=setup_browser(ROOT)
+            try:extension=setup_browser(ROOT)
+            except (OSError,ValueError) as error:
+                note.configure(text=str(error));return
             window.clipboard_clear()
             window.clipboard_append(str(extension))
-            note.configure(text='Extension folder copied. In chrome://extensions enable Developer mode and choose Load unpacked. Then grant the selected sites in Foul Imp Focus and turn it on.')
+            note.configure(text='Extension folder copied. In chrome://extensions enable Developer mode and choose Load unpacked. Turn on Foul Imp Focus and grant access. If already installed, click Reload.')
 
         def disconnect():
             self.state.settings.browser_targets=[]
-            for choice in choices.values():choice.set(False)
+            sites.clear();listing.delete(0,'end');settings.browser_now=False;immediate.set(False)
             self.persist()
             self.update_browser_policy(force_allow=True)
             disconnect_browser()
@@ -1791,7 +1843,7 @@ class App:
         self.button(actions,'Save sites',save,variant='primary').pack(side='left')
         self.button(actions,'Set up Chrome',setup).pack(side='left',padx=6)
         self.button(actions,'Disconnect',disconnect).pack(side='left')
-        self.label(body,'Uses your existing focus and Preview settings. New navigations only.',9,DIM,wraplength=480,justify='left').pack(anchor='w')
+        self.label(body,'Requires the Chrome extension. Only new page loads are blocked.',9,DIM,wraplength=480,justify='left').pack(anchor='w')
         note.pack(anchor='w',pady=8)
 
     def quick_add_task(self,title,repeat='none',focus=False,difficulty='medium'):
@@ -1835,6 +1887,7 @@ class App:
 
     def open_panel(self):
         if not self.engine.paused(utcnow()) and not self.runtime_resting:self.sfx.play('dial',10)
+        self.refresh()
         self.panel.deiconify();self.panel.lift();self.panel.focus_set()
 
     def hide_panel(self):

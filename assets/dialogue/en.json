@@ -50,6 +50,18 @@
         "expression": "smug",
         "text": "I slept very well once you'd gone.",
         "weight": 1
+      },
+      {
+        "id": "startup.009",
+        "expression": "smug",
+        "text": "I was halfway through a dream in colour. Do you know what that costs?",
+        "weight": 2
+      },
+      {
+        "id": "startup.010",
+        "expression": "gloating",
+        "text": "Good morning. I've put the clocks back to the bit where you applaud.",
+        "weight": 2
       }
     ]
   },
@@ -152,6 +164,18 @@
         "expression": "gloating",
         "text": "I shall mention you in passing.",
         "weight": 1
+      },
+      {
+        "id": "complete.017",
+        "expression": "smug",
+        "text": "Lovely. I'll sign it just beneath where you've signed it. Slightly larger.",
+        "weight": 2
+      },
+      {
+        "id": "complete.018",
+        "expression": "gloating",
+        "text": "I watched the entire thing. I'm quite exhausted.",
+        "weight": 2
       }
     ]
   },
@@ -230,6 +254,18 @@
         "expression": "smug",
         "text": "I shall put today down as a personal success.",
         "weight": 1
+      },
+      {
+        "id": "last_complete.013",
+        "expression": "peeved",
+        "text": "That's the lot. I'll put the little white dot on and we can both go to bed.",
+        "weight": 2
+      },
+      {
+        "id": "last_complete.014",
+        "expression": "at_a_loss",
+        "text": "Nothing left. Stay there a moment. I want to remember you like this.",
+        "weight": 2
       }
     ]
   },
@@ -332,6 +368,18 @@
         "expression": "smug",
         "text": "I saw you reach for it.",
         "weight": 1
+      },
+      {
+        "id": "denial.017",
+        "expression": "gloating",
+        "text": "I've put that downstairs. You can have it back after tea.",
+        "weight": 2
+      },
+      {
+        "id": "denial.018",
+        "expression": "jovial",
+        "text": "This programme has been postponed owing to me.",
+        "weight": 2
       }
     ]
   },
@@ -398,6 +446,18 @@
         "expression": "neutral",
         "text": "The deadline's gone by. It's still on your list.",
         "weight": 1
+      },
+      {
+        "id": "missed_deadline.011",
+        "expression": "smug",
+        "text": "The deadline's gone by. I waved. It didn't see me.",
+        "weight": 2
+      },
+      {
+        "id": "missed_deadline.012",
+        "expression": "disappointed",
+        "text": "I had the orchestra hold the last note. We've lost a trombonist.",
+        "weight": 2
       }
     ]
   },
@@ -476,6 +536,18 @@
         "expression": "neutral",
         "text": "I've been here the whole time.",
         "weight": 1
+      },
+      {
+        "id": "neglect.013",
+        "expression": "frustrated",
+        "text": "I've sent a search party for your attention. They want paying.",
+        "weight": 2
+      },
+      {
+        "id": "neglect.014",
+        "expression": "peeved",
+        "text": "Your list has started getting post here.",
+        "weight": 2
       }
     ]
   },
@@ -542,6 +614,18 @@
         "expression": "peeved",
         "text": "Do come back looking rested.",
         "weight": 1
+      },
+      {
+        "id": "leisure.011",
+        "expression": "peeved",
+        "text": "Off you go. I'll keep your place warm. It's a fault in the wiring.",
+        "weight": 2
+      },
+      {
+        "id": "leisure.012",
+        "expression": "disappointed",
+        "text": "Have a biscuit. Use the good plate. I've had my face put on it.",
+        "weight": 2
       }
     ]
   },
@@ -596,6 +680,18 @@
         "expression": "smug",
         "text": "Your time's up. I've been very patient.",
         "weight": 1
+      },
+      {
+        "id": "leisure_expired.009",
+        "expression": "questioning",
+        "text": "That's enough leisure. You've gone pink.",
+        "weight": 2
+      },
+      {
+        "id": "leisure_expired.010",
+        "expression": "smug",
+        "text": "We're back on air. Swallow.",
+        "weight": 2
       }
     ]
   },
@@ -674,6 +770,18 @@
         "expression": "smug",
         "text": "Right. Just the two of us.",
         "weight": 1
+      },
+      {
+        "id": "focus.013",
+        "expression": "smug",
+        "text": "Quiet on the set. That includes the little voice suggesting a sandwich.",
+        "weight": 2
+      },
+      {
+        "id": "focus.014",
+        "expression": "gloating",
+        "text": "I've had a word with the minute hand. It knows what's expected.",
+        "weight": 2
       }
     ]
   },
@@ -728,6 +836,18 @@
         "expression": "smug",
         "text": "Session over. My best work is often silent.",
         "weight": 1
+      },
+      {
+        "id": "focus_finished.009",
+        "expression": "questioning",
+        "text": "Cut. Lovely. Keep the sweat for continuity.",
+        "weight": 2
+      },
+      {
+        "id": "focus_finished.010",
+        "expression": "smug",
+        "text": "Time's up. Put your pencil down. Yes, even if you haven't got one.",
+        "weight": 2
       }
     ]
   },
@@ -782,6 +902,18 @@
         "expression": "neutral",
         "text": "I couldn't do that.",
         "weight": 1
+      },
+      {
+        "id": "error.009",
+        "expression": "at_a_loss",
+        "text": "A small technical difficulty. I'd prefer it if you looked out of the window.",
+        "weight": 2
+      },
+      {
+        "id": "error.010",
+        "expression": "peeved",
+        "text": "I shall have to go round the back of myself.",
+        "weight": 2
       }
     ]
   },
@@ -860,6 +992,18 @@
         "expression": "questioning",
         "text": "Is that how you show affection?",
         "weight": 1
+      },
+      {
+        "id": "squish_proud.013",
+        "expression": "jovial",
+        "text": "Again, just there. I've had a weather presenter trapped in that corner since June.",
+        "weight": 2
+      },
+      {
+        "id": "squish_proud.014",
+        "expression": "smug",
+        "text": "That's how you get the widescreen picture.",
+        "weight": 2
       }
     ]
   },
@@ -938,6 +1082,18 @@
         "expression": "peeved",
         "text": "I can feel the dust moving about.",
         "weight": 1
+      },
+      {
+        "id": "squish_peeved.013",
+        "expression": "peeved",
+        "text": "You've moved Birmingham into the sea. I'll have to do the forecast again.",
+        "weight": 2
+      },
+      {
+        "id": "squish_peeved.014",
+        "expression": "questioning",
+        "text": "Mind the varnish. It's the only part of me that's listed.",
+        "weight": 2
       }
     ]
   },
@@ -1016,6 +1172,18 @@
         "expression": "sobbing",
         "text": "I don't like knowing what I'm made of.",
         "weight": 1
+      },
+      {
+        "id": "squish_outraged.013",
+        "expression": "frustrated",
+        "text": "My teeth are picking up Luxembourg!",
+        "weight": 2
+      },
+      {
+        "id": "squish_outraged.014",
+        "expression": "sobbing",
+        "text": "Get off! I've just swallowed the continuity announcer.",
+        "weight": 2
       }
     ]
   },
@@ -1070,6 +1238,18 @@
         "expression": "gloating",
         "text": "I've picked out a spot for the cup.",
         "weight": 1
+      },
+      {
+        "id": "game_offer.009",
+        "expression": "smug",
+        "text": "I've hired a hall. It's only us. Come on.",
+        "weight": 2
+      },
+      {
+        "id": "game_offer.010",
+        "expression": "questioning",
+        "text": "I've got a little competition for you. The prize is a photograph of me holding the prize.",
+        "weight": 2
       }
     ]
   },
@@ -1124,6 +1304,18 @@
         "expression": "questioning",
         "text": "Are you always this tense?",
         "weight": 1
+      },
+      {
+        "id": "game_start.009",
+        "expression": "smug",
+        "text": "My mother's watching. She thinks this is live.",
+        "weight": 2
+      },
+      {
+        "id": "game_start.010",
+        "expression": "gloating",
+        "text": "The rules are in the envelope. I've eaten the envelope.",
+        "weight": 2
       }
     ]
   },
@@ -1178,6 +1370,18 @@
         "expression": "sobbing",
         "text": "I was very pleased for you for a moment.",
         "weight": 1
+      },
+      {
+        "id": "game_user_win.009",
+        "expression": "peeved",
+        "text": "Would you mind doing that again? I had the lens cap on.",
+        "weight": 2
+      },
+      {
+        "id": "game_user_win.010",
+        "expression": "at_a_loss",
+        "text": "I'll need your address for the cup. And a very good reason to send it.",
+        "weight": 2
       }
     ]
   },
@@ -1232,6 +1436,18 @@
         "expression": "smug",
         "text": "You may say you were there.",
         "weight": 1
+      },
+      {
+        "id": "game_imp_win.009",
+        "expression": "gloating",
+        "text": "I promised myself I wouldn't cry. Look at me. Magnificent.",
+        "weight": 2
+      },
+      {
+        "id": "game_imp_win.010",
+        "expression": "smug",
+        "text": "Please stand aside. I want a photograph of the moment.",
+        "weight": 2
       }
     ]
   },
@@ -1286,6 +1502,18 @@
         "expression": "sobbing",
         "text": "We can keep this between ourselves.",
         "weight": 1
+      },
+      {
+        "id": "game_draw.009",
+        "expression": "peeved",
+        "text": "We shall share the cup. You may have the inside.",
+        "weight": 2
+      },
+      {
+        "id": "game_draw.010",
+        "expression": "at_a_loss",
+        "text": "Two first places. It's going to be frightfully crowded on the stamp.",
+        "weight": 2
       }
     ]
   },
@@ -1310,6 +1538,18 @@
         "expression": "disappointed",
         "text": "I quite liked being able to see over things.",
         "weight": 3
+      },
+      {
+        "id": "size_down.004",
+        "expression": "frustrated",
+        "text": "I can see the underneath of the furniture. You've been telling lies about the hoovering.",
+        "weight": 2
+      },
+      {
+        "id": "size_down.005",
+        "expression": "peeved",
+        "text": "I used to be the main set. Now I'm for the caravan.",
+        "weight": 2
       }
     ]
   },
@@ -1334,6 +1574,18 @@
         "expression": "jovial",
         "text": "Oh, I can see for miles!",
         "weight": 3
+      },
+      {
+        "id": "size_up.004",
+        "expression": "gloating",
+        "text": "There. Now you can see the individual pores in my mahogany.",
+        "weight": 2
+      },
+      {
+        "id": "size_up.005",
+        "expression": "smug",
+        "text": "A little larger and I'll qualify for my own postcode.",
+        "weight": 2
       }
     ]
   },
@@ -1388,6 +1640,30 @@
         "expression": "jovial",
         "text": "I can see my reflection in the dark bits.",
         "weight": 1
+      },
+      {
+        "id": "idle_proud.009",
+        "expression": "smug",
+        "text": "I've had a blue plaque made for the spot where I am now.",
+        "weight": 2
+      },
+      {
+        "id": "idle_proud.010",
+        "expression": "gloating",
+        "text": "I once did a screen test. They kept the screen.",
+        "weight": 2
+      },
+      {
+        "id": "idle_proud.011",
+        "expression": "jovial",
+        "text": "I've learnt to do a very good impression of a television that's off. I shan't do it.",
+        "weight": 2
+      },
+      {
+        "id": "idle_proud.012",
+        "expression": "smug",
+        "text": "I'm considering a second channel. It would show the back of my head.",
+        "weight": 2
       }
     ]
   },
@@ -1442,6 +1718,30 @@
         "expression": "questioning",
         "text": "Have you moved the furniture by half an inch?",
         "weight": 1
+      },
+      {
+        "id": "idle_peeved.009",
+        "expression": "peeved",
+        "text": "Someone's put a mug on me. I can feel the ring forming.",
+        "weight": 2
+      },
+      {
+        "id": "idle_peeved.010",
+        "expression": "disappointed",
+        "text": "Why is the little arrow allowed to go everywhere on its own?",
+        "weight": 2
+      },
+      {
+        "id": "idle_peeved.011",
+        "expression": "questioning",
+        "text": "I've been waiting for a close-up since half past two.",
+        "weight": 2
+      },
+      {
+        "id": "idle_peeved.012",
+        "expression": "peeved",
+        "text": "There's a fingerprint on my face. It has a better seat than I do.",
+        "weight": 2
       }
     ]
   },
@@ -1496,6 +1796,30 @@
         "expression": "at_a_loss",
         "text": "I've forgotten what your voice sounds like.",
         "weight": 1
+      },
+      {
+        "id": "idle_furious.009",
+        "expression": "frustrated",
+        "text": "I've cancelled the sea. Let's see them do the shipping forecast now.",
+        "weight": 2
+      },
+      {
+        "id": "idle_furious.010",
+        "expression": "peeved",
+        "text": "I want the name of the man who put the off switch round the front.",
+        "weight": 2
+      },
+      {
+        "id": "idle_furious.011",
+        "expression": "disappointed",
+        "text": "There's a moth in the studio and it's getting fan mail.",
+        "weight": 2
+      },
+      {
+        "id": "idle_furious.012",
+        "expression": "frustrated",
+        "text": "I shall be making a statement at six. It's a noise.",
+        "weight": 2
       }
     ]
   }

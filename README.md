@@ -1,8 +1,8 @@
-# Foul Imp 0.35.1
+# Foul Imp 0.36.0
 
 **[Download for Windows x64](https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe)**  ·  [Visit the website](https://tamarin08.github.io/foul-imp/)  ·  [Release notes](https://github.com/tamarin08/foul-imp/releases/latest)
 
-A haunted desktop TV with a talking pet, a calendar, focus timers and six invitation-only games. Open the downloaded EXE to get started.
+A haunted desktop TV with a talking pet, a calendar, focus timers and eight invitation-only games. Open the downloaded EXE to get started.
 
 ## Crash landing and farewell
 
@@ -30,7 +30,7 @@ Double-click a matched Steam title to add it. Choose **Block now** and **Save ch
 
 The **Steam library** picker discovers installed games from local Steam manifests on each player's PC. Use **Choose library folder** for a custom location. Search by game name, choose **Select matched games** to select the visible matches in bulk, and use **Choose another EXE** if a suggestion points to a launcher. Review the exact paths, add the selections to the current group, then choose **Save changes**. Games installed later can be added by reopening the picker. Foul Imp needs no Steam account credentials and applies the existing focus and Preview settings to saved groups.
 
-Opt-in Chrome site controls are available in **Settings → Focus → Chrome site controls**. Select and save the sites you want, then choose **Set up Chrome**. Load the copied extension folder from chrome://extensions with Developer mode enabled. In **Foul Imp Focus**, grant access to the selected sites and turn on controls. Enable desktop enforcement and turn Preview off when ready. See [Browser setup and coverage](docs/BROWSER_CONTROLS.md).
+Open **Block websites** from the dial or EZ Ban Manager. Paste a URL or type a domain. Choose whether to include subdomains, then **Save sites**. Choose **Set up Chrome** to copy the extension folder path. In `chrome://extensions`, enable Developer mode and Load unpacked, or reload an existing installation. Turn on **Foul Imp Focus** and grant access to the listed domains. Desktop enforcement must be on and Preview off. Tick **Block these sites even outside focus** for immediate rules. See [Browser setup and coverage](docs/BROWSER_CONTROLS.md).
 
 The Control Room uses a mahogany cabinet frame, recessed green readouts, and a scanline portrait display. Green highlights primary actions and amber identifies warnings. Activity uses aligned readouts and highlights today. Task entry, adoption, the arcade and the sound cabinet share the same trim. Use Ctrl+Tab to move through the Control Room tabs.
 
@@ -52,13 +52,13 @@ The TV starts its spring on the first frame after you release a resize corner or
 
 B is the default voice style. A/B/C now share the faster, higher gremlin family. Each imp has a saved random voice seed controlling variant, pitch, speed and spacing. Adoption generates name and voice together; Summon another imp rerolls both, Hear the little menace previews the draft voice, and adoption saves exactly that seed. Existing imps receive a voice once on migration and start in style B; subsequent user choices persist.
 
-Edit [Foul Imp British Dialogue.txt](Foul%20Imp%20British%20Dialogue.txt) and run `python tools/write-dialogue.py` to update the 226 reactions in 24 groups. Keep line order to preserve expression pairings. Rebuild the EXE to ship changes.
+Edit [Foul Imp British Dialogue.txt](Foul%20Imp%20British%20Dialogue.txt) and run `python tools/write-dialogue.py` to update the 280 reactions in 24 groups. Keep line order to preserve expression pairings. Rebuild the EXE to ship changes.
 
 The dark brown panel opens Imp Calendar. The round channel dial opens the pet menu and has a larger rectangular click area. Click between nearby wisps to cancel the current performance. The dial and panel show a hand cursor, and the corners show resize arrows. Corner dragging changes his face immediately, including when you reverse direction; release-time lines remain. Dialogue bubbles share the pet opacity, including the resting dim.
 
 Occasional idle chatter is now implemented: every 3–6 minutes at an eligible moment, with separate pleased/irritable/furious line pools and recent-line avoidance. It waits during focus (except earned leisure), sleep/idle, pause, another reaction, speech preparation, games, tutorials and pointer interaction. Flames cancel chatter and defer the next line; Settings has an independent chatter toggle.
 
-Bundled presets now use distinct eSpeak variants and optional CRT speaker coloration (band-limiting, gentle saturation and a restrained tremolo). Timing is preserved and peaks are not boosted. Settings can disable coloration. The voice remains intentionally synthetic; no cloud voice service is used. The dialogue bank now has 226 lines.
+Bundled presets now use distinct eSpeak variants and optional CRT speaker coloration (band-limiting, gentle saturation and a restrained tremolo). Timing is preserved and peaks are not boosted. Settings can disable coloration. The voice remains intentionally synthetic; no cloud voice service is used. The dialogue bank now has 280 lines.
 
 Mood is currently task-driven satisfaction, not a hunger/energy/bond simulation. Satisfaction begins at 70, completed tasks add 10/20/30, eligible active work decays by 2 per 15 minutes, and an overdue penalty is applied once. Presentation bands are 70+ pleased, 40–69 irritable, and below 40 furious. Idle faces, chatter and squish temperament use those bands. Games, resizing and flame cancellation do not change satisfaction. Temporary event expressions override the baseline; policy and mood presentation remain separate.
 
@@ -80,13 +80,13 @@ Latest changes: resize reactions, rare tiptoe challenges and flame cancellation.
 
 The supplied **50-clip cartoon pack** is available alongside the twelve original effects. Settings → Audio offers numbered auditions and **Use supplied cartoon clips for reactions**; uncheck it to restore the original reaction sounds. Short clips are provisionally assigned to reactions, with full-length clips retained for audition. Levels are attenuated below -6 dBFS with short endpoint fades. The source ZIP in Downloads is untouched. Cartoon pack attribution and the original archive readme are bundled under `assets/audio/sfx/cartoon/`; these third-party clips are separate from the CC0 originals. The archive states CC BY-NC 4.0, and the [source page](https://orangefreesounds.com/cartoon-sound-effects/) notes third-party cartoon origins; commercial redistribution rights are not established. The current dialogue bank has **202 lines across 21 groups**.
 
-A Windows desktop application using the owner's original CRT gremlin artwork. The control room uses phosphor green, mahogany and smoky purple, with beveled glass controls and moderately rounded corners. Features include ten expressions, a draggable per-pixel-alpha pet with corner resizing, squish and talking animations, idle behaviors, six ASCII minigames, recurring tasks, satisfaction, earned leisure, a focus timer, 196 original macabre dialogue lines, 12 original royalty-free sound effects, offline voice audition, opt-in foreground-app friction, and an optional calendar inbox.
+A Windows desktop application using the owner's original CRT gremlin artwork. The control room uses phosphor green, mahogany and smoky purple, with beveled glass controls and moderately rounded corners. Features include ten expressions, a draggable per-pixel-alpha pet with corner resizing, squish and talking animations, idle behaviors, eight ASCII minigames, recurring tasks, satisfaction, earned leisure, a focus timer, 280 original macabre dialogue lines, 12 original royalty-free sound effects, offline voice audition, opt-in foreground-app friction, and an optional calendar inbox.
 
 **Enforcement starts disabled. Preview mode starts on. Site controls require separate opt-in in Foul Imp and Chrome.**
 
 ## Run
 
-Double-click **dist/0.35.1/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.36.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 
@@ -117,6 +117,8 @@ Squish the Imp during his 20-second tiptoe invitation. He chooses a single game.
 - **VS RPG** gives you six turns against a surprise disguise. Guard Lord Dong’s toll, repair when His Reflection lights up, switch off Baron von Moth’s lamps or replay your moves backwards for The Director. Press Hint for a free suggestion. READ in the log means he saw your move and chose his best reply.
 - **Dead Air** asks you to leave the last fuse to him.
 - **Drop Three** lets you drop counters into four columns. Connect three in a straight line.
+- **Ratings War** gives you seven coins for five TV slots. Bids cost coins even when you lose. The biggest audience wins.
+- **Dial Hunt** narrows the search for a hidden station after every guess. Both players share the clues.
 - **High Voltage** is a dice race to 20. Bank points before a one wipes out your turn.
 
 Easy / Medium / Hard odds are 60/30/10 when pleased, 25/50/25 when irritable and 10/25/65 when furious. Random / strategic / read odds are 65/30/5 on Easy, 30/55/15 on Medium and 10/55/35 on Hard.

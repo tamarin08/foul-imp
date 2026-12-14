@@ -50,3 +50,22 @@ class InvitationGames(unittest.TestCase):
                 before=game.ascii()
                 game.play(0)
                 self.assertEqual(game.ascii(),before)
+
+    def test_new_invitation_games(self):
+        from foul_imp.minigames import make_game
+        for seed in range(100):
+            game=make_game('ratings',random.Random(seed))
+            for _ in range(5):
+                game.play(min(game.coins,2))
+                self.assertGreaterEqual(min(game.bank,game.coins),0)
+            self.assertNotEqual(game.status,'playing')
+            self.assertLessEqual(game.you+game.imp,15)
+            game=make_game('dial',random.Random(seed))
+            for _ in range(10):
+                if game.status!='playing':break
+                self.assertTrue(game.low<=game.station<=game.high)
+                game.play(seed%3)
+            self.assertIn(game.status,('won','lost'))
+            before=game.ascii()
+            game.play(1)
+            self.assertEqual(game.ascii(),before)

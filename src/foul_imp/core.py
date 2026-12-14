@@ -11,7 +11,7 @@ from .sound_rules import EVENT_SOUNDS,SOUND_IDS
 from .identity import ImpIdentity
 from .pet_life import PetLife
 from .activity import validate_focus_history, record_focus
-from .browser_control import TARGETS as BROWSER_TARGETS
+from .browser_control import valid_sites
 
 UTC = timezone.utc
 REWARDS = {'small': (10, 5), 'medium': (20, 15), 'large': (30, 30)}
@@ -104,6 +104,7 @@ class Settings:
     enabled: bool = False
     preview_only: bool = True
     block_apps_now: bool = False
+    browser_now: bool = False
     mode: str = 'balanced'
     targets: list[str] = field(default_factory=list)
     app_groups: list[AppGroup] = field(default_factory=list)
@@ -192,7 +193,7 @@ class State:
         if len({group.name.strip().casefold() for group in settings.app_groups})!=len(groups):
             raise ValueError('Duplicate app group names')
         sites = settings.browser_targets
-        if not isinstance(sites,list) or len(sites)>len(BROWSER_TARGETS) or any(not isinstance(site,str) or site not in BROWSER_TARGETS for site in sites) or len(set(sites))!=len(sites):
+        if not valid_sites(sites):
             raise ValueError('Invalid browser targets')
         if not isinstance(settings.sound_overrides,dict) or len(settings.sound_overrides)>len(EVENT_SOUNDS):raise ValueError('Invalid reaction sounds')
         for event,sound in settings.sound_overrides.items():
@@ -215,7 +216,7 @@ class State:
         for key, low, high in [('satisfaction', 0, 100), ('credits', 0, 120), ('completed_count', 0, 10000000)]:
             if type(getattr(s, key)) is not int or not low <= getattr(s, key) <= high:
                 raise ValueError(f'Invalid {key}')
-        for name in ['enabled', 'preview_only', 'block_apps_now', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites','idle_chatter','tv_voice','dialogue_follows_opacity']:
+        for name in ['enabled', 'preview_only', 'block_apps_now', 'browser_now', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites','idle_chatter','tv_voice','dialogue_follows_opacity']:
             if type(getattr(settings, name)) is not bool:
                 raise ValueError('Invalid settings boolean')
         for name, lo, hi in [('volume',0,100),('sfx_volume',0,100),

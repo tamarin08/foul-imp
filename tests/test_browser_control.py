@@ -9,7 +9,7 @@ import time
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from foul_imp.browser_control import BrowserPublisher, ORIGIN, read_policy, write_json
+from foul_imp.browser_control import site_from_input, valid_sites, BrowserPublisher, ORIGIN, read_policy, write_json
 from foul_imp.core import Engine, State, stamp
 from foul_imp.native_browser import serve
 
@@ -60,7 +60,7 @@ class BrowserControls(unittest.TestCase):
             serve(packet({'command':'policy'}),out,path,ORIGIN)
             self.assertEqual(json.loads(out.getvalue()[4:]),{'policy':value})
             self.assertIsNone(read_policy(path/'policy.json',now+45000))
-            value['targets']=['example.com']
+            value['targets']=['*.com']
             write_json(path/'policy.json',value)
             self.assertIsNone(read_policy(path/'policy.json',now))
 
@@ -71,3 +71,37 @@ class BrowserControls(unittest.TestCase):
         raw['settings']['browser_targets']=['https://youtube.com']
         with self.assertRaises(ValueError):
             State.from_dict(raw)
+
+    def test_web_input_discards_paths_and_rejects_arbitrary_patterns(self):
+        self.assertEqual(site_from_input('https://Example.org/watch?q=private#top'),'example.org')
+        self.assertEqual(site_from_input('Bücher.de'),'xn--bcher-kva.de')
+        for bad in ['*.com','localhost','*','https://one.com@two.net','file:///tmp','127.0.0.1','abc.*.org','example.com:789']:
+            with self.assertRaises(ValueError):site_from_input(bad)
+        self.assertFalse(valid_sites(['example.org']*2))
+        self.assertFalse(valid_sites([str(i)+'.org' for i in range(101)]))
+
+    def test_website_override_separate_from_apps_and_pauses(self):
+        state=State()
+        s=state.settings
+        s.browser_now=True
+        s.browser_targets=['example.net','*.example.net']
+        s.enabled=True
+        engine=Engine(state)
+        now=datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as folder:
+            pub=BrowserPublisher(Path(folder))
+            def check(awake=True):
+                pub.update(engine,now,now,awake)
+                data=read_policy(pub.path,int(time.time()*1000))
+                self.assertCountEqual(data['requested'],s.browser_targets)
+                return data['targets']
+            self.assertEqual(check(),[])
+            s.preview_only=False
+            self.assertCountEqual(check(),s.browser_targets)
+            self.assertEqual(engine.policy(now,now).action,'allow')
+            self.assertEqual(check(False),[])
+            state.pause_until=stamp(now+timedelta(minutes=5))
+            self.assertEqual(check(),[])
+            state.pause_until=None
+            s.enabled=False
+            self.assertEqual(check(),[])

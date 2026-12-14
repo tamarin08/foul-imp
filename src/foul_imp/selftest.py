@@ -316,6 +316,17 @@ def run(report_path):
             report['checks'].append('EZ Ban Manager button clicks save Block now and Off without a focus task')
             report['checks'].append('EZ Ban Manager scans a disposable Steam library, adds multiple matched games and saves the reviewed group')
             report['checks'].append('Tray commands open quick task and EZ Ban Manager with the Control Room closed')
+            app.open_browser_controls()
+            site_window=app.browser_window
+            controls=list(site_window.winfo_children())
+            for control in controls:controls.extend(control.winfo_children())
+            site_entry=next(c for c in controls if c.winfo_class()=='TEntry')
+            site_entry.insert(0,'https://Example.org/news?discard=1')
+            next(c for c in controls if getattr(c,'caption','')=='Save sites').invoke()
+            assert app.store.load().settings.browser_targets==['example.org','*.example.org']
+            site_window.destroy()
+            app.state.settings.browser_targets=[]
+            report['checks'].append('Custom website entry saves only the domain and optional subdomains')
             task=app.engine.add_task('Isolated packaged runtime check',repeat='daily')
             app.engine.start_focus(task.id,25)
             now=utcnow();local=now.astimezone()
@@ -389,16 +400,17 @@ def run(report_path):
             assert app.state.arcade.played==2 and app.state.arcade.draws==1
             assert app.state.credits==credits and app.state.satisfaction==satisfaction
             report['checks'].append('Both ASCII games, Snake start/pause/finish timer cleanup and cosmetic draw results')
-            for kind in ('rpg','fuses','drop','volts'):
+            for kind in ('rpg','fuses','drop','volts','ratings','dial'):
                 invite(kind)
                 duel=app.arcade_window
                 if kind=='rpg':
                     assert duel.game.boss in range(4) and duel.game.hint()
+                if kind=="dial":duel.game.station=99;duel.game.rng.choice=lambda probes:probes[0]
                 duel.throw(0)
                 assert duel.game.history
                 duel.close()
             assert app.state.arcade.played==2
-            report['checks'].append('Midnight Matinee and three bonus games accept input without scoring unfinished matches')
+            report['checks'].append('Midnight Matinee and five bonus games accept input without scoring unfinished matches')
             app.open_sound_cabinet();cabinet=app.sound_cabinet
             cabinet.event.set('complete');cabinet.catalog.selection_clear(0,'end');cabinet.catalog.selection_set(cabinet.names.index('cartoon_13'));cabinet.assign();cabinet.close()
             assert app.sfx.resolve('complete')=='cartoon_13'

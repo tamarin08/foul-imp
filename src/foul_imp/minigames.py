@@ -2,9 +2,9 @@
 from dataclasses import dataclass
 import random
 import uuid
-from .duels import BossDuel,DeadAir,DropThree,HighVoltage
+from .duels import BossDuel,DeadAir,DropThree,HighVoltage,RatingsWar,DialHunt
 
-GAME_NAMES={'rps':'Rock / Paper / Scissors','snake':'Snake: Graveyard Duel','rpg':'VS RPG','fuses':'Dead Air','drop':'Drop Three','volts':'High Voltage'}
+GAME_NAMES={'rps':'Rock / Paper / Scissors','snake':'Snake: Graveyard Duel','rpg':'VS RPG','fuses':'Dead Air','drop':'Drop Three','volts':'High Voltage','ratings':'Ratings War','dial':'Dial Hunt'}
 
 
 @dataclass
@@ -141,6 +141,8 @@ class SnakeVersus:
 
 
 def make_game(kind,rng=None,*,satisfaction=70,boss=None):
+    if kind=='ratings':return RatingsWar(rng)
+    if kind=='dial':return DialHunt(rng)
     if kind=='drop':return DropThree(rng)
     if kind=='volts':return HighVoltage(rng)
     if kind=='rpg':return BossDuel(rng,satisfaction,boss)

@@ -18,6 +18,7 @@ function enqueue(action) {
 
 async function replaceRules(rules) {
   const existing = await chrome.declarativeNetRequest.getSessionRules();
+  if (JSON.stringify(existing) === JSON.stringify(rules)) return;
   await chrome.declarativeNetRequest.updateSessionRules({
     removeRuleIds: existing.map(rule => rule.id), addRules: rules,
   });
@@ -36,10 +37,11 @@ async function apply(policy, connection) {
     return;
   }
   revision = policy.revision;
-  const permitted = [];
-  for (const site of policy.targets) {
-    if (await chrome.permissions.contains({origins: [originPattern(site)]})) permitted.push(site);
-  }
+  const requested = policy.requested ?? policy.targets;
+  const grants = await Promise.all(requested.map(site =>
+    chrome.permissions.contains({origins: [originPattern(site)]})));
+  const allowed = new Set(requested.filter((_, i) => grants[i]));
+  const permitted = policy.targets.filter(site => allowed.has(site));
   const {enabled} = await chrome.storage.local.get('enabled');
   if (!enabled || connection !== port || policy.expires <= Date.now()) {
     await removeRules('Policy expired');
@@ -49,8 +51,8 @@ async function apply(policy, connection) {
   clearTimeout(expiry);
   expiry = setTimeout(() => enqueue(() => removeRules('Policy expired')), Math.max(0, policy.expires-Date.now()));
   await chrome.storage.session.set({status: {
-    reason: permitted.length < policy.targets.length ? 'Grant site access from this menu' : policy.reason,
-    targets: permitted, requested: policy.targets, connected: true,
+    reason: allowed.size < requested.length ? 'Grant site access from this menu' : policy.reason,
+    targets: permitted, requested, connected: true,
   }});
 }
 

@@ -7,6 +7,8 @@ There you are. I've been saving up things to say.
 I shall have the usual corner.
 Have you told anyone about me yet?
 I slept very well once you'd gone.
+I was halfway through a dream in colour. Do you know what that costs?
+Good morning. I've put the clocks back to the bit where you applaud.
 
 [complete]
 I knew my presence would help.
@@ -25,6 +27,8 @@ Do another. I like the little tick.
 I'm getting quite good at having you here.
 Right. On to the next one.
 I shall mention you in passing.
+Lovely. I'll sign it just beneath where you've signed it. Slightly larger.
+I watched the entire thing. I'm quite exhausted.
 
 [last_complete]
 You've finished. What am I to do with the rest of the day?
@@ -39,6 +43,8 @@ I suppose you'll be wanting the desk back.
 I wasn't ready for you to finish.
 Is this where we say goodnight?
 I shall put today down as a personal success.
+That's the lot. I'll put the little white dot on and we can both go to bed.
+Nothing left. Stay there a moment. I want to remember you like this.
 
 [denial]
 I've put that away for you.
@@ -57,6 +63,8 @@ It can sit there until we're finished.
 I rather like being in charge of the door.
 Off it goes.
 I saw you reach for it.
+I've put that downstairs. You can have it back after tea.
+This programme has been postponed owing to me.
 
 [missed_deadline]
 We're past the deadline. I'll stay while you finish.
@@ -69,6 +77,8 @@ We're late. I should have made more of a fuss.
 That's past due. I'll keep you company.
 We've missed the time. Can we do it now?
 The deadline's gone by. It's still on your list.
+The deadline's gone by. I waved. It didn't see me.
+I had the orchestra hold the last note. We've lost a trombonist.
 
 [neglect]
 I have been sitting here in full view.
@@ -83,6 +93,8 @@ Have you been spending time with the radio?
 I refuse to compete with a telephone.
 I've had to admire myself.
 I've been here the whole time.
+I've sent a search party for your attention. They want paying.
+Your list has started getting post here.
 
 [leisure]
 Very well. Have your break.
@@ -95,6 +107,8 @@ You needn't take the whole allowance.
 It's rather quiet when you stop.
 I've arranged a little interval.
 Do come back looking rested.
+Off you go. I'll keep your place warm. It's a fault in the wiring.
+Have a biscuit. Use the good plate. I've had my face put on it.
 
 [leisure_expired]
 Break's over. Shall we carry on?
@@ -105,6 +119,8 @@ That's your break over. I missed the typing.
 Time to start again.
 Break's finished. Are you coming?
 Your time's up. I've been very patient.
+That's enough leisure. You've gone pink.
+We're back on air. Swallow.
 
 [focus]
 I'll sit perfectly still.
@@ -119,6 +135,8 @@ I can be remarkably discreet.
 Shall I keep an eye on the door?
 I've cleared my entire schedule for this.
 Right. Just the two of us.
+Quiet on the set. That includes the little voice suggesting a sandwich.
+I've had a word with the minute hand. It knows what's expected.
 
 [focus_finished]
 Time's up. How did we get on?
@@ -129,6 +147,8 @@ Was that the whole session already?
 Your focus time has ended.
 That's time. Shall we stretch?
 Session over. My best work is often silent.
+Cut. Lovely. Keep the sweat for continuity.
+Time's up. Put your pencil down. Yes, even if you haven't got one.
 
 [error]
 Oh. That wasn't meant to happen.
@@ -139,6 +159,8 @@ I was certain I knew how to do that.
 I've got something wrong.
 It hasn't worked. Please try again.
 I couldn't do that.
+A small technical difficulty. I'd prefer it if you looked out of the window.
+I shall have to go round the back of myself.
 
 [squish_proud]
 Oh, do the other side.
@@ -153,6 +175,8 @@ I can feel that in both aerials.
 I do polish up beautifully.
 Again, while I'm still warm.
 Is that how you show affection?
+Again, just there. I've had a weather presenter trapped in that corner since June.
+That's how you get the widescreen picture.
 
 [squish_peeved]
 I was using that space.
@@ -167,6 +191,8 @@ Oh. Everything went sideways.
 Mind the varnish.
 Have you washed your hands?
 I can feel the dust moving about.
+You've moved Birmingham into the sea. I'll have to do the forecast again.
+Mind the varnish. It's the only part of me that's listed.
 
 [squish_outraged]
 There are organs in there!
@@ -181,6 +207,8 @@ My picture's gone round the corner!
 I saw the inside of my face.
 Leave my corners alone!
 I don't like knowing what I'm made of.
+My teeth are picking up Luxembourg!
+Get off! I've just swallowed the continuity announcer.
 
 [game_offer]
 I've been practising whilst you were out.
@@ -191,6 +219,8 @@ Play me. I'll let you sit down.
 Do you remember how to play?
 I feel unusually sporting.
 I've picked out a spot for the cup.
+I've hired a hall. It's only us. Come on.
+I've got a little competition for you. The prize is a photograph of me holding the prize.
 
 [game_start]
 I'll give you a moment to compose yourself.
@@ -201,6 +231,8 @@ Oh, this is my favourite bit.
 I'll try to make it last.
 I shall be watching your hands.
 Are you always this tense?
+My mother's watching. She thinks this is live.
+The rules are in the envelope. I've eaten the envelope.
 
 [game_user_win]
 I misunderstood the objective.
@@ -211,6 +243,8 @@ You needn't tell anybody.
 How long have you been able to do that?
 I'll have the result put in a drawer.
 I was very pleased for you for a moment.
+Would you mind doing that again? I had the lens cap on.
+I'll need your address for the cup. And a very good reason to send it.
 
 [game_imp_win]
 Stand there a moment. I want to remember this.
@@ -221,6 +255,8 @@ That was the bit I practised.
 I've never liked you more than I do just now.
 I think I'll wear something special tomorrow.
 You may say you were there.
+I promised myself I wouldn't cry. Look at me. Magnificent.
+Please stand aside. I want a photograph of the moment.
 
 [game_draw]
 I don't care for sharing.
@@ -231,16 +267,22 @@ Does that make us equally gifted?
 I want a proper result!
 I'll allow your name beneath mine.
 We can keep this between ourselves.
+We shall share the cup. You may have the inside.
+Two first places. It's going to be frightfully crowded on the stamp.
 
 [size_down]
 I can feel the ceiling!
 My feet are in the way now.
 I quite liked being able to see over things.
+I can see the underneath of the furniture. You've been telling lies about the hoovering.
+I used to be the main set. Now I'm for the caravan.
 
 [size_up]
 There. That's more like my actual size.
 I look rather well at this distance.
 Oh, I can see for miles!
+There. Now you can see the individual pores in my mahogany.
+A little larger and I'll qualify for my own postcode.
 
 [idle_proud]
 I think the printer's afraid of me.
@@ -251,6 +293,10 @@ Would a little brass plate be terribly expensive?
 I ought to be visible from the drive.
 I've been invited to stay indefinitely.
 I can see my reflection in the dark bits.
+I've had a blue plaque made for the spot where I am now.
+I once did a screen test. They kept the screen.
+I've learnt to do a very good impression of a television that's off. I shan't do it.
+I'm considering a second channel. It would show the back of my head.
 
 [idle_peeved]
 There's a draught round the back.
@@ -261,6 +307,10 @@ The clock gets an extraordinary amount of attention.
 Nobody's asked what I'd like for my birthday.
 I don't care for this angle.
 Have you moved the furniture by half an inch?
+Someone's put a mug on me. I can feel the ring forming.
+Why is the little arrow allowed to go everywhere on its own?
+I've been waiting for a close-up since half past two.
+There's a fingerprint on my face. It has a better seat than I do.
 
 [idle_furious]
 I want that clock taken down!
@@ -271,3 +321,7 @@ I shall be facing the wall by choice.
 I'm beginning to think the silence is deliberate.
 I've been left on display like a sample.
 I've forgotten what your voice sounds like.
+I've cancelled the sea. Let's see them do the shipping forecast now.
+I want the name of the man who put the off switch round the front.
+There's a moth in the studio and it's getting fan mail.
+I shall be making a statement at six. It's a noise.

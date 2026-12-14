@@ -1,6 +1,6 @@
 """ASCII arcade in an ordinary local app window, with keyboard and button controls."""
 import tkinter as tk
-from .duels import BossDuel, DeadAir, DropThree, HighVoltage
+from .duels import BossDuel, DialHunt
 from .minigames import RockPaperScissors,SnakeVersus
 from .theme import BG,PHOSPHOR,PURPLE,TEXT,SCREEN,RIM,MONO,GlassButton,title_strip
 
@@ -18,16 +18,19 @@ class ArcadeWindow(tk.Toplevel):
         title_strip(self,game.name if isinstance(game,BossDuel) else game.name.title())
         tk.Label(self,text=game.instructions,bg=BG,fg=PURPLE,font=('Segoe UI',12),wraplength=650,padx=16,pady=8).pack(fill='x')
         self.screen=tk.Text(self,height=23,width=58,bg=SCREEN,fg=PHOSPHOR,font=(MONO,12),borderwidth=0,highlightthickness=1,highlightbackground=RIM,padx=16,pady=12,wrap='none',takefocus=False)
-        if isinstance(game,(BossDuel,DeadAir,DropThree,HighVoltage)):
+        if not isinstance(game,(RockPaperScissors,SnakeVersus)):
             self.screen.configure(height=1,width=1,font=(MONO,-17),pady=8)
             self.screen.bind('<Configure>',self.fit_text)
         self.screen.pack(fill='both',expand=True,padx=16,pady=6)
         self.message=tk.Label(self,text='',bg=BG,fg=TEXT,font=('Segoe UI',12),wraplength=650,padx=16,pady=8)
         self.message.pack(fill='x')
         controls=tk.Frame(self,bg=BG);controls.pack(pady=10)
-        if isinstance(game,(BossDuel,DeadAir,DropThree,HighVoltage)):
+        if not isinstance(game,(RockPaperScissors,SnakeVersus)):
+            self.choice_buttons=[]
             for index,choice in enumerate(game.choices):
-                GlassButton(controls,f'{index+1}  {choice}',lambda i=index:self.throw(i)).pack(side='left',padx=4)
+                key=GlassButton(controls,f'{index+1}  {choice}',lambda i=index:self.throw(i))
+                key.pack(side='left',padx=4)
+                self.choice_buttons.append(key)
                 self.bind(str(index+1),lambda event,i=index:self.throw(i))
             self.focus_job=self.after_idle(self.focus_set)
         elif isinstance(game,RockPaperScissors):
@@ -100,6 +103,9 @@ class ArcadeWindow(tk.Toplevel):
         else:self.running=False;self.pause_button.set_text('Round over')
 
     def render(self):
+        if isinstance(self.game,DialHunt):
+            for i,button in enumerate(self.choice_buttons):
+                button.set_text(f'{i+1}  {self.game.choices[i]}')
         self.screen.configure(state='normal');self.screen.delete('1.0','end');self.screen.insert('1.0',self.game.ascii());self.screen.configure(state='disabled')
         if isinstance(self.game,BossDuel):
             self.screen.tag_configure('cue',foreground='#ffce80')

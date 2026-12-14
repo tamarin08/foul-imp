@@ -12,7 +12,7 @@ from .theme import BG, PANEL, TEXT, PHOSPHOR, PURPLE, GlassButton, readable_cont
 
 
 class BanManager(tk.Toplevel):
-    def __init__(self,parent,settings,on_save,foreground,icon,*,practice=False):
+    def __init__(self,parent,settings,on_save,foreground,icon,*,practice=False,websites=None):
         super().__init__(parent)
         self.title('EZ Ban Manager')
         self.configure(bg=BG)
@@ -98,6 +98,8 @@ class BanManager(tk.Toplevel):
         actions.pack(side='bottom',before=columns,fill='x')
         ttk.Button(actions,text='Save changes',command=self.save,style='Action.Readable.TButton').pack(side='right')
         ttk.Button(actions,text='Cancel',command=self.close,style='Readable.TButton').pack(side='right',padx=8)
+        if websites:
+            ttk.Button(actions,text='Block websites…',command=websites,style='Readable.TButton').pack(side='left')
         if not practice:
             self.initial_rule=('Off' if not settings.enabled else 'Preview' if settings.preview_only
                                else 'Block now' if settings.block_apps_now else 'Focus rules')
