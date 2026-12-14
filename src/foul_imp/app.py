@@ -388,6 +388,8 @@ class App:
         self.enabled=tk.BooleanVar(value=s.enabled);self.preview=tk.BooleanVar(value=s.preview_only)
         ttk.Checkbutton(a,text='Enable enforcement for my selected apps',variable=self.enabled,command=self.apply_settings).pack(anchor='w')
         ttk.Checkbutton(a,text='Preview only (detect, never minimize)',variable=self.preview,command=self.apply_settings).pack(anchor='w')
+        self.block_now=tk.BooleanVar(value=s.block_apps_now)
+        ttk.Checkbutton(a,text='Block selected apps even outside focus',variable=self.block_now,command=self.apply_settings).pack(anchor='w')
         row=tk.Frame(a,bg=BG);row.pack(fill='x',pady=8)
         self.label(row,'Mode').pack(side='left',padx=(0,12));self.mode=tk.StringVar(value=s.mode)
         ttk.Combobox(row,textvariable=self.mode,values=['gentle','balanced','strict'],state='readonly',width=14).pack(side='left')
@@ -804,7 +806,7 @@ class App:
         if not hasattr(self,'sprite_size'):return
         def apply():
             s=self.state.settings
-            changes=dict(enabled=self.enabled.get(),preview_only=self.preview.get(),mode=self.mode.get(),warn_below=int(self.threshold_vars[0].get()),restrict_below=int(self.threshold_vars[1].get()),release_at=int(self.threshold_vars[2].get()),sound=self.sound.get(),voice_preset=self.voice_preset.get(),voice_engine=self.voice_engine.get(),espeak_path=self.espeak_path.get().strip(),volume=self.volume.get(),topmost=self.topmost.get(),sprite_size=int(self.sprite_size.get()),reduce_motion=self.reduced.get())
+            changes=dict(enabled=self.enabled.get(),preview_only=self.preview.get(),block_apps_now=self.block_now.get(),mode=self.mode.get(),warn_below=int(self.threshold_vars[0].get()),restrict_below=int(self.threshold_vars[1].get()),release_at=int(self.threshold_vars[2].get()),sound=self.sound.get(),voice_preset=self.voice_preset.get(),voice_engine=self.voice_engine.get(),espeak_path=self.espeak_path.get().strip(),volume=self.volume.get(),topmost=self.topmost.get(),sprite_size=int(self.sprite_size.get()),reduce_motion=self.reduced.get())
             changes.update(sfx_enabled=self.sfx_enabled.get(),sfx_volume=self.sfx_volume.get(),cartoon_sfx=self.cartoon_sfx.get(),tv_voice=self.tv_voice.get())
             changes.update(pet_behaviors=self.pet_behaviors.get(),arcade_invites=self.arcade_invites.get(),idle_chatter=self.idle_chatter.get(),challenge_interval_minutes=int(self.challenge_interval.get()))
             raw=self.state.to_dict();raw['settings'].update(changes);State.from_dict(raw)
@@ -828,15 +830,32 @@ class App:
 
     def open_ban_manager(self):
         if self.ban_manager is not None and self.ban_manager.winfo_exists():
-            self.ban_manager.lift()
+            dialog=self.ban_manager
+            if dialog.picker is not None and dialog.picker.winfo_exists():dialog=dialog.picker
+            dialog.deiconify()
+            dialog.lift()
+            dialog.focus_force()
             return
         self.ban_manager=BanManager(self.root,self.state.settings,self.save_app_groups,self.adapter.foreground,ROOT/'assets/icon/foul-imp.ico')
 
-    def save_app_groups(self,paths,groups):
+    def save_app_groups(self,paths,groups,rule=None):
         raw=self.state.to_dict()
         raw['settings'].update(targets=list(paths),app_groups=[asdict(group) for group in groups])
+        if rule is not None:
+            raw['settings'].update(enabled=rule!='Off',preview_only=rule in ('Off','Preview'),
+                                   block_apps_now=rule=='Block now')
         candidate=State.from_dict(raw)
+        if rule=='Block now' and not candidate.settings.selected_apps():
+            raise ValueError('Add an app to Ungrouped or enable a group first.')
         self.store.save(candidate)
+        settings=self.state.settings
+        if rule is not None:
+            settings.enabled=candidate.settings.enabled
+            settings.preview_only=candidate.settings.preview_only
+            settings.block_apps_now=candidate.settings.block_apps_now
+            self.enabled.set(settings.enabled)
+            self.preview.set(settings.preview_only)
+            self.block_now.set(settings.block_apps_now)
         self.state.settings.targets=candidate.settings.targets
         self.state.settings.app_groups=candidate.settings.app_groups
         self.status_text='App groups saved.'
@@ -1145,6 +1164,8 @@ class App:
         prefix='PREVIEW' if s.settings.enabled and s.settings.preview_only else 'LIVE' if s.settings.enabled else 'OFF'
         if s.settings.enabled:self.block_off.pack(side='right',padx=5)
         else:self.block_off.pack_forget()
+        if s.settings.block_apps_now and s.settings.selected_apps():
+            decision=self.engine.policy(now,local,next(iter(s.settings.selected_apps())),self.adapter.available)
         self.policy_label.configure(text=f'{prefix}  ·  {decision.reason}' if s.settings.enabled else 'App blocking is off',fg=AMBER if decision.action in {'restrict','warn'} else MINT)
         self.coverage_label.configure(text=f'{len(s.settings.selected_apps())} selected apps  ·  {sum(group.enabled for group in s.settings.app_groups)} enabled groups  ·  {len(s.settings.browser_targets)} site patterns')
         selection=self.tree.selection();existing=set(self.tree.get_children());wanted=set()
@@ -1841,7 +1862,7 @@ class App:
         self.update_browser_policy(force_allow=True)
         if self.arcade_window is not None:self.arcade_window.close()
         if self.welcome_job:self.root.after_cancel(self.welcome_job);self.welcome_job=None
-        self.shutting_down=True;self.state.settings.enabled=False;self.stop_audio();self.notification_mix.close();self.sfx.close();self.tray.close();self.pet_layer.close();self.persist();self.root.destroy()
+        self.shutting_down=True;self.stop_audio();self.notification_mix.close();self.sfx.close();self.tray.close();self.pet_layer.close();self.persist();self.root.destroy()
 
     def run(self):
         self.notification_mix.warm()

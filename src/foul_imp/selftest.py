@@ -290,8 +290,30 @@ def run(report_path):
             picker.add()
             manager.add_paths([binaries[0].upper(),r'C:\Windows\Tool.exe'])
             assert manager.paths()==binaries and not app.state.settings.app_groups
-            manager.save()
+            def click_control(parent,label):
+                widgets=list(parent.winfo_children())
+                parent.update()
+                for widget in widgets:
+                    widgets.extend(widget.winfo_children())
+                    if 'text' in widget.keys() and widget.cget('text')==label:
+                        assert widget.winfo_ismapped(),label
+                        for event in ('<Enter>','<ButtonPress-1>','<ButtonRelease-1>'):
+                            widget.event_generate(event,x=6,y=6)
+                        return
+                raise AssertionError(label)
+            click_control(manager,'Block now')
+            assert manager.rule.get()=='Block now'
+            click_control(manager,'Save changes')
             assert len(app.state.settings.selected_apps())==2
+            assert app.store.load().settings.block_apps_now and app.enabled.get() and not app.preview.get()
+            now=utcnow()
+            assert app.engine.policy(now,now,binaries[0]).action=='restrict'
+            assert app.engine.policy(now,now).action=='allow'
+            app.open_ban_manager()
+            click_control(app.ban_manager,'Off')
+            click_control(app.ban_manager,'Save changes')
+            assert not app.enabled.get() and not app.state.settings.block_apps_now
+            report['checks'].append('EZ Ban Manager button clicks save Block now and Off without a focus task')
             report['checks'].append('EZ Ban Manager scans a disposable Steam library, adds multiple matched games and saves the reviewed group')
             report['checks'].append('Tray commands open quick task and EZ Ban Manager with the Control Room closed')
             task=app.engine.add_task('Isolated packaged runtime check',repeat='daily')

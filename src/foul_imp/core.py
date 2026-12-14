@@ -103,6 +103,7 @@ class Settings:
     browser_targets: list[str] = field(default_factory=list)
     enabled: bool = False
     preview_only: bool = True
+    block_apps_now: bool = False
     mode: str = 'balanced'
     targets: list[str] = field(default_factory=list)
     app_groups: list[AppGroup] = field(default_factory=list)
@@ -214,7 +215,7 @@ class State:
         for key, low, high in [('satisfaction', 0, 100), ('credits', 0, 120), ('completed_count', 0, 10000000)]:
             if type(getattr(s, key)) is not int or not low <= getattr(s, key) <= high:
                 raise ValueError(f'Invalid {key}')
-        for name in ['enabled', 'preview_only', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites','idle_chatter','tv_voice','dialogue_follows_opacity']:
+        for name in ['enabled', 'preview_only', 'block_apps_now', 'topmost', 'sound','sfx_enabled', 'cartoon_sfx', 'reduce_motion','calendar_auto_sync','pet_behaviors','arcade_invites','idle_chatter','tv_voice','dialogue_follows_opacity']:
             if type(getattr(settings, name)) is not bool:
                 raise ValueError('Invalid settings boolean')
         for name, lo, hi in [('volume',0,100),('sfx_volume',0,100),
@@ -315,6 +316,8 @@ class Engine:
         if target is not None and (protected(target) or exact_path(target) not in cfg.selected_apps()):
             return Decision('allow','Unselected or protected application')
         if self.leisure(now): return Decision('allow','Earned leisure is active')
+        if target is not None and cfg.block_apps_now:
+            return Decision('restrict','Block now is on for selected apps')
         obligations=self.obligations(now)
         if not obligations: return Decision('allow','No active obligations')
         if any(task.ultra_vital and (self.calendar_vital_ids is None or task.source_id in self.calendar_vital_ids)

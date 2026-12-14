@@ -1,4 +1,4 @@
-# Foul Imp 0.35.0
+# Foul Imp 0.35.1
 
 **[Download for Windows x64](https://github.com/tamarin08/foul-imp/releases/latest/download/Foul-Imp.exe)**  ·  [Visit the website](https://tamarin08.github.io/foul-imp/)  ·  [Release notes](https://github.com/tamarin08/foul-imp/releases/latest)
 
@@ -25,6 +25,8 @@ In Year planner, an Ultra Vital task can have a focus cutoff. Foul Imp sounds a 
 Task alerts use the original dial click, a one-second fade for other playing Windows audio sessions, and a temporary voice boost. The pet glitches briefly unless Reduce Motion is enabled. Muting or cancelling an alert releases the audio mix.
 
 Open **EZ Ban Manager** from the pet's round dial menu or **Settings → Focus**. Create groups such as Games or Streaming and switch each group on or off. Existing selections appear under **Ungrouped**. Add several EXEs at once, capture a running app, or move selected apps between groups. An app stays selected as long as it belongs to an enabled group or Ungrouped.
+
+Double-click a matched Steam title to add it. Choose **Block now** and **Save changes** to minimise selected foreground apps even without a task. **Focus rules** uses your configured focus policy. **Preview** detects without minimising. **Off** saves the list without enforcement. These controls share the master switch with configured site rules. Pause and earned breaks take precedence.
 
 The **Steam library** picker discovers installed games from local Steam manifests on each player's PC. Use **Choose library folder** for a custom location. Search by game name, choose **Select matched games** to select the visible matches in bulk, and use **Choose another EXE** if a suggestion points to a launcher. Review the exact paths, add the selections to the current group, then choose **Save changes**. Games installed later can be added by reopening the picker. Foul Imp needs no Steam account credentials and applies the existing focus and Preview settings to saved groups.
 
@@ -84,7 +86,7 @@ A Windows desktop application using the owner's original CRT gremlin artwork. Th
 
 ## Run
 
-Double-click **dist/0.35.0/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
+Double-click **dist/0.35.1/Foul Imp.exe**, or use the **Foul Imp** Desktop / Start Menu shortcut after installing. The control room's Settings → App page offers **Add app shortcuts**: it copies the EXE into `%LOCALAPPDATA%\Programs\Foul Imp` and adds both shortcuts for your Windows account. Installation needs no administrator access and does not enable automatic startup.
 
 It is a self-contained Windows x64 GUI application with Python, Tk, icon, version metadata and timezone data bundled. No Python installation, command, console window or account is needed. Quit an older version from its tray before upgrading. Reopening a current copy brings its existing control room forward instead of opening another writer to your profile. An older/unresponsive copy produces an explicit recovery message. Your profile remains in `%LOCALAPPDATA%\FoulImp`.
 
@@ -172,7 +174,7 @@ Bundled eSpeak NG provides synthetic pitch/speed/gap presets without a separate 
 
 ## Data and recovery
 
-Default data: `%LOCALAPPDATA%\FoulImp\state.json`, a validated last-known-good backup, and bounded diagnostic logs. All state is local. Saves validate before writing, flush a temporary file, then atomically replace the state file. Corrupt or unsupported data recovers the backup with enforcement disabled, or starts with safe defaults. Quit saves with enforcement disabled. A named mutex prevents two writers to the same resolved profile directory.
+Default data: `%LOCALAPPDATA%\FoulImp\state.json`, a validated last-known-good backup, and bounded diagnostic logs. All state is local. Saves validate before writing, flush a temporary file, then atomically replace the state file. Corrupt or unsupported data recovers the backup with enforcement disabled, or starts with safe defaults. Normal quits retain your chosen enforcement mode. A named mutex prevents two writers to the same resolved profile directory.
 
 ```powershell
 python run.py --profile .runtime\my-test-profile

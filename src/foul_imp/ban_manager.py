@@ -1,4 +1,4 @@
-"""Review and edit opted-in executable groups without changing runtime policy."""
+"""Review and edit opted-in executable groups and their enforcement mode."""
 from copy import deepcopy
 from pathlib import Path, PureWindowsPath
 from queue import Queue, Empty
@@ -54,8 +54,11 @@ class BanManager(tk.Toplevel):
         self.group_list.configure(yscrollcommand=group_scroll.set)
         self.group_list.pack(side='left',fill='both',expand=True)
         self.group_list.bind('<<ListboxSelect>>',self.select_group)
+        self.group_actions=[]
         for label,action in [('New group…',self.new_group),('Rename…',self.rename),('Enable / disable',self.toggle),('Delete group…',self.delete_group)]:
-            ttk.Button(sidebar,text=label,command=action,style='Readable.TButton').pack(fill='x',pady=2)
+            button=ttk.Button(sidebar,text=label,command=action,style='Readable.TButton')
+            button.pack(fill='x',pady=2)
+            if action!=self.new_group:self.group_actions.append(button)
         main=tk.Frame(columns,bg=BG)
         main.pack(side='left',fill='both',expand=True)
         header=tk.Frame(main,bg=BG)
@@ -95,8 +98,28 @@ class BanManager(tk.Toplevel):
         actions.pack(side='bottom',before=columns,fill='x')
         ttk.Button(actions,text='Save changes',command=self.save,style='Action.Readable.TButton').pack(side='right')
         ttk.Button(actions,text='Cancel',command=self.close,style='Readable.TButton').pack(side='right',padx=8)
+        if not practice:
+            self.initial_rule=('Off' if not settings.enabled else 'Preview' if settings.preview_only
+                               else 'Block now' if settings.block_apps_now else 'Focus rules')
+            self.rule=tk.StringVar(self,self.initial_rule)
+            self.focus_mode=settings.mode
+            rule_row=tk.Frame(body,bg=BG)
+            rule_row.pack(side='bottom',before=columns,fill='x')
+            tk.Label(rule_row,text='Blocking',bg=BG,fg=TEXT,font=('Segoe UI Semibold',-17)).pack(side='left',padx=6)
+            for choice in ('Off','Preview','Focus rules','Block now'):
+                ttk.Radiobutton(rule_row,text=choice,value=choice,variable=self.rule,
+                                command=self.describe_rule).pack(side='left',padx=4)
         self.render()
         self.note.configure(text='Sample apps only. Nothing is saved or blocked.' if practice else 'Changes apply after you save.')
+
+        if not practice:self.describe_rule()
+
+    def describe_rule(self):
+        details={'Off':'Apps will only be saved. Choose Block now to minimise them.',
+                 'Preview':'Detect selected apps without minimising them.',
+                 'Focus rules':f'Use your {self.focus_mode} focus policy for apps and configured sites.',
+                 'Block now':'Minimise selected apps even without tasks. Pause and earned breaks still work.'}
+        self.note.configure(text=details[self.rule.get()]+' Press Save changes.')
 
     def paths(self,index=None):
         index=self.index if index is None else index
@@ -109,11 +132,13 @@ class BanManager(tk.Toplevel):
                 '2 / 4    Choose Add from Steam… to try a sample game. Browse EXEs also works.' if not self.paths() else
                 '3 / 4    Click Enable / disable to take this whole group off duty.' if self.groups[self.index-1].enabled else
                 '4 / 4    Click Save changes to finish practice. Real groups live under the dial → EZ Ban Manager.'))
+        for button in self.group_actions:button.configure(state='normal' if self.index else 'disabled')
         self.group_list.delete(0,'end')
         self.group_list.insert('end',f'Ungrouped  ({len(self.direct)})')
         for group in self.groups:
             self.group_list.insert('end',f'{group.name}  ({len(group.paths)})'+(' · Off' if not group.enabled else ''))
         self.group_list.selection_set(self.index)
+        self.group_list.see(self.index)
         self.heading.configure(text='Ungrouped apps' if self.index==0 else self.groups[self.index-1].name)
         self.apps.delete(*self.apps.get_children())
         for index,path in enumerate(self.paths()):
@@ -199,7 +224,15 @@ class BanManager(tk.Toplevel):
                 known.add(key)
         self.render()
         if show_note:
-            self.note.configure(text=f'Added {len(target)-before}. Duplicates, protected apps and apps over the group limit were skipped.')
+            count=len(target)-before
+            if count:
+                self.apps.see(str(len(target)-1))
+                self.apps.selection_set(str(len(target)-1))
+                detail=PureWindowsPath(target[-1]).name if count==1 else f'{count} apps'
+                self.note.configure(text=f'Added {detail}. Press Save changes.'+
+                                    (' Blocking is off.' if not self.practice and self.rule.get()=='Off' else ''))
+            else:
+                self.note.configure(text='Nothing added. Check for duplicates, protected apps or a full group.')
 
     def browse(self):
         if self.practice:
@@ -275,6 +308,8 @@ class BanManager(tk.Toplevel):
         self.picker=SteamPicker(self,self.add_paths)
         self.picker.transient(self)
         self.picker.grab_set()
+        self.picker.lift()
+        self.picker.search.focus_set()
 
     def save(self):
         if self.practice:
@@ -283,7 +318,7 @@ class BanManager(tk.Toplevel):
             else:self.note.configure(text='Follow the green practice strip, or Cancel to move on.')
             return
         try:
-            self.on_save(self.direct,self.groups)
+            self.on_save(self.direct,self.groups,self.rule.get() if self.rule.get()!=self.initial_rule else None)
         except (OSError,ValueError) as error:
             self.note.configure(text=str(error))
             return
@@ -318,12 +353,13 @@ class SteamPicker(tk.Toplevel):
         controls.pack(fill='x')
         self.query=tk.StringVar(master=self)
         tk.Label(controls,text='Find a game',bg=BG,fg=TEXT).pack(side='left',padx=(0,8))
-        ttk.Entry(controls,textvariable=self.query).pack(side='left',fill='x',expand=True,padx=(0,8))
+        self.search=ttk.Entry(controls,textvariable=self.query)
+        self.search.pack(side='left',fill='x',expand=True,padx=(0,8))
         GlassButton(controls,'Choose library folder…',self.pick_folder).pack(side='right')
         self.query.trace_add('write',lambda *args:self.render())
         table=tk.Frame(body,bg=BG)
         table.pack(fill='both',expand=True,pady=8)
-        self.tree=ttk.Treeview(table,columns=('game','exe','path'),show='headings',selectmode='extended',style='Readable.Treeview')
+        self.tree=ttk.Treeview(table,height=2,columns=('game','exe','path'),show='headings',selectmode='extended',style='Readable.Treeview')
         for key,label,width in [('game','Game',200),('exe','Suggested EXE',180),('path','Exact path',480)]:
             self.tree.heading(key,text=label)
             self.tree.column(key,width=width)
@@ -334,12 +370,14 @@ class SteamPicker(tk.Toplevel):
         self.tree.configure(xscrollcommand=horizontal.set)
         horizontal.pack(side='bottom',fill='x')
         self.tree.pack(fill='both',expand=True)
-        self.tree.bind('<Double-1>',lambda event:self.alternatives())
+        self.tree.bind('<Double-1>',self.quick_add)
+        self.tree.bind('<Return>',lambda event:self.add())
+        self.tree.bind('<<TreeviewSelect>>',self.selection_note)
         self.tree.bind('<Control-a>',lambda event:self.select_all())
         self.note=tk.Label(body,bg=BG,fg=TEXT,anchor='w',wraplength=690,justify='left')
-        self.note.pack(fill='x')
+        self.note.pack(side='bottom',before=table,fill='x')
         actions=tk.Frame(body,bg=BG)
-        actions.pack(fill='x',pady=(8,0))
+        actions.pack(side='bottom',before=table,fill='x',pady=(8,0))
         GlassButton(actions,'Choose another EXE…',self.alternatives).pack(side='left')
         GlassButton(actions,'Select matched games',self.select_all).pack(side='left',padx=8)
         GlassButton(actions,'Add selected games',self.add,variant='primary').pack(side='right')
@@ -383,6 +421,19 @@ class SteamPicker(tk.Toplevel):
                 continue
             match=self.matches.get(index)
             self.tree.insert('','end',iid=str(index),values=(game.name,match.name if match else 'Choose EXE',str(match or game.folder)))
+
+    def selection_note(self,event=None):
+        keys=self.tree.selection()
+        if keys:
+            self.note.configure(text=f'{len(keys)} selected. Click Add selected games, then Save changes in EZ Ban Manager.')
+
+    def quick_add(self,event):
+        key=self.tree.identify_row(event.y)
+        if key:
+            self.tree.selection_set(key)
+            if int(key) in self.matches:self.add()
+            else:self.alternatives()
+        return 'break'
 
     def alternatives(self):
         selection=self.tree.selection()
